@@ -29,24 +29,18 @@ Todos los campos se definen en un solo archivo, `src/schema.js`: si cambias una 
 
 Seguridad: sin iniciar sesión solo se puede **insertar** una ficha enviada; nadie de fuera puede leer ni modificar fichas. Solo los usuarios de la tabla `staff` ven y editan.
 
-### 2. Publicar la página web
+### 2. Publicar la página web (GitHub Pages)
 
-**Opción A · Sin programar (Netlify Drop, recomendada para empezar)**
+El sitio se publica solo en **https://pieroduenas-prog.github.io/gf-ficha-registro/** cada vez que cambia la rama `main` (archivo `.github/workflows/deploy.yml`).
 
-1. Descomprime `sitio-web.zip`.
-2. Abre `config.js` con un editor de texto y pega la **Project URL** y la clave **anon public** de Supabase (Project Settings → API). Nunca uses la clave `service_role`.
-3. Crea una cuenta gratis en [netlify.com](https://www.netlify.com), entra a **app.netlify.com/drop** y arrastra la carpeta `sitio-web` completa.
-4. Netlify te da una dirección del tipo `algo.netlify.app`. En **Site configuration → Change site name** puedes ponerle, por ejemplo, `registro-globalfunding`, y luego conectar tu propio dominio (`registro.globalfunding.pe`).
+Para conectarlo a Supabase:
 
-Para actualizar el sitio, vuelve a arrastrar la carpeta en la sección **Deploys** del mismo sitio.
+1. En GitHub, ve a **Settings → Secrets and variables → Actions → New repository secret** y crea dos secretos:
+   - `VITE_SUPABASE_URL`: la *Project URL* de Supabase
+   - `VITE_SUPABASE_ANON_KEY`: la clave *anon public* (nunca la `service_role`)
+2. Ve a **Actions → Publicar en GitHub Pages → Run workflow** para volver a publicar con las claves.
 
-**Opción B · Con GitHub y Vercel (actualizaciones automáticas)**
-
-1. Sube este proyecto a un repositorio privado de GitHub.
-2. En [vercel.com](https://vercel.com) → Add New → Project → importa el repositorio (Vercel detecta Vite solo).
-3. En **Environment Variables** agrega `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` y presiona Deploy.
-
-Sin URL ni clave, el sitio funciona en **modo demostración** (guarda solo en el navegador).
+Sin esas claves el sitio funciona en **modo demostración** (guarda solo en el navegador).
 
 ### 3. Uso
 
