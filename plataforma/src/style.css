@@ -44,9 +44,7 @@ h1 { font-size: clamp(22px, 4vw, 30px); font-weight: 800; }
 /* Secciones */
 .seccion { background: var(--blanco); border-radius: 14px; padding: 24px; margin-bottom: 16px; border: 1px solid var(--linea); }
 .seccion[hidden] { display: none; }
-form { counter-reset: sec; }
-.seccion:not([hidden]) { counter-increment: sec; }
-.seccion .num::before { content: counter(sec, decimal-leading-zero); }
+
 .seccion header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--fondo-2); }
 .seccion .num { font-size: 13px; font-weight: 800; color: var(--azul-2); letter-spacing: .08em; }
 .seccion h2 { font-size: 18px; font-weight: 700; }
@@ -150,3 +148,19 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   .logo svg { height: 32px; }
   .lista-acc input[type=search] { width: 100%; }
 }
+
+/* Hojas (paso a paso) */
+.pasos { margin: 0 0 18px; }
+.pasos-info { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13px; color: var(--gris-medio); margin-bottom: 8px; }
+.pasos-info strong { color: var(--azul); font-size: 15px; }
+.pasos-barra { height: 6px; background: var(--linea); border-radius: 99px; overflow: hidden; }
+.pasos-barra span { display: block; height: 100%; background: linear-gradient(90deg, var(--azul), var(--azul-2)); border-radius: 99px; transition: width .3s; }
+.pasos-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding: 0; list-style: none; }
+.pasos-lista button { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--linea); background: var(--blanco); color: var(--gris-medio); border-radius: 99px; padding: 4px 10px; cursor: pointer; }
+.pasos-lista button.hecho { color: var(--azul-2); border-color: var(--gris-claro); }
+.pasos-lista button.actual { background: var(--azul); color: var(--blanco); border-color: var(--azul); }
+.pasos-lista button:disabled { cursor: default; opacity: .6; }
+@media (max-width: 620px) { .pasos-lista { display: none; } }
+.barra-in .izq { margin-right: auto; }
+details.nota summary { cursor: pointer; font-weight: 600; color: var(--azul); }
+.nota-cuerpo { white-space: pre-line; margin-top: 8px; }

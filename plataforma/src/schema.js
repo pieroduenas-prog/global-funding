@@ -9,6 +9,22 @@ import { PAISES, DEPARTAMENTOS_PE, TIPOS_DOC, SI_NO, BANCOS, MONEDAS } from './c
 const esPeru = (v) => v === 'PE';
 const casado = (d) => ['casado', 'conviviente'].includes(d.estado_civil);
 
+export const PEP_CATEGORIAS = [
+  'Presidentes, jefes de Estado o cargos similares.',
+  'Presidente del Consejo de Ministros, ministros, viceministros y secretarios generales.',
+  'Gobernadores, alcaldes, vicegobernadores, regidores y gerentes de gobiernos regionales y locales.',
+  'Congresistas o miembros del parlamento y de la oficialía mayor del Congreso.',
+  'Jueces y fiscales supremos, superiores y especializados; altos cargos del Poder Judicial y del Ministerio Público.',
+  'Altos mandos de las Fuerzas Armadas y de la Policía Nacional.',
+  'Gerentes y directores de empresas con participación estatal mayoritaria.',
+  'Máxima autoridad, directores y asesores de entidades públicas, reguladores y organismos autónomos.',
+  'Embajadores, cónsules y ministros plenipotenciarios.',
+  'Funcionarios de contrataciones del Estado y responsables de tesorería, presupuesto, finanzas y logística del sector público.',
+  'Máxima autoridad y directores de organismos internacionales.',
+  'Fundadores, directivos, representantes legales, contador, tesorero y candidatos de partidos políticos.',
+  'Colaboradores directos de las personas anteriores con capacidad de decisión.',
+];
+
 export const ESTADO_CIVIL = [
   { value: 'soltero', label: 'Soltero(a)' },
   { value: 'casado', label: 'Casado(a)' },
@@ -17,7 +33,13 @@ export const ESTADO_CIVIL = [
   { value: 'viudo', label: 'Viudo(a)' },
 ];
 
-export const PERFIL_PREGUNTAS = ['perfil_riesgo', 'perfil_horizonte', 'perfil_experiencia', 'perfil_conocimiento'];
+export const PERFIL_PREGUNTAS = ['perfil_horizonte', 'perfil_riesgo', 'perfil_experiencia', 'perfil_conocimiento', 'perfil_porcentaje'];
+export const TIPO_CAMBIO = 3.4; // soles por dólar, para convertir ingresos en US$
+export function ingresoSoles(d) {
+  if (d.ingreso_mensual === '' || d.ingreso_mensual == null) return null;
+  const v = Number(d.ingreso_mensual);
+  return d.moneda_ingresos === 'USD' ? Math.round(v * TIPO_CAMBIO * 100) / 100 : v;
+}
 
 export const SECCIONES = [
   {
@@ -67,7 +89,7 @@ export const SECCIONES = [
       { id: 'distrito', label: 'Distrito', type: 'text', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
       { id: 'region_extranjero', label: 'Estado / provincia / región', type: 'text', w: 4, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
       { id: 'ciudad_extranjero', label: 'Ciudad', type: 'text', w: 4, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
-      { id: 'codigo_postal', label: 'Código postal', type: 'text', w: 4 },
+      { id: 'codigo_postal', label: 'Código postal (opcional)', type: 'text', w: 4 },
     ],
   },
   {
@@ -203,6 +225,7 @@ export const SECCIONES = [
     titulo: 'Persona expuesta políticamente (PEP)',
     intro: 'Es PEP la persona natural, nacional o extranjera, que cumple o que en los últimos cinco (5) años haya cumplido funciones públicas destacadas o funciones prominentes en una organización internacional, en el Perú o en el extranjero (Res. SBS N° 4349-2016 y normas de prevención de lavado de activos).',
     campos: [
+      { id: 'pep_categorias', type: 'note', w: 12, resumen: 'Ver quiénes son PEP (Anexo 3)', text: PEP_CATEGORIAS.map((t, i) => `${String.fromCharCode(97 + i)}. ${t}`).join('\n') },
       { id: 'es_pep', label: '¿Es usted PEP?', type: 'radio', options: SI_NO, w: 4, req: true },
       { id: 'conyuge_es_pep', label: '¿Su cónyuge o conviviente es PEP?', type: 'radio', options: SI_NO, w: 4, req: true },
       { id: 'familiar_es_pep', label: '¿Algún pariente hasta 2° grado de consanguinidad o afinidad es PEP?', type: 'radio', options: SI_NO, w: 4, req: true },
@@ -244,54 +267,65 @@ export const SECCIONES = [
   {
     id: 'perfil',
     titulo: 'Perfil del inversionista',
+    intro: 'Sus respuestas nos permiten ofrecerle inversiones acordes con sus objetivos y tolerancia al riesgo.',
     campos: [
       {
-        id: 'objetivo_inversion', label: 'Objetivo principal de la inversión', type: 'radio', w: 12, req: true,
+        id: 'objetivo_inversion', label: '¿Cuál es el objetivo principal de su inversión?', type: 'radio', w: 12, req: true,
         options: [
-          { value: 'preservar', label: 'Preservar mi capital' },
-          { value: 'ingresos', label: 'Obtener ingresos periódicos' },
-          { value: 'crecimiento', label: 'Hacer crecer mi capital' },
+          { value: 'preservar', label: 'Proteger mi capital' },
+          { value: 'ingresos', label: 'Recibir intereses periódicos' },
+          { value: 'crecimiento', label: 'Hacer crecer mi capital en el tiempo' },
         ],
       },
       {
-        id: 'perfil_riesgo', label: '¿Qué pérdida temporal de valor estaría dispuesto a asumir?', type: 'radio', w: 6, req: true,
+        id: 'perfil_horizonte', label: '¿Por cuánto tiempo puede mantener su dinero invertido sin necesitarlo?', type: 'radio', w: 12, req: true,
         options: [
-          { value: '1', label: 'Ninguna o menor al 10 %' },
-          { value: '2', label: 'Menor al 30 %' },
-          { value: '3', label: 'Menor al 50 %' },
-          { value: '4', label: 'Mayor al 50 %' },
+          { value: '1', label: 'Menos de 3 meses' },
+          { value: '2', label: 'De 3 a 6 meses' },
+          { value: '3', label: 'De 6 a 12 meses' },
+          { value: '4', label: 'Más de 12 meses' },
         ],
       },
       {
-        id: 'perfil_horizonte', label: 'Horizonte de inversión', type: 'radio', w: 6, req: true,
+        id: 'perfil_riesgo', label: 'Si el pago de una factura en la que invirtió se retrasa, usted…', type: 'radio', w: 12, req: true,
         options: [
-          { value: '1', label: 'Menos de 6 meses' },
-          { value: '2', label: 'Entre 6 meses y 1 año' },
-          { value: '3', label: 'Entre 1 y 3 años' },
-          { value: '4', label: 'Más de 3 años' },
+          { value: '1', label: 'Retiraría toda mi inversión' },
+          { value: '2', label: 'Me preocuparía, pero esperaría el pago' },
+          { value: '3', label: 'Lo entiendo como parte del riesgo' },
+          { value: '4', label: 'Seguiría invirtiendo igual o más' },
         ],
       },
       {
-        id: 'perfil_experiencia', label: 'Experiencia en inversiones de renta fija o factoring', type: 'radio', w: 6, req: true,
+        id: 'perfil_experiencia', label: '¿En qué ha invertido antes?', type: 'radio', w: 12, req: true,
         options: [
-          { value: '1', label: 'No he invertido antes' },
-          { value: '2', label: 'Algunos meses' },
-          { value: '3', label: 'Un par de años' },
-          { value: '4', label: '3 años o más' },
+          { value: '1', label: 'Solo ahorros o depósitos a plazo' },
+          { value: '2', label: 'Fondos mutuos' },
+          { value: '3', label: 'Factoring, bonos o acciones' },
+          { value: '4', label: 'Varias de las anteriores, con frecuencia' },
         ],
       },
       {
-        id: 'perfil_conocimiento', label: 'Conocimiento sobre factoring', type: 'radio', w: 6, req: true,
+        id: 'perfil_conocimiento', label: '¿Cuánto conoce sobre cómo funciona el factoring?', type: 'radio', w: 12, req: true,
         options: [
-          { value: '1', label: 'Ninguno' },
-          { value: '2', label: 'Básico' },
-          { value: '3', label: 'Intermedio' },
-          { value: '4', label: 'Avanzado' },
+          { value: '1', label: 'Nada' },
+          { value: '2', label: 'Lo básico' },
+          { value: '3', label: 'Bastante' },
+          { value: '4', label: 'Lo conozco a fondo' },
         ],
       },
-      { id: 'perfil_resultado', label: 'Perfil resultante', type: 'computed', w: 12 },
-      { id: 'moneda_inversion', label: 'Moneda de inversión', type: 'checks', options: MONEDAS, w: 6, req: true },
-      { id: 'monto_estimado', label: 'Monto estimado a invertir', type: 'number', w: 6, req: true },
+      {
+        id: 'perfil_porcentaje', label: '¿Qué parte de su patrimonio representa esta inversión?', type: 'radio', w: 12, req: true,
+        options: [
+          { value: '1', label: 'Más del 50 %' },
+          { value: '2', label: 'Entre 25 % y 50 %' },
+          { value: '3', label: 'Entre 10 % y 25 %' },
+          { value: '4', label: 'Menos del 10 %' },
+        ],
+      },
+      { id: 'perfil_resultado', label: 'Perfil resultante', type: 'computed', w: 12, calc: (d) => calcularPerfil(d)?.texto, vacio: 'Responda las preguntas anteriores' },
+      { id: 'moneda_inversion', label: 'Moneda(s) en las que invertirá', type: 'checks', options: MONEDAS, w: 12, req: true },
+      { id: 'monto_pen', label: 'Monto estimado a invertir en soles (S/)', type: 'number', w: 6, req: true, showIf: (d) => (d.moneda_inversion || []).includes('PEN') },
+      { id: 'monto_usd', label: 'Monto estimado a invertir en dólares (US$)', type: 'number', w: 6, req: true, showIf: (d) => (d.moneda_inversion || []).includes('USD') },
     ],
   },
   {
@@ -316,15 +350,25 @@ export const SECCIONES = [
         ].map((v) => ({ value: v, label: v })),
       },
       { id: 'fuentes_fondos_otros', label: 'Especifique otras fuentes', type: 'text', w: 12, req: true, showIf: (d) => (d.fuentes_fondos || []).includes('Otros') },
-      { id: 'ingreso_mensual_usd', label: 'Ingreso mensual promedio (US$)', type: 'number', w: 6, req: true },
+      { id: 'moneda_ingresos', label: 'Moneda en que recibe sus ingresos', type: 'radio', options: MONEDAS, w: 4, req: true, def: 'PEN' },
       {
-        id: 'patrimonio_rango', label: 'Patrimonio total estimado', type: 'radio', w: 12, req: true,
-        help: 'Inmuebles, vehículos, ahorros, inversiones y otros activos, menos deudas. En sociedad de gananciales incluya los bienes propios y comunes.',
+        id: 'ingreso_mensual', label: 'Ingreso mensual promedio', type: 'number', w: 4, req: true,
+        help: 'Sueldo u otros ingresos de un mes típico, en la moneda indicada.',
+      },
+      {
+        id: 'ingreso_mensual_soles', label: `Equivalente en soles (TC ${TIPO_CAMBIO})`, type: 'computed', w: 4,
+        showIf: (d) => d.moneda_ingresos === 'USD',
+        calc: (d) => (ingresoSoles(d) == null ? null : `S/ ${ingresoSoles(d).toLocaleString('es-PE', { maximumFractionDigits: 2 })}`),
+        vacio: 'Ingrese el monto',
+      },
+      {
+        id: 'patrimonio_rango', label: 'Patrimonio total estimado (en soles)', type: 'radio', w: 12, req: true,
+        help: `Inmuebles, vehículos, ahorros, inversiones y otros activos, menos deudas. En sociedad de gananciales incluya los bienes propios y comunes. Si tiene bienes en dólares, conviértalos con TC ${TIPO_CAMBIO}.`,
         options: [
-          { value: 'hasta_100k', label: 'Hasta US$ 100 mil' },
-          { value: '100k_500k', label: 'Entre US$ 100 mil y 500 mil' },
-          { value: '500k_1m', label: 'Entre US$ 500 mil y 1 millón' },
-          { value: 'mas_1m', label: 'Más de US$ 1 millón' },
+          { value: 'hasta_350k', label: 'Hasta S/ 350 mil' },
+          { value: '350k_1_7m', label: 'Entre S/ 350 mil y S/ 1.7 millones' },
+          { value: '1_7m_3_4m', label: 'Entre S/ 1.7 y S/ 3.4 millones' },
+          { value: 'mas_3_4m', label: 'Más de S/ 3.4 millones' },
         ],
       },
       { id: 'tiene_casa_propia', label: 'Casa propia', type: 'radio', options: SI_NO, w: 4, req: true },
@@ -354,13 +398,7 @@ export const SECCIONES = [
           { id: 'swift', label: 'SWIFT / ABA (cuentas del exterior)', type: 'text', w: 6, showIf: (d, f) => (f.banco || '').startsWith('Otro') },
         ],
       },
-      {
-        id: 'medio_comunicacion', label: 'Envío de estados de cuenta y comunicaciones', type: 'radio', w: 12, req: true, def: 'email',
-        options: [
-          { value: 'email', label: 'Correo electrónico' },
-          { value: 'fisico', label: 'Entrega física en oficina' },
-        ],
-      },
+      { id: 'note_eecc', type: 'note', w: 12, text: 'Los estados de cuenta y comunicaciones se enviarán únicamente al correo electrónico registrado.' },
     ],
   },
   {
@@ -445,8 +483,9 @@ export function calcularPerfil(d) {
   const vals = PERFIL_PREGUNTAS.map((k) => Number(d[k] || 0));
   if (vals.some((v) => !v)) return null;
   const puntos = vals.reduce((a, b) => a + b, 0);
-  const perfil = puntos <= 7 ? 'Conservador' : puntos <= 11 ? 'Moderado' : 'Agresivo';
-  return { puntos, perfil, texto: `${perfil} (${puntos} de 16 puntos)` };
+  const max = PERFIL_PREGUNTAS.length * 4;
+  const perfil = puntos <= 10 ? 'Conservador' : puntos <= 15 ? 'Moderado' : 'Agresivo';
+  return { puntos, perfil, texto: `${perfil} (${puntos} de ${max} puntos)` };
 }
 
 export function visible(item, d, fila) {
@@ -525,5 +564,7 @@ export function limpiar(d) {
   }
   const p = calcularPerfil(d);
   if (p) { out.perfil_puntos = p.puntos; out.perfil_tipo = p.perfil; }
+  const ing = ingresoSoles(d);
+  if (ing != null) { out.ingreso_mensual_soles = ing; out.tipo_cambio = TIPO_CAMBIO; }
   return out;
 }

@@ -52,36 +52,77 @@ function vistaPublica() {
   marco(`
     <div class="bienvenida">
       <h1>Regístrate como cliente</h1>
-      <p>Completa tus datos para invertir con Global Funding. Los campos con <span class="req">*</span> son obligatorios. Puedes guardar un borrador en este dispositivo y continuar después.</p>
+      <p>Completa tus datos para invertir con Global Funding. Los campos con <span class="req">*</span> son obligatorios. Tu avance se guarda en este dispositivo y puedes continuar después.</p>
+    </div>
+    <div class="pasos">
+      <div class="pasos-info"><strong id="p-titulo"></strong><span id="p-cont"></span></div>
+      <div class="pasos-barra"><span id="p-barra"></span></div>
+      <ol class="pasos-lista" id="p-lista"></ol>
     </div>
     <form id="ficha" novalidate></form>
     <div class="barra">
       <div class="barra-in">
-        <button type="button" class="btn btn-sec" id="b-guardar">Guardar borrador</button>
-        <button type="button" class="btn btn-sec" id="b-pdf">Vista previa PDF</button>
-        <button type="button" class="btn btn-pri" id="b-enviar">Enviar ficha</button>
+        <button type="button" class="btn btn-sec izq" id="b-atras">Anterior</button>
+        <button type="button" class="btn btn-sec" id="b-pdf" hidden>Vista previa PDF</button>
+        <button type="button" class="btn btn-pri" id="b-sig">Siguiente</button>
+        <button type="button" class="btn btn-pri" id="b-enviar" hidden>Enviar ficha</button>
       </div>
     </div>`);
 
   let t;
-  const form = crearFormulario($('#ficha'), {
+  let alcanzado = 0;
+  let form;
+  const irA = (n) => { form.irA(n); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const pintarPasos = ({ paso, total, titulos }) => {
+    alcanzado = Math.max(alcanzado, paso);
+    $('#p-titulo').textContent = titulos[paso] || '';
+    $('#p-cont').textContent = `Hoja ${paso + 1} de ${total}`;
+    $('#p-barra').style.width = `${((paso + 1) / total) * 100}%`;
+    $('#p-lista').innerHTML = titulos.map((ti, i) => `<li><button type="button" data-paso="${i}" class="${i === paso ? 'actual' : i <= alcanzado ? 'hecho' : ''}" ${i > alcanzado ? 'disabled' : ''}>${i + 1}. ${escapar(ti)}</button></li>`).join('');
+    const ultimo = paso === total - 1;
+    $('#b-atras').hidden = paso === 0;
+    $('#b-sig').hidden = ultimo;
+    $('#b-enviar').hidden = !ultimo;
+    $('#b-pdf').hidden = !ultimo;
+  };
+  const guardarLocal = (d) => { try { localStorage.setItem(BORRADOR, JSON.stringify({ ...d, _paso: form?.paso || 0, _alcanzado: alcanzado })); } catch { /* sin almacenamiento */ } };
+  form = crearFormulario($('#ficha'), {
+    pasos: true,
+    onPaso: pintarPasos,
     onCambio: (d) => { clearTimeout(t); t = setTimeout(() => guardarLocal(d), 800); },
   });
-  const guardarLocal = (d) => { try { localStorage.setItem(BORRADOR, JSON.stringify(d)); } catch { /* sin almacenamiento */ } };
   try {
     const b = JSON.parse(localStorage.getItem(BORRADOR) || 'null');
-    if (b) { form.cargar(b); aviso('Recuperamos tu borrador guardado'); }
+    if (b) {
+      const { _paso = 0, _alcanzado = 0, ...d } = b;
+      alcanzado = _alcanzado;
+      form.cargar(d); form.irA(_paso);
+      aviso('Recuperamos tu avance guardado');
+    }
   } catch { /* ignorar */ }
 
-  $('#b-guardar').onclick = () => { guardarLocal(form.datos); aviso('Borrador guardado en este dispositivo'); };
+  $('#p-lista').onclick = (e) => { const n = e.target.dataset.paso; if (n != null && Number(n) <= alcanzado) irA(Number(n)); };
+  $('#b-atras').onclick = () => irA(form.paso - 1);
+  $('#b-sig').onclick = () => {
+    const er = form.validarPaso();
+    if (er.length) { aviso(`Completa ${er.length} campo(s) marcados en rojo`, 'error'); return; }
+    irA(form.paso + 1);
+    guardarLocal(form.datos);
+  };
   $('#b-pdf').onclick = async (e) => {
     e.target.disabled = true;
     try { await (await pdf()).descargarPDF(form.datos); } catch (err) { aviso(`No se pudo generar el PDF: ${err.message}`, 'error'); }
     e.target.disabled = false;
   };
   $('#b-enviar').onclick = async (e) => {
-    const errores = form.validar();
-    if (errores.length) { aviso(`Revisa ${errores.length} campo(s) marcados en rojo`, 'error'); return; }
+    const errores = validar(form.datos);
+    if (errores.length) {
+      const i = form.pasoConError(errores);
+      if (i >= 0 && i !== form.paso) irA(i);
+      form.validarPaso();
+      aviso(`Revisa ${errores.length} campo(s) marcados en rojo`, 'error');
+      return;
+    }
     e.target.disabled = true; e.target.textContent = 'Enviando…';
     try {
       const datos = structuredClone(form.datos);

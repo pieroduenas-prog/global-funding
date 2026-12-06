@@ -1,5 +1,5 @@
 // Renderiza el formulario a partir de SECCIONES y mantiene el estado en un objeto plano.
-import { SECCIONES, visible, esRequerido, calcularPerfil, valoresIniciales, validar } from './schema.js';
+import { SECCIONES, visible, esRequerido, valoresIniciales, validar } from './schema.js';
 
 let uid = 0;
 const h = (tag, attrs = {}, ...hijos) => {
@@ -15,8 +15,11 @@ const h = (tag, attrs = {}, ...hijos) => {
   return el;
 };
 
-export function crearFormulario(contenedor, { interno = false, onCambio } = {}) {
+export function crearFormulario(contenedor, { interno = false, onCambio, pasos = false, onPaso } = {}) {
   let datos = valoresIniciales();
+  let paso = 0;
+  let secEls = []; // { s, el, num }
+  const seccionesVisibles = () => secEls.filter((x) => visible(x.s, datos));
   let registro = []; // { el, item, fila: () => obj|null, tipo: 'campo'|'seccion'|'computed' }
 
   const notificar = () => {
@@ -31,10 +34,17 @@ export function crearFormulario(contenedor, { interno = false, onCambio } = {}) 
       r.el.hidden = !ok;
       if (r.tipo === 'campo' && r.reqMark) r.reqMark.hidden = !esRequerido(r.item, datos, fila);
       if (r.tipo === 'computed') {
-        const p = calcularPerfil(datos);
-        r.valor.textContent = p ? p.texto : 'Responda las cuatro preguntas anteriores';
-        r.valor.dataset.perfil = p ? p.perfil.toLowerCase() : '';
+        const t = r.item.calc ? r.item.calc(datos) : null;
+        r.valor.textContent = t || r.item.vacio || '—';
+        r.valor.dataset.perfil = t ? 'ok' : '';
       }
+    }
+    const vis = seccionesVisibles();
+    vis.forEach((x, i) => { x.num.textContent = String(i + 1).padStart(2, '0'); });
+    if (pasos) {
+      if (paso > vis.length - 1) paso = Math.max(0, vis.length - 1);
+      secEls.forEach((x) => { if (x.el !== vis[paso]?.el) x.el.hidden = true; });
+      onPaso && onPaso({ paso, total: vis.length, titulos: vis.map((x) => x.s.titulo) });
     }
   }
 
@@ -86,9 +96,9 @@ export function crearFormulario(contenedor, { interno = false, onCambio } = {}) 
         });
         i.addEventListener('input', (e) => {
           obj[c.id] = c.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value;
+          refrescar();
           onCambio && onCambio(datos);
         });
-        i.addEventListener('change', () => refrescar());
         return { input: i, id };
       }
     }
@@ -96,7 +106,9 @@ export function crearFormulario(contenedor, { interno = false, onCambio } = {}) 
 
   function campo(c, obj, ruta, filaFn, grupo = null) {
     if (c.type === 'note') {
-      const el = h('div', { class: `nota w${c.w || 12}`, text: c.text });
+      const el = c.resumen
+        ? h('details', { class: `nota w${c.w || 12}` }, h('summary', { text: c.resumen }), h('div', { class: 'nota-cuerpo', text: c.text }))
+        : h('div', { class: `nota w${c.w || 12}`, text: c.text });
       registro.push({ el, item: c, fila: filaFn, tipo: 'nota', grupo });
       return el;
     }
@@ -166,8 +178,8 @@ export function crearFormulario(contenedor, { interno = false, onCambio } = {}) 
   function render() {
     registro = [];
     contenedor.replaceChildren();
-    const nav = [];
-    SECCIONES.forEach((s, n) => {
+    secEls = [];
+    SECCIONES.forEach((s) => {
       if (s.interno && !interno) return;
       const sec = h('section', { class: `seccion${s.interno ? ' interna' : ''}`, id: `sec-${s.id}` },
         h('header', {},
@@ -176,8 +188,8 @@ export function crearFormulario(contenedor, { interno = false, onCambio } = {}) 
         s.intro ? h('p', { class: 'intro', text: s.intro }) : null,
         h('div', { class: 'grid' }, s.campos.map((c) => campo(c, datos, c.id, null))));
       registro.push({ el: sec, item: s, fila: null, tipo: 'seccion' });
+      secEls.push({ s, el: sec, num: sec.querySelector('.num') });
       contenedor.append(sec);
-      nav.push(s);
     });
     refrescar();
   }
@@ -212,5 +224,23 @@ export function crearFormulario(contenedor, { interno = false, onCambio } = {}) 
       return er;
     },
     limpiarErrores() { mostrarErrores([]); },
+    // Navegación por hojas
+    irA(n) { paso = Math.max(0, n); mostrarErrores([]); refrescar(); },
+    get paso() { return paso; },
+    get totalPasos() { return seccionesVisibles().length; },
+    validarPaso() {
+      const sec = seccionesVisibles()[paso];
+      if (!sec) return [];
+      const ids = new Set(sec.s.campos.map((c) => c.id));
+      const er = validar(datos, { interno }).filter((e) => ids.has(e.ruta.split('.')[0]));
+      mostrarErrores(er);
+      return er;
+    },
+    // Índice de la primera hoja con errores (para el envío final)
+    pasoConError(errores) {
+      const vis = seccionesVisibles();
+      const i = vis.findIndex((x) => x.s.campos.some((c) => errores.some((e) => e.ruta.split('.')[0] === c.id)));
+      return i;
+    },
   };
 }

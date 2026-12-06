@@ -1,7 +1,7 @@
 // Genera el PDF de la ficha con pdfmake, tipografía Manrope y la marca Global Funding.
 import pdfMake from 'pdfmake/build/pdfmake.js';
-import { SECCIONES, visible, calcularPerfil, nombreCompleto } from './schema.js';
-import { etiqueta } from './catalogos.js';
+import { SECCIONES, visible, nombreCompleto, PEP_CATEGORIAS } from './schema.js';
+import { etiqueta, PAISES, TIPOS_DOC } from './catalogos.js';
 import logoNegativo from './assets/logo-negativo.svg?raw';
 import fRegular from './assets/fonts/Manrope-Regular.ttf?url';
 import fSemi from './assets/fonts/Manrope-SemiBold.ttf?url';
@@ -40,7 +40,7 @@ const fmtFecha = (v) => {
 const fmtNum = (v) => (v === '' || v == null ? '' : Number(v).toLocaleString('es-PE', { maximumFractionDigits: 2 }));
 
 function valorTexto(c, v, d) {
-  if (c.type === 'computed') { const p = calcularPerfil(d); return p ? p.texto : ''; }
+  if (c.type === 'computed') return (c.calc && c.calc(d)) || '';
   if (v == null || v === '') return '';
   switch (c.type) {
     case 'select': case 'radio': return etiqueta(c.options, v);
@@ -183,6 +183,7 @@ export async function construirDefinicion(d, { id, interno = false, estado } = {
     text: 'Documentos a adjuntar: copia del documento de identidad vigente del titular (y del apoderado y cónyuge, de corresponder); vigencia de poder con antigüedad no mayor a 3 meses si actúa mediante apoderado; formulario IRS W-9 o W-8BEN si corresponde; constancia de las cuentas bancarias declaradas.',
     fontSize: 6.5, color: C.grisMedio, margin: [0, 14, 0, 0], lineHeight: 1.15,
   });
+  contenido.push(...anexos(d));
 
   const folio = id ? String(id).slice(0, 8).toUpperCase() : 'BORRADOR';
   const generado = new Date().toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
@@ -248,4 +249,182 @@ export async function descargarPDF(d, opts) {
 export async function pdfBlob(d, opts) {
   const def = await construirDefinicion(d, opts);
   return new Promise((res) => pdfMake.createPdf(def).getBlob(res));
+}
+
+// ---------------- Anexos ----------------
+const P = (text, extra = {}) => ({ text, fontSize: 8, color: '#1B2430', lineHeight: 1.3, alignment: 'justify', margin: [0, 0, 0, 7], ...extra });
+const pais = (c) => etiqueta(PAISES, c) || '—';
+const docTxt = (t, n, otro) => `${t === 'OTRO' ? otro || 'Otro' : etiqueta(TIPOS_DOC, t) || '—'} N° ${n || '—'}`;
+const siNo = (v) => (v === 'si' ? 'Sí' : v === 'no' ? 'No' : '—');
+const dato = (label, valor, w = 6) => ({ label, valor, w });
+
+function cuadro(items) {
+  const filasOut = [];
+  let fila = [], suma = 0;
+  const cerrar = () => { if (fila.length) filasOut.push({ columns: fila.map(({ el, w }) => ({ width: `${(w / 12) * 100}%`, ...el })), columnGap: 5, margin: [0, 0, 0, 5] }); fila = []; suma = 0; };
+  for (const it of items) {
+    if (suma + it.w > 12) cerrar();
+    fila.push({ el: celda({ label: it.label, type: 'text' }, it.valor, {}), w: it.w });
+    suma += it.w;
+  }
+  cerrar();
+  return filasOut;
+}
+
+function tablaSimple(cab, filasDatos, vacio = 'Sin registros') {
+  const head = cab.map((t) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3] }));
+  const body = filasDatos.length
+    ? filasDatos.map((f, i) => f.map((v) => ({ text: v || '—', fontSize: 8, margin: [3, 3, 3, 3], fillColor: i % 2 ? C.fondo2 : C.fondo })))
+    : [[{ text: vacio, colSpan: cab.length, fontSize: 8, color: C.grisMedio, margin: [3, 3, 3, 3], fillColor: C.fondo }, ...cab.slice(1).map(() => ({}))]];
+  return { table: { headerRows: 1, widths: cab.map(() => '*'), body: [head, ...body] }, layout: 'noBorders', margin: [0, 0, 0, 8] };
+}
+
+function tituloAnexo(num, titulo, sub) {
+  return {
+    pageBreak: 'before',
+    stack: [
+      { text: `ANEXO ${num}`, fontSize: 7.5, bold: true, color: C.azul2, characterSpacing: 1.5 },
+      { text: titulo, fontSize: 13, bold: true, color: C.azul, margin: [0, 2, 0, 0] },
+      sub ? { text: sub, fontSize: 7.5, color: C.grisMedio, margin: [0, 2, 0, 0] } : null,
+      { canvas: [{ type: 'line', x1: 0, y1: 6, x2: 523, y2: 6, lineWidth: 0.8, lineColor: C.azul2 }], margin: [0, 0, 0, 12] },
+    ].filter(Boolean),
+  };
+}
+
+function firmaAnexo(d) {
+  const linea = (titulo, nombre) => ({
+    stack: [
+      { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 170, y2: 0, lineWidth: 0.7, lineColor: C.gris }], margin: [0, 40, 0, 3] },
+      { text: titulo, fontSize: 7.5, bold: true, color: C.azul },
+      { text: nombre || ' ', fontSize: 7, color: C.gris },
+    ],
+  });
+  const cols = [linea('Firma del titular', nombreCompleto(d))];
+  if (d.tipo_titularidad === 'apoderado') cols.push(linea('Firma del apoderado', d.apoderado_nombre));
+  return {
+    unbreakable: true,
+    stack: [
+      { text: `${d.lugar_firma || 'Lima'}, ${fmtFecha(d.fecha_firma) || '___/___/______'}`, fontSize: 8, color: C.gris, margin: [0, 10, 0, 0] },
+      { columns: cols, columnGap: 30 },
+    ],
+  };
+}
+
+function domicilio(d) {
+  return d.pais_residencia === 'PE'
+    ? [d.direccion, d.distrito, d.provincia, d.departamento].filter(Boolean).join(', ')
+    : [d.direccion, d.ciudad_extranjero, d.region_extranjero, pais(d.pais_residencia)].filter(Boolean).join(', ');
+}
+
+function anexos(d) {
+  const nombre = nombreCompleto(d) || '______________________';
+  const out = [];
+
+  // Anexo 1: origen y destino lícito de fondos
+  const fuentes = (d.fuentes_fondos || []).map((f) => (f === 'Otros' && d.fuentes_fondos_otros ? `Otros (${d.fuentes_fondos_otros})` : f)).join(', ');
+  out.push(
+    tituloAnexo(1, 'Declaración jurada de origen y destino lícito de fondos'),
+    P(`Yo, ${nombre}, de nacionalidad ${pais(d.nacionalidad)}, identificado(a) con ${docTxt(d.tipo_documento, d.numero_documento, d.tipo_documento_otro)}, con domicilio en ${domicilio(d) || '—'}, declaro bajo juramento lo siguiente:`),
+    P(`1. Los fondos, valores y demás recursos que destino a mis inversiones con Global Funding provienen de actividades lícitas, principalmente de: ${fuentes || '—'}.`),
+    P('2. Dichos recursos no provienen ni serán destinados a actividades vinculadas con el lavado de activos, el financiamiento del terrorismo, el tráfico ilícito de drogas, la corrupción, la minería ilegal, la evasión tributaria ni ningún otro delito previsto en la legislación peruana.'),
+    P('3. No permitiré que terceros utilicen mi nombre o mis cuentas para canalizar recursos de origen ilícito, y las ganancias que obtenga no serán destinadas a financiar actividades ilícitas.'),
+    P('4. Conozco la Ley N° 27693, que crea la Unidad de Inteligencia Financiera del Perú, su Reglamento (D.S. N° 020-2017-JUS), el D. Leg. N° 1106 y demás normas sobre prevención del lavado de activos y del financiamiento del terrorismo, y autorizo a Global Funding a verificar la información declarada y a solicitarme documentación que sustente el origen de mis fondos.'),
+    P('5. La información que he proporcionado sobre mí, mis actividades y el origen de mis fondos es exacta y verdadera. Me comprometo a comunicar cualquier cambio dentro de los quince (15) días hábiles siguientes mediante una nueva declaración jurada.'),
+    firmaAnexo(d),
+  );
+
+  // Anexo 2: PEP
+  const esPep = d.es_pep === 'si';
+  out.push(
+    tituloAnexo(2, 'Persona expuesta políticamente (PEP)', 'Declaración del cliente y, de corresponder, datos del PEP y de sus vínculos.'),
+    ...cuadro([
+      dato('¿Es usted PEP?', siNo(d.es_pep), 4),
+      dato('¿Su cónyuge o conviviente es PEP?', siNo(d.conyuge_es_pep), 4),
+      dato('¿Algún pariente hasta 2° grado es PEP?', siNo(d.familiar_es_pep), 4),
+    ]),
+  );
+  if (esPep) {
+    out.push(
+      { text: '1. DATOS DEL PEP', fontSize: 7.5, bold: true, color: C.azul, margin: [0, 6, 0, 5] },
+      ...cuadro([
+        dato('Nombre y apellidos', nombreCompleto(d), 8),
+        dato('Documento', docTxt(d.tipo_documento, d.numero_documento, d.tipo_documento_otro), 4),
+        dato('Cargo público', d.pep_cargo, 6),
+        dato('Entidad', d.pep_entidad, 6),
+        dato('País donde ejerce la función', pais(d.pep_pais), 4),
+        dato('Fecha de inicio', fmtFecha(d.pep_fecha_inicio), 4),
+        dato('Fecha de cese', fmtFecha(d.pep_fecha_cese), 4),
+        dato('¿Administra recursos públicos?', siNo(d.pep_administra_recursos), 12),
+      ]),
+      { text: '2. FAMILIARES DEL PEP (1er Y 2do GRADO, INCLUYE LOS DEL CÓNYUGE)', fontSize: 7.5, bold: true, color: C.azul, margin: [0, 6, 0, 5] },
+      tablaSimple(['Parentesco', 'Nombre completo'], (d.pep_familiares || []).map((f) => [f.parentesco, f.nombre])),
+      { text: '3. PERSONAS O ENTES JURÍDICOS CON PARTICIPACIÓN IGUAL O MAYOR AL 25 %', fontSize: 7.5, bold: true, color: C.azul, margin: [0, 6, 0, 5] },
+      tablaSimple(['Razón social', 'RUC', '% participación'], (d.pep_participaciones || []).map((f) => [f.razon_social, f.ruc, f.porcentaje == null ? '' : `${f.porcentaje} %`])),
+    );
+  }
+  if (d.conyuge_es_pep === 'si' || d.familiar_es_pep === 'si') {
+    out.push(
+      { text: 'PEP RELACIONADOS AL CLIENTE', fontSize: 7.5, bold: true, color: C.azul, margin: [0, 6, 0, 5] },
+      tablaSimple(['Parentesco', 'Nombre completo', 'Cargo', 'Entidad'], (d.pep_relacionados || []).map((f) => [f.parentesco, f.nombre, f.cargo, f.entidad])),
+    );
+  }
+  out.push(P('Declaro bajo juramento que la información consignada en el presente anexo es verdadera y completa.', { margin: [0, 6, 0, 0] }), firmaAnexo(d));
+
+  // Anexo 3: categorías PEP
+  out.push(
+    tituloAnexo(3, 'Categorías de personas expuestas políticamente', 'Referencia: Res. SBS N° 4349-2016 y normas de prevención del lavado de activos. Lista enunciativa.'),
+    P('Son PEP las personas naturales, nacionales o extranjeras, que cumplen o que en los últimos cinco (5) años hayan cumplido funciones públicas destacadas o funciones prominentes en una organización internacional, en el Perú o en el extranjero, y cuyas circunstancias financieras puedan ser objeto de interés público. Entre otros:'),
+    { ol: PEP_CATEGORIAS.map((t) => ({ text: t, fontSize: 8, lineHeight: 1.25, margin: [0, 0, 0, 3] })), type: 'lower-alpha', margin: [8, 0, 0, 0] },
+  );
+
+  // Anexo 4: FATCA
+  const otrasNac = (d.tiene_otras_nacionalidades === 'si' ? d.otras_nacionalidades || [] : []).map((n) => [pais(n.pais), n.tipo_documento, n.numero_documento]);
+  out.push(
+    tituloAnexo(4, 'Formulario FATCA', 'Foreign Account Tax Compliance Act – Ley de cumplimiento tributario de cuentas extranjeras de los Estados Unidos.'),
+    P('FATCA es una ley de los Estados Unidos vigente desde el 1 de julio de 2014, que busca que las "US Persons" cumplan sus obligaciones tributarias en ese país. Para ello, las entidades financieras deben identificar a sus clientes que califiquen como US Person.'),
+    ...cuadro([
+      dato('Nacionalidad', pais(d.nacionalidad), 4),
+      dato('¿Tiene otras nacionalidades?', siNo(d.tiene_otras_nacionalidades), 4),
+      dato('¿Es US Person?', siNo(d.es_us_person), 4),
+    ]),
+  );
+  if (otrasNac.length) out.push(tablaSimple(['País', 'Tipo de documento', 'N° de documento'], otrasNac));
+  if (d.es_us_person === 'si') out.push(...cuadro([dato('SSN / ITIN de EE. UU.', d.us_tin, 12)]));
+  out.push(
+    P('Si tiene una nacionalidad distinta a la peruana debe entregar adicionalmente el formulario IRS W-8BEN (si no es US Person) o el formulario IRS W-9 (si es US Person), disponibles en www.irs.gov.'),
+    P('En caso de ser US Person, declaro haber sido informado sobre FATCA y autorizo de manera libre, expresa e inequívoca a Global Funding a proporcionar a la SUNAT o al IRS mis datos personales, de identificación tributaria, de mis inversiones y sus saldos y movimientos, para el cumplimiento de FATCA. Me comprometo a entregar oportunamente la documentación que Global Funding requiera con ese fin.'),
+    P('Declaro que la información proporcionada es verdadera y asumo total responsabilidad por ella, conforme a la Ley N° 29733, Ley de Protección de Datos Personales, y su Reglamento.'),
+    firmaAnexo(d),
+  );
+
+  // Anexo 5: residencia fiscal
+  const resid = d.residencia_fiscal_solo_peru === 'no' ? d.residencias_fiscales || [] : [];
+  const motivo = (r) => (r.nit ? '' : r.motivo_sin_nit === 'A' ? 'El país no emite NIT' : r.motivo_detalle || '');
+  out.push(
+    tituloAnexo(5, 'Declaración jurada de residencia fiscal', 'Decreto Supremo N° 256-2018-EF – Intercambio automático de información financiera (CRS).'),
+    ...cuadro([
+      dato('Nombre completo', nombreCompleto(d), 8),
+      dato('Fecha de nacimiento', fmtFecha(d.fecha_nacimiento), 4),
+      dato('Documento de identidad', docTxt(d.tipo_documento, d.numero_documento, d.tipo_documento_otro), 4),
+      dato('RUC', d.ruc, 4),
+      dato('Nacionalidad', pais(d.nacionalidad), 4),
+      dato('País y ciudad de nacimiento', [pais(d.pais_nacimiento), d.ciudad_nacimiento].filter(Boolean).join(' – '), 6),
+      dato('Residente en el Perú', siNo(d.residente_peru), 6),
+      dato('Domicilio', domicilio(d), 12),
+      dato('¿Su única residencia fiscal es el Perú?', siNo(d.residencia_fiscal_solo_peru), 12),
+    ]),
+  );
+  if (resid.length) out.push(tablaSimple(['País de residencia fiscal', 'NIT / TIN', 'Motivo si no tiene NIT'], resid.map((r) => [pais(r.pais), r.nit, motivo(r)])));
+  if (d.tipo_titularidad === 'apoderado') {
+    out.push(...cuadro([
+      dato('Apoderado', d.apoderado_nombre, 6),
+      dato('Documento del apoderado', docTxt(d.apoderado_tipo_documento, d.apoderado_numero_documento), 3),
+      dato('Partida registral del poder', d.apoderado_partida, 3),
+    ]));
+  }
+  out.push(
+    P('Declaro bajo juramento que la información consignada es exacta y verdadera, y que conozco que es recabada en virtud del D.S. N° 256-2018-EF y sus normas modificatorias. Autorizo a Global Funding a compartir estos datos con la Superintendencia Nacional de Aduanas y de Administración Tributaria (SUNAT) y a conservarlos una vez concluida la relación contractual, para el cumplimiento de las obligaciones legales. Me comprometo a comunicar cualquier cambio dentro de los quince (15) días hábiles siguientes mediante una nueva declaración jurada.', { margin: [0, 6, 0, 7] }),
+    firmaAnexo(d),
+  );
+  return out;
 }
