@@ -41,6 +41,15 @@ export function ingresoSoles(d) {
   return d.moneda_ingresos === 'USD' ? Math.round(v * TIPO_CAMBIO * 100) / 100 : v;
 }
 
+// Hojas del formulario público (paso a paso). Cada hoja agrupa varias secciones.
+export const HOJAS = [
+  { titulo: 'Datos personales', secciones: ['titular', 'domicilio', 'conyuge'] },
+  { titulo: 'Actividad y patrimonio', secciones: ['actividad', 'fondos'] },
+  { titulo: 'Tu inversión', secciones: ['titularidad', 'apoderado', 'perfil', 'cuentas'] },
+  { titulo: 'Información tributaria y PEP', secciones: ['fiscal', 'pep'] },
+  { titulo: 'Declaraciones y firma', secciones: ['declaraciones'] },
+];
+
 export const SECCIONES = [
   {
     id: 'titular',
@@ -93,37 +102,6 @@ export const SECCIONES = [
     ],
   },
   {
-    id: 'fiscal',
-    titulo: 'Residencia fiscal (CRS) y FATCA',
-    intro: 'Declaración jurada de residencia fiscal según el Decreto Supremo N° 256-2018-EF (intercambio automático de información financiera con SUNAT).',
-    campos: [
-      { id: 'residencia_fiscal_solo_peru', label: '¿Su única residencia fiscal (para efectos tributarios) es el Perú?', type: 'radio', options: SI_NO, w: 12, req: true },
-      {
-        id: 'residencias_fiscales', label: 'Países de residencia fiscal distintos al Perú', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar país',
-        showIf: (d) => d.residencia_fiscal_solo_peru === 'no',
-        campos: [
-          { id: 'pais', label: 'País de residencia fiscal', type: 'select', options: PAISES, w: 4, req: true },
-          { id: 'nit', label: 'NIT / TIN (n° de identificación tributaria)', type: 'text', w: 4 },
-          {
-            id: 'motivo_sin_nit', label: 'Si no tiene NIT, motivo', type: 'select', w: 4,
-            options: [
-              { value: 'A', label: 'El país no emite NIT a sus residentes' },
-              { value: 'B', label: 'Otro motivo (explicar)' },
-            ],
-            req: (d, f) => !f.nit,
-          },
-          { id: 'motivo_detalle', label: 'Explique el motivo', type: 'text', w: 12, req: true, showIf: (d, f) => !f.nit && f.motivo_sin_nit === 'B' },
-        ],
-      },
-      {
-        id: 'es_us_person', label: '¿Es ciudadano, residente o contribuyente de los Estados Unidos (US Person – FATCA)?', type: 'radio', options: SI_NO, w: 12, req: true,
-        help: 'Incluye ciudadanos o residentes de EE. UU. (green card), nacidos en EE. UU. y personas que cumplen la prueba de presencia sustancial.',
-      },
-      { id: 'us_tin', label: 'SSN / ITIN de EE. UU.', type: 'text', w: 6, req: true, showIf: (d) => d.es_us_person === 'si' },
-      { id: 'note_fatca', type: 'note', w: 12, text: 'Si es US Person debe entregar el formulario IRS W-9. Si tiene nacionalidad distinta a la peruana y no es US Person, el formulario IRS W-8BEN.', showIf: (d) => d.es_us_person === 'si' || (d.nacionalidad && !esPeru(d.nacionalidad)) || d.tiene_otras_nacionalidades === 'si' },
-    ],
-  },
-  {
     id: 'conyuge',
     titulo: 'Datos del cónyuge o conviviente',
     showIf: casado,
@@ -141,6 +119,81 @@ export const SECCIONES = [
         ],
       },
       { id: 'fecha_matrimonio', label: 'Fecha de matrimonio / unión', type: 'date', w: 4 },
+    ],
+  },
+  {
+    id: 'actividad',
+    titulo: 'Actividad económica e instrucción',
+    campos: [
+      {
+        id: 'situacion_laboral', label: 'Situación laboral', type: 'radio', w: 12, req: true,
+        options: [
+          { value: 'dependiente', label: 'Dependiente' },
+          { value: 'independiente', label: 'Independiente' },
+          { value: 'empresario', label: 'Empresario / accionista' },
+          { value: 'jubilado', label: 'Jubilado / pensionista' },
+          { value: 'no_labora', label: 'No labora' },
+        ],
+      },
+      {
+        id: 'grado_instruccion', label: 'Grado de instrucción', type: 'select', w: 4, req: true,
+        options: ['Primaria', 'Secundaria', 'Técnica', 'Universitaria', 'Postgrado'].map((v) => ({ value: v, label: v })),
+      },
+      { id: 'ocupacion', label: 'Profesión / ocupación', type: 'text', w: 8, req: true },
+      { id: 'centro_trabajo', label: 'Centro de trabajo / empresa', type: 'text', w: 6, showIf: (d) => d.situacion_laboral !== 'no_labora', req: (d) => ['dependiente', 'empresario'].includes(d.situacion_laboral) },
+      { id: 'ruc_empleador', label: 'RUC de la empresa', type: 'text', w: 3, showIf: (d) => d.situacion_laboral !== 'no_labora', pattern: /^\d{11}$/, patternMsg: 'El RUC tiene 11 dígitos' },
+      { id: 'cargo', label: 'Cargo', type: 'text', w: 3, showIf: (d) => d.situacion_laboral !== 'no_labora' },
+      { id: 'actividad_empresa', label: 'Actividad económica / giro de la empresa', type: 'text', w: 8, showIf: (d) => d.situacion_laboral !== 'no_labora' },
+      { id: 'fecha_ingreso', label: 'Fecha de ingreso', type: 'date', w: 4, showIf: (d) => d.situacion_laboral !== 'no_labora' },
+      { id: 'note_jubilado', type: 'note', w: 12, text: 'Si es jubilado o pensionista, consigne los datos de su último centro laboral o última actividad económica.', showIf: (d) => d.situacion_laboral === 'jubilado' },
+    ],
+  },
+  {
+    id: 'fondos',
+    titulo: 'Origen de fondos y patrimonio',
+    campos: [
+      {
+        id: 'origen_fondos_lugar', label: 'Sus ingresos provienen principalmente de actividades realizadas', type: 'radio', w: 12, req: true,
+        options: [
+          { value: 'peru', label: 'En el Perú' },
+          { value: 'extranjero', label: 'En el extranjero' },
+          { value: 'ambos', label: 'Ambos' },
+        ],
+      },
+      { id: 'origen_fondos_paises', label: 'Principales países de origen de los fondos', type: 'text', w: 12, req: true, showIf: (d) => ['extranjero', 'ambos'].includes(d.origen_fondos_lugar) },
+      {
+        id: 'fuentes_fondos', label: 'Fuente de los fondos a invertir', type: 'checks', w: 12, req: true,
+        options: [
+          'Remuneraciones', 'Ahorros', 'Herencia', 'Préstamos bancarios', 'Préstamos de terceros',
+          'Utilidades / dividendos', 'Venta de inmuebles u otros activos', 'Venta de activos financieros',
+          'Cancelación de depósitos', 'Rescate de fondos mutuos', 'Otros',
+        ].map((v) => ({ value: v, label: v })),
+      },
+      { id: 'fuentes_fondos_otros', label: 'Especifique otras fuentes', type: 'text', w: 12, req: true, showIf: (d) => (d.fuentes_fondos || []).includes('Otros') },
+      { id: 'moneda_ingresos', label: 'Moneda en que recibe sus ingresos', type: 'radio', options: MONEDAS, w: 4, req: true, def: 'PEN' },
+      {
+        id: 'ingreso_mensual', label: 'Ingreso mensual promedio', type: 'number', w: 4, req: true,
+        help: 'Sueldo u otros ingresos de un mes típico, en la moneda indicada.',
+      },
+      {
+        id: 'ingreso_mensual_soles', label: `Equivalente en soles (TC ${TIPO_CAMBIO})`, type: 'computed', w: 4,
+        showIf: (d) => d.moneda_ingresos === 'USD',
+        calc: (d) => (ingresoSoles(d) == null ? null : `S/ ${ingresoSoles(d).toLocaleString('es-PE', { maximumFractionDigits: 2 })}`),
+        vacio: 'Ingrese el monto',
+      },
+      {
+        id: 'patrimonio_rango', label: 'Patrimonio total estimado (en soles)', type: 'radio', w: 12, req: true,
+        help: `Inmuebles, vehículos, ahorros, inversiones y otros activos, menos deudas. En sociedad de gananciales incluya los bienes propios y comunes. Si tiene bienes en dólares, conviértalos con TC ${TIPO_CAMBIO}.`,
+        options: [
+          { value: 'hasta_350k', label: 'Hasta S/ 350 mil' },
+          { value: '350k_1_7m', label: 'Entre S/ 350 mil y S/ 1.7 millones' },
+          { value: '1_7m_3_4m', label: 'Entre S/ 1.7 y S/ 3.4 millones' },
+          { value: 'mas_3_4m', label: 'Más de S/ 3.4 millones' },
+        ],
+      },
+      { id: 'tiene_casa_propia', label: 'Casa propia', type: 'radio', options: SI_NO, w: 4, req: true },
+      { id: 'tiene_automovil', label: 'Automóvil', type: 'radio', options: SI_NO, w: 4, req: true },
+      { id: 'tiene_otros_inmuebles', label: 'Otros inmuebles', type: 'radio', options: SI_NO, w: 4, req: true },
     ],
   },
   {
@@ -191,77 +244,6 @@ export const SECCIONES = [
       { id: 'apoderado_partida', label: 'Partida registral del poder', type: 'text', w: 4, req: true },
       { id: 'apoderado_asiento', label: 'N° de asiento', type: 'text', w: 4 },
       { id: 'apoderado_oficina_registral', label: 'Oficina registral', type: 'text', w: 4 },
-    ],
-  },
-  {
-    id: 'actividad',
-    titulo: 'Actividad económica e instrucción',
-    campos: [
-      {
-        id: 'situacion_laboral', label: 'Situación laboral', type: 'radio', w: 12, req: true,
-        options: [
-          { value: 'dependiente', label: 'Dependiente' },
-          { value: 'independiente', label: 'Independiente' },
-          { value: 'empresario', label: 'Empresario / accionista' },
-          { value: 'jubilado', label: 'Jubilado / pensionista' },
-          { value: 'no_labora', label: 'No labora' },
-        ],
-      },
-      {
-        id: 'grado_instruccion', label: 'Grado de instrucción', type: 'select', w: 4, req: true,
-        options: ['Primaria', 'Secundaria', 'Técnica', 'Universitaria', 'Postgrado'].map((v) => ({ value: v, label: v })),
-      },
-      { id: 'ocupacion', label: 'Profesión / ocupación', type: 'text', w: 8, req: true },
-      { id: 'centro_trabajo', label: 'Centro de trabajo / empresa', type: 'text', w: 6, showIf: (d) => d.situacion_laboral !== 'no_labora', req: (d) => ['dependiente', 'empresario'].includes(d.situacion_laboral) },
-      { id: 'ruc_empleador', label: 'RUC de la empresa', type: 'text', w: 3, showIf: (d) => d.situacion_laboral !== 'no_labora', pattern: /^\d{11}$/, patternMsg: 'El RUC tiene 11 dígitos' },
-      { id: 'cargo', label: 'Cargo', type: 'text', w: 3, showIf: (d) => d.situacion_laboral !== 'no_labora' },
-      { id: 'actividad_empresa', label: 'Actividad económica / giro de la empresa', type: 'text', w: 8, showIf: (d) => d.situacion_laboral !== 'no_labora' },
-      { id: 'fecha_ingreso', label: 'Fecha de ingreso', type: 'date', w: 4, showIf: (d) => d.situacion_laboral !== 'no_labora' },
-      { id: 'note_jubilado', type: 'note', w: 12, text: 'Si es jubilado o pensionista, consigne los datos de su último centro laboral o última actividad económica.', showIf: (d) => d.situacion_laboral === 'jubilado' },
-    ],
-  },
-  {
-    id: 'pep',
-    titulo: 'Persona expuesta políticamente (PEP)',
-    intro: 'Es PEP la persona natural, nacional o extranjera, que cumple o que en los últimos cinco (5) años haya cumplido funciones públicas destacadas o funciones prominentes en una organización internacional, en el Perú o en el extranjero (Res. SBS N° 4349-2016 y normas de prevención de lavado de activos).',
-    campos: [
-      { id: 'pep_categorias', type: 'note', w: 12, resumen: 'Ver quiénes son PEP (Anexo 3)', text: PEP_CATEGORIAS.map((t, i) => `${String.fromCharCode(97 + i)}. ${t}`).join('\n') },
-      { id: 'es_pep', label: '¿Es usted PEP?', type: 'radio', options: SI_NO, w: 4, req: true },
-      { id: 'conyuge_es_pep', label: '¿Su cónyuge o conviviente es PEP?', type: 'radio', options: SI_NO, w: 4, req: true },
-      { id: 'familiar_es_pep', label: '¿Algún pariente hasta 2° grado de consanguinidad o afinidad es PEP?', type: 'radio', options: SI_NO, w: 4, req: true },
-      { id: 'pep_cargo', label: 'Cargo público', type: 'text', w: 6, req: true, showIf: (d) => d.es_pep === 'si' },
-      { id: 'pep_entidad', label: 'Entidad / organismo', type: 'text', w: 6, req: true, showIf: (d) => d.es_pep === 'si' },
-      { id: 'pep_pais', label: 'País donde ejerce o ejerció la función', type: 'select', options: PAISES, w: 4, req: true, def: 'PE', showIf: (d) => d.es_pep === 'si' },
-      { id: 'pep_fecha_inicio', label: 'Fecha de inicio', type: 'date', w: 4, req: true, showIf: (d) => d.es_pep === 'si' },
-      { id: 'pep_fecha_cese', label: 'Fecha de cese (si aplica)', type: 'date', w: 4, showIf: (d) => d.es_pep === 'si' },
-      { id: 'pep_administra_recursos', label: '¿Sus funciones implican la administración de recursos públicos?', type: 'radio', options: SI_NO, w: 12, req: true, showIf: (d) => d.es_pep === 'si' },
-      {
-        id: 'pep_relacionados', label: 'PEP relacionados (cónyuge o parientes)', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar PEP relacionado',
-        showIf: (d) => d.conyuge_es_pep === 'si' || d.familiar_es_pep === 'si',
-        campos: [
-          { id: 'parentesco', label: 'Parentesco', type: 'text', w: 3, req: true },
-          { id: 'nombre', label: 'Apellidos y nombres', type: 'text', w: 5, req: true },
-          { id: 'cargo', label: 'Cargo', type: 'text', w: 2, req: true },
-          { id: 'entidad', label: 'Entidad', type: 'text', w: 2, req: true },
-        ],
-      },
-      {
-        id: 'pep_familiares', label: 'Familiares del PEP (1er y 2do grado, incluye los del cónyuge)', type: 'repeater', w: 12, addLabel: 'Agregar familiar',
-        showIf: (d) => d.es_pep === 'si',
-        campos: [
-          { id: 'parentesco', label: 'Parentesco', type: 'text', w: 4, req: true },
-          { id: 'nombre', label: 'Apellidos y nombres', type: 'text', w: 8, req: true },
-        ],
-      },
-      {
-        id: 'pep_participaciones', label: 'Personas jurídicas o entes jurídicos donde el PEP tiene 25 % o más del capital', type: 'repeater', w: 12, addLabel: 'Agregar empresa',
-        showIf: (d) => d.es_pep === 'si',
-        campos: [
-          { id: 'razon_social', label: 'Razón social', type: 'text', w: 6, req: true },
-          { id: 'ruc', label: 'RUC', type: 'text', w: 3 },
-          { id: 'porcentaje', label: '% participación', type: 'number', w: 3, req: true },
-        ],
-      },
     ],
   },
   {
@@ -329,54 +311,6 @@ export const SECCIONES = [
     ],
   },
   {
-    id: 'fondos',
-    titulo: 'Origen de fondos y patrimonio',
-    campos: [
-      {
-        id: 'origen_fondos_lugar', label: 'Sus ingresos provienen principalmente de actividades realizadas', type: 'radio', w: 12, req: true,
-        options: [
-          { value: 'peru', label: 'En el Perú' },
-          { value: 'extranjero', label: 'En el extranjero' },
-          { value: 'ambos', label: 'Ambos' },
-        ],
-      },
-      { id: 'origen_fondos_paises', label: 'Principales países de origen de los fondos', type: 'text', w: 12, req: true, showIf: (d) => ['extranjero', 'ambos'].includes(d.origen_fondos_lugar) },
-      {
-        id: 'fuentes_fondos', label: 'Fuente de los fondos a invertir', type: 'checks', w: 12, req: true,
-        options: [
-          'Remuneraciones', 'Ahorros', 'Herencia', 'Préstamos bancarios', 'Préstamos de terceros',
-          'Utilidades / dividendos', 'Venta de inmuebles u otros activos', 'Venta de activos financieros',
-          'Cancelación de depósitos', 'Rescate de fondos mutuos', 'Otros',
-        ].map((v) => ({ value: v, label: v })),
-      },
-      { id: 'fuentes_fondos_otros', label: 'Especifique otras fuentes', type: 'text', w: 12, req: true, showIf: (d) => (d.fuentes_fondos || []).includes('Otros') },
-      { id: 'moneda_ingresos', label: 'Moneda en que recibe sus ingresos', type: 'radio', options: MONEDAS, w: 4, req: true, def: 'PEN' },
-      {
-        id: 'ingreso_mensual', label: 'Ingreso mensual promedio', type: 'number', w: 4, req: true,
-        help: 'Sueldo u otros ingresos de un mes típico, en la moneda indicada.',
-      },
-      {
-        id: 'ingreso_mensual_soles', label: `Equivalente en soles (TC ${TIPO_CAMBIO})`, type: 'computed', w: 4,
-        showIf: (d) => d.moneda_ingresos === 'USD',
-        calc: (d) => (ingresoSoles(d) == null ? null : `S/ ${ingresoSoles(d).toLocaleString('es-PE', { maximumFractionDigits: 2 })}`),
-        vacio: 'Ingrese el monto',
-      },
-      {
-        id: 'patrimonio_rango', label: 'Patrimonio total estimado (en soles)', type: 'radio', w: 12, req: true,
-        help: `Inmuebles, vehículos, ahorros, inversiones y otros activos, menos deudas. En sociedad de gananciales incluya los bienes propios y comunes. Si tiene bienes en dólares, conviértalos con TC ${TIPO_CAMBIO}.`,
-        options: [
-          { value: 'hasta_350k', label: 'Hasta S/ 350 mil' },
-          { value: '350k_1_7m', label: 'Entre S/ 350 mil y S/ 1.7 millones' },
-          { value: '1_7m_3_4m', label: 'Entre S/ 1.7 y S/ 3.4 millones' },
-          { value: 'mas_3_4m', label: 'Más de S/ 3.4 millones' },
-        ],
-      },
-      { id: 'tiene_casa_propia', label: 'Casa propia', type: 'radio', options: SI_NO, w: 4, req: true },
-      { id: 'tiene_automovil', label: 'Automóvil', type: 'radio', options: SI_NO, w: 4, req: true },
-      { id: 'tiene_otros_inmuebles', label: 'Otros inmuebles', type: 'radio', options: SI_NO, w: 4, req: true },
-    ],
-  },
-  {
     id: 'cuentas',
     titulo: 'Cuentas bancarias del titular',
     intro: 'Las cuentas son para el abono de capital e intereses y deben estar a nombre del titular.',
@@ -399,6 +333,81 @@ export const SECCIONES = [
         ],
       },
       { id: 'note_eecc', type: 'note', w: 12, text: 'Los estados de cuenta y comunicaciones se enviarán únicamente al correo electrónico registrado.' },
+    ],
+  },
+  {
+    id: 'fiscal',
+    titulo: 'Residencia fiscal (CRS) y FATCA',
+    intro: 'Declaración jurada de residencia fiscal según el Decreto Supremo N° 256-2018-EF (intercambio automático de información financiera con SUNAT).',
+    campos: [
+      { id: 'residencia_fiscal_solo_peru', label: '¿Su única residencia fiscal (para efectos tributarios) es el Perú?', type: 'radio', options: SI_NO, w: 12, req: true },
+      {
+        id: 'residencias_fiscales', label: 'Países de residencia fiscal distintos al Perú', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar país',
+        showIf: (d) => d.residencia_fiscal_solo_peru === 'no',
+        campos: [
+          { id: 'pais', label: 'País de residencia fiscal', type: 'select', options: PAISES, w: 4, req: true },
+          { id: 'nit', label: 'NIT / TIN (n° de identificación tributaria)', type: 'text', w: 4 },
+          {
+            id: 'motivo_sin_nit', label: 'Si no tiene NIT, motivo', type: 'select', w: 4,
+            options: [
+              { value: 'A', label: 'El país no emite NIT a sus residentes' },
+              { value: 'B', label: 'Otro motivo (explicar)' },
+            ],
+            req: (d, f) => !f.nit,
+          },
+          { id: 'motivo_detalle', label: 'Explique el motivo', type: 'text', w: 12, req: true, showIf: (d, f) => !f.nit && f.motivo_sin_nit === 'B' },
+        ],
+      },
+      {
+        id: 'es_us_person', label: '¿Es ciudadano, residente o contribuyente de los Estados Unidos (US Person – FATCA)?', type: 'radio', options: SI_NO, w: 12, req: true,
+        help: 'Incluye ciudadanos o residentes de EE. UU. (green card), nacidos en EE. UU. y personas que cumplen la prueba de presencia sustancial.',
+      },
+      { id: 'us_tin', label: 'SSN / ITIN de EE. UU.', type: 'text', w: 6, req: true, showIf: (d) => d.es_us_person === 'si' },
+      { id: 'note_fatca', type: 'note', w: 12, text: 'Si es US Person debe entregar el formulario IRS W-9. Si tiene nacionalidad distinta a la peruana y no es US Person, el formulario IRS W-8BEN.', showIf: (d) => d.es_us_person === 'si' || (d.nacionalidad && !esPeru(d.nacionalidad)) || d.tiene_otras_nacionalidades === 'si' },
+    ],
+  },
+  {
+    id: 'pep',
+    titulo: 'Persona expuesta políticamente (PEP)',
+    intro: 'Es PEP la persona natural, nacional o extranjera, que cumple o que en los últimos cinco (5) años haya cumplido funciones públicas destacadas o funciones prominentes en una organización internacional, en el Perú o en el extranjero (Res. SBS N° 4349-2016 y normas de prevención de lavado de activos).',
+    campos: [
+      { id: 'pep_categorias', type: 'note', w: 12, resumen: 'Ver quiénes son PEP (Anexo 3)', text: PEP_CATEGORIAS.map((t, i) => `${String.fromCharCode(97 + i)}. ${t}`).join('\n') },
+      { id: 'es_pep', label: '¿Es usted PEP?', type: 'radio', options: SI_NO, w: 4, req: true },
+      { id: 'conyuge_es_pep', label: '¿Su cónyuge o conviviente es PEP?', type: 'radio', options: SI_NO, w: 4, req: true },
+      { id: 'familiar_es_pep', label: '¿Algún pariente hasta 2° grado de consanguinidad o afinidad es PEP?', type: 'radio', options: SI_NO, w: 4, req: true },
+      { id: 'pep_cargo', label: 'Cargo público', type: 'text', w: 6, req: true, showIf: (d) => d.es_pep === 'si' },
+      { id: 'pep_entidad', label: 'Entidad / organismo', type: 'text', w: 6, req: true, showIf: (d) => d.es_pep === 'si' },
+      { id: 'pep_pais', label: 'País donde ejerce o ejerció la función', type: 'select', options: PAISES, w: 4, req: true, def: 'PE', showIf: (d) => d.es_pep === 'si' },
+      { id: 'pep_fecha_inicio', label: 'Fecha de inicio', type: 'date', w: 4, req: true, showIf: (d) => d.es_pep === 'si' },
+      { id: 'pep_fecha_cese', label: 'Fecha de cese (si aplica)', type: 'date', w: 4, showIf: (d) => d.es_pep === 'si' },
+      { id: 'pep_administra_recursos', label: '¿Sus funciones implican la administración de recursos públicos?', type: 'radio', options: SI_NO, w: 12, req: true, showIf: (d) => d.es_pep === 'si' },
+      {
+        id: 'pep_relacionados', label: 'PEP relacionados (cónyuge o parientes)', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar PEP relacionado',
+        showIf: (d) => d.conyuge_es_pep === 'si' || d.familiar_es_pep === 'si',
+        campos: [
+          { id: 'parentesco', label: 'Parentesco', type: 'text', w: 3, req: true },
+          { id: 'nombre', label: 'Apellidos y nombres', type: 'text', w: 5, req: true },
+          { id: 'cargo', label: 'Cargo', type: 'text', w: 2, req: true },
+          { id: 'entidad', label: 'Entidad', type: 'text', w: 2, req: true },
+        ],
+      },
+      {
+        id: 'pep_familiares', label: 'Familiares del PEP (1er y 2do grado, incluye los del cónyuge)', type: 'repeater', w: 12, addLabel: 'Agregar familiar',
+        showIf: (d) => d.es_pep === 'si',
+        campos: [
+          { id: 'parentesco', label: 'Parentesco', type: 'text', w: 4, req: true },
+          { id: 'nombre', label: 'Apellidos y nombres', type: 'text', w: 8, req: true },
+        ],
+      },
+      {
+        id: 'pep_participaciones', label: 'Personas jurídicas o entes jurídicos donde el PEP tiene 25 % o más del capital', type: 'repeater', w: 12, addLabel: 'Agregar empresa',
+        showIf: (d) => d.es_pep === 'si',
+        campos: [
+          { id: 'razon_social', label: 'Razón social', type: 'text', w: 6, req: true },
+          { id: 'ruc', label: 'RUC', type: 'text', w: 3 },
+          { id: 'porcentaje', label: '% participación', type: 'number', w: 3, req: true },
+        ],
+      },
     ],
   },
   {

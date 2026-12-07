@@ -1,5 +1,5 @@
 // Renderiza el formulario a partir de SECCIONES y mantiene el estado en un objeto plano.
-import { SECCIONES, visible, esRequerido, valoresIniciales, validar } from './schema.js';
+import { SECCIONES, HOJAS, visible, esRequerido, valoresIniciales, validar } from './schema.js';
 
 let uid = 0;
 const h = (tag, attrs = {}, ...hijos) => {
@@ -20,6 +20,9 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pasos =
   let paso = 0;
   let secEls = []; // { s, el, num }
   const seccionesVisibles = () => secEls.filter((x) => visible(x.s, datos));
+  // Hojas con sus secciones (solo en modo paso a paso)
+  const hojas = () => HOJAS.map((hj) => ({ titulo: hj.titulo, secs: secEls.filter((x) => hj.secciones.includes(x.s.id)) }));
+  const camposHoja = (hj) => hj.secs.filter((x) => visible(x.s, datos)).flatMap((x) => x.s.campos.map((c) => c.id));
   let registro = []; // { el, item, fila: () => obj|null, tipo: 'campo'|'seccion'|'computed' }
 
   const notificar = () => {
@@ -42,9 +45,10 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pasos =
     const vis = seccionesVisibles();
     vis.forEach((x, i) => { x.num.textContent = String(i + 1).padStart(2, '0'); });
     if (pasos) {
-      if (paso > vis.length - 1) paso = Math.max(0, vis.length - 1);
-      secEls.forEach((x) => { if (x.el !== vis[paso]?.el) x.el.hidden = true; });
-      onPaso && onPaso({ paso, total: vis.length, titulos: vis.map((x) => x.s.titulo) });
+      const hs = hojas();
+      if (paso > hs.length - 1) paso = hs.length - 1;
+      secEls.forEach((x) => { if (!hs[paso].secs.includes(x)) x.el.hidden = true; });
+      onPaso && onPaso({ paso, total: hs.length, titulos: hs.map((x) => x.titulo) });
     }
   }
 
@@ -227,20 +231,18 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pasos =
     // Navegación por hojas
     irA(n) { paso = Math.max(0, n); mostrarErrores([]); refrescar(); },
     get paso() { return paso; },
-    get totalPasos() { return seccionesVisibles().length; },
+    get totalPasos() { return HOJAS.length; },
     validarPaso() {
-      const sec = seccionesVisibles()[paso];
-      if (!sec) return [];
-      const ids = new Set(sec.s.campos.map((c) => c.id));
+      const hj = hojas()[paso];
+      if (!hj) return [];
+      const ids = new Set(camposHoja(hj));
       const er = validar(datos, { interno }).filter((e) => ids.has(e.ruta.split('.')[0]));
       mostrarErrores(er);
       return er;
     },
     // Índice de la primera hoja con errores (para el envío final)
     pasoConError(errores) {
-      const vis = seccionesVisibles();
-      const i = vis.findIndex((x) => x.s.campos.some((c) => errores.some((e) => e.ruta.split('.')[0] === c.id)));
-      return i;
+      return hojas().findIndex((hj) => { const ids = camposHoja(hj); return errores.some((e) => ids.includes(e.ruta.split('.')[0])); });
     },
   };
 }
