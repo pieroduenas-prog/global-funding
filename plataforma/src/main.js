@@ -8,6 +8,9 @@ import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const BORRADOR = 'gf_ficha_borrador';
+// Interruptor temporal: en false se puede pasar entre hojas sin completar los obligatorios.
+// El envío final sigue validando toda la ficha. Cambiar a true para volver a bloquear cada hoja.
+const VALIDAR_POR_HOJA = false;
 const ESTADOS = [
   { value: 'borrador', label: 'Borrador' },
   { value: 'enviada', label: 'Enviada por el cliente' },
@@ -74,7 +77,7 @@ function vistaPublica() {
   let form;
   const irA = (n) => { form.irA(n); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const pintarPasos = ({ paso, total, titulos }) => {
-    alcanzado = Math.max(alcanzado, paso);
+    alcanzado = VALIDAR_POR_HOJA ? Math.max(alcanzado, paso) : total - 1;
     $('#p-titulo').textContent = titulos[paso] || '';
     $('#p-cont').textContent = `Hoja ${paso + 1} de ${total}`;
     $('#p-barra').style.width = `${((paso + 1) / total) * 100}%`;
@@ -104,7 +107,7 @@ function vistaPublica() {
   $('#p-lista').onclick = (e) => { const n = e.target.dataset.paso; if (n != null && Number(n) <= alcanzado) irA(Number(n)); };
   $('#b-atras').onclick = () => irA(form.paso - 1);
   $('#b-sig').onclick = () => {
-    const er = form.validarPaso();
+    const er = VALIDAR_POR_HOJA ? form.validarPaso() : [];
     if (er.length) { aviso(`Completa ${er.length} campo(s) marcados en rojo`, 'error'); return; }
     irA(form.paso + 1);
     guardarLocal(form.datos);
