@@ -96,3 +96,15 @@ export async function guardarFicha(id, datos, estado) {
   if (error) throw new Error(error.message);
   return { id: nuevo.id };
 }
+
+// Envía la ficha a firma electrónica con Keynua mediante la función de Supabase "keynua-enviar".
+export async function enviarAFirma(id, pdfBase64) {
+  if (MODO_DEMO) throw new Error('La firma con Keynua se activa cuando Supabase y las llaves de Keynua estén configurados');
+  const { data, error } = await supabase.functions.invoke('keynua-enviar', { body: { id, pdfBase64 } });
+  if (error) {
+    let msg = error.message;
+    try { const b = await error.context?.json(); if (b?.error) msg = b.error; } catch { /* ignorar */ }
+    throw new Error(msg);
+  }
+  return data;
+}

@@ -60,3 +60,26 @@ npm run build    # genera dist/
 - Revisión legal de los textos de declaraciones juradas y protección de datos (están redactados como borrador a partir de la ficha de referencia).
 - Ficha de persona jurídica (con accionistas y beneficiarios finales).
 - Opcional: subir la copia del DNI y la constancia bancaria dentro del formulario (Supabase Storage).
+
+## Firma electrónica con Keynua (preparado, sin probar)
+
+Flujo: el cliente completa la ficha → el equipo la revisa en `#/admin` → botón **Enviar a firma (Keynua)** →
+Keynua envía el correo al cliente → el webhook marca la ficha como **Firmada**.
+
+1. Si ya habías ejecutado `supabase/schema.sql`, ejecuta también `supabase/migrations/002_keynua.sql`.
+2. Pide a Keynua las llaves (las de pruebas están en app.stg.keynua.com → Developers; las de producción se solicitan a Keynua).
+3. Con la CLI de Supabase:
+   ```
+   supabase secrets set KEYNUA_API_KEY=... KEYNUA_TOKEN=... KEYNUA_BASE_URL=https://api.stg.keynua.com KEYNUA_WEBHOOK_SECRET=una-clave-larga
+   supabase functions deploy keynua-enviar
+   supabase functions deploy keynua-webhook --no-verify-jwt
+   ```
+4. En Keynua, registra el webhook: `https://<proyecto>.supabase.co/functions/v1/keynua-webhook?s=<KEYNUA_WEBHOOK_SECRET>`.
+   El formato del aviso y la verificación de firma deben confirmarse con Keynua (ver TODO en la función).
+
+Las llaves de Keynua solo viven en los secretos de Supabase; nunca en el navegador ni en GitHub.
+
+## Textos legales
+
+`#/terminos` y `#/privacidad` muestran **borradores** propios de Global Funding (`src/legal.js`) con datos entre corchetes
+([RAZÓN SOCIAL], [RUC], [DOMICILIO], [CORREO DE CONTACTO], [URL]). Deben ser revisados por un abogado antes de usarse.

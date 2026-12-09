@@ -24,7 +24,7 @@ create table if not exists public.fichas_cliente (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   estado text not null default 'borrador'
-    check (estado in ('borrador', 'enviada', 'revision', 'observada', 'aprobada')),
+    check (estado in ('borrador', 'enviada', 'revision', 'observada', 'aprobada', 'en_firma', 'firmada')),
   origen text not null default 'interno' check (origen in ('web', 'interno')),
   tipo_persona text not null default 'natural' check (tipo_persona in ('natural', 'juridica')),
   tipo_documento text,
@@ -32,6 +32,9 @@ create table if not exists public.fichas_cliente (
   nombre_completo text,
   email text,
   datos jsonb not null default '{}'::jsonb,
+  keynua_contract_id text,
+  keynua_estado text,
+  keynua_actualizado timestamptz,
   updated_by uuid default auth.uid()
 );
 

@@ -28,7 +28,7 @@ export const PEP_CATEGORIAS = [
 export const ESTADO_CIVIL = [
   { value: 'soltero', label: 'Soltero(a)' },
   { value: 'casado', label: 'Casado(a)' },
-  { value: 'conviviente', label: 'Conviviente' },
+  { value: 'conviviente', label: 'Unión de hecho' },
   { value: 'divorciado', label: 'Divorciado(a)' },
   { value: 'viudo', label: 'Viudo(a)' },
 ];
@@ -61,7 +61,13 @@ export const SECCIONES = [
       { id: 'tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
       { id: 'tipo_documento_otro', label: 'Especifique el documento', type: 'text', w: 3, req: true, showIf: (d) => d.tipo_documento === 'OTRO' },
       { id: 'numero_documento', label: 'N° de documento', type: 'text', w: 3, req: true },
-      { id: 'ruc', label: 'RUC (si tiene)', type: 'text', w: 3, pattern: /^\d{11}$/, patternMsg: 'El RUC tiene 11 dígitos' },
+      { id: 'tiene_ruc', label: '¿Cuenta con RUC?', type: 'radio', w: 6, options: [{ value: 'si', label: 'Sí tengo RUC' }, { value: 'no', label: 'No tengo RUC' }] },
+      { id: 'ruc', label: 'RUC', type: 'text', w: 6, req: true, showIf: (d) => d.tiene_ruc === 'si', pattern: /^\d{11}$/, patternMsg: 'El RUC tiene 11 dígitos' },
+      {
+        id: 'tiene_rut', label: '¿Cuenta con RUT?', type: 'radio', w: 6, options: [{ value: 'si', label: 'Sí tengo RUT' }, { value: 'no', label: 'No tengo RUT' }],
+        help: 'El RUT es el Registro Único de Titulares de CAVALI. Lo tiene si ha invertido antes en la Bolsa de Valores de Lima.',
+      },
+      { id: 'rut', label: 'RUT', type: 'text', w: 6, req: true, showIf: (d) => d.tiene_rut === 'si' },
       { id: 'fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3, req: true },
       { id: 'pais_nacimiento', label: 'País de nacimiento', type: 'select', options: PAISES, w: 4, req: true, def: 'PE' },
       { id: 'ciudad_nacimiento', label: 'Ciudad de nacimiento', type: 'text', w: 4, req: true },
@@ -77,7 +83,7 @@ export const SECCIONES = [
           { id: 'numero_documento', label: 'N° de documento', type: 'text', w: 4 },
         ],
       },
-      { id: 'estado_civil', label: 'Estado civil', type: 'select', options: ESTADO_CIVIL, w: 4, req: true },
+      { id: 'estado_civil', label: 'Estado civil', type: 'radio', options: ESTADO_CIVIL, w: 12, req: true, help: 'Información requerida por el Reglamento del D. Leg. N° 1372 sobre beneficiarios finales (D.S. N° 003-2019-EF).' },
       { id: 'celular', label: 'Celular', type: 'tel', w: 4, req: true },
       { id: 'telefono_fijo', label: 'Teléfono fijo', type: 'tel', w: 4 },
       { id: 'email', label: 'Correo electrónico', type: 'email', w: 8, req: true },
@@ -88,14 +94,19 @@ export const SECCIONES = [
     titulo: 'Domicilio y residencia',
     campos: [
       {
-        id: 'residente_peru', label: '¿Es residente (domiciliado) en el Perú?', type: 'radio', options: SI_NO, w: 6, req: true,
-        help: 'Es no domiciliado quien ha permanecido fuera del Perú más de 183 días calendario en cualquier periodo de 12 meses. Un extranjero es domiciliado si ha residido en el Perú más de 183 días en cualquier periodo de 12 meses.',
+        id: 'residente_peru', label: '¿Es domiciliado o no domiciliado en el Perú?', type: 'radio', w: 12, req: true,
+        options: [{ value: 'si', label: 'Domiciliado' }, { value: 'no', label: 'No domiciliado' }],
+        help: 'Según el art. 7 de la Ley del Impuesto a la Renta (D.S. N° 179-2004-EF), una persona natural es domiciliada cuando permanece en el Perú más de 183 días calendario dentro de un periodo cualquiera de 12 meses. Es no domiciliada si no supera ese plazo.',
       },
       { id: 'pais_residencia', label: 'País de residencia', type: 'select', options: PAISES, w: 6, req: true, def: 'PE' },
-      { id: 'direccion', label: 'Dirección (calle / av., número, interior, urbanización)', type: 'text', w: 12, req: true },
       { id: 'departamento', label: 'Departamento', type: 'select', options: DEPARTAMENTOS_PE, w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
       { id: 'provincia', label: 'Provincia', type: 'text', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
       { id: 'distrito', label: 'Distrito', type: 'text', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
+      {
+        id: 'tipo_via', label: 'Tipo de vía', type: 'select', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia),
+        options: ['Avenida', 'Jirón', 'Calle', 'Pasaje', 'Malecón', 'Carretera', 'Prolongación', 'Otro'].map((v) => ({ value: v, label: v })),
+      },
+      { id: 'direccion', label: 'Dirección (nombre de la vía, número, interior, urbanización)', type: 'text', w: 8, req: true },
       { id: 'region_extranjero', label: 'Estado / provincia / región', type: 'text', w: 4, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
       { id: 'ciudad_extranjero', label: 'Ciudad', type: 'text', w: 4, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
       { id: 'codigo_postal', label: 'Código postal (opcional)', type: 'text', w: 4 },
@@ -126,7 +137,7 @@ export const SECCIONES = [
     titulo: 'Actividad económica e instrucción',
     campos: [
       {
-        id: 'situacion_laboral', label: 'Situación laboral', type: 'radio', w: 12, req: true,
+        id: 'situacion_laboral', label: 'Tipo de actividad', type: 'select', w: 12, req: true,
         options: [
           { value: 'dependiente', label: 'Dependiente' },
           { value: 'independiente', label: 'Independiente' },
@@ -144,7 +155,10 @@ export const SECCIONES = [
       { id: 'ruc_empleador', label: 'RUC de la empresa', type: 'text', w: 3, showIf: (d) => d.situacion_laboral !== 'no_labora', pattern: /^\d{11}$/, patternMsg: 'El RUC tiene 11 dígitos' },
       { id: 'cargo', label: 'Cargo', type: 'text', w: 3, showIf: (d) => d.situacion_laboral !== 'no_labora' },
       { id: 'actividad_empresa', label: 'Actividad económica / giro de la empresa', type: 'text', w: 8, showIf: (d) => d.situacion_laboral !== 'no_labora' },
-      { id: 'fecha_ingreso', label: 'Fecha de ingreso', type: 'date', w: 4, showIf: (d) => d.situacion_laboral !== 'no_labora' },
+      {
+        id: 'tiempo_laborando', label: 'Tiempo laborando', type: 'select', w: 4, showIf: (d) => !['no_labora', 'jubilado'].includes(d.situacion_laboral),
+        options: ['Menos de 1 año', 'De 1 a 3 años', 'De 3 a 5 años', 'Más de 5 años'].map((v) => ({ value: v, label: v })),
+      },
       { id: 'note_jubilado', type: 'note', w: 12, text: 'Si es jubilado o pensionista, consigne los datos de su último centro laboral o última actividad económica.', showIf: (d) => d.situacion_laboral === 'jubilado' },
     ],
   },
@@ -340,10 +354,10 @@ export const SECCIONES = [
     titulo: 'Residencia fiscal (CRS) y FATCA',
     intro: 'Declaración jurada de residencia fiscal según el Decreto Supremo N° 256-2018-EF (intercambio automático de información financiera con SUNAT).',
     campos: [
-      { id: 'residencia_fiscal_solo_peru', label: '¿Su única residencia fiscal (para efectos tributarios) es el Perú?', type: 'radio', options: SI_NO, w: 12, req: true },
+      { id: 'otra_residencia_fiscal', type: 'checkbox', w: 12, label: 'Declaro que soy residente fiscal o tengo obligaciones tributarias en otro país distinto al Perú.' },
       {
         id: 'residencias_fiscales', label: 'Países de residencia fiscal distintos al Perú', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar país',
-        showIf: (d) => d.residencia_fiscal_solo_peru === 'no',
+        showIf: (d) => !!d.otra_residencia_fiscal,
         campos: [
           { id: 'pais', label: 'País de residencia fiscal', type: 'select', options: PAISES, w: 4, req: true },
           { id: 'nit', label: 'NIT / TIN (n° de identificación tributaria)', type: 'text', w: 4 },
@@ -359,8 +373,11 @@ export const SECCIONES = [
         ],
       },
       {
-        id: 'es_us_person', label: '¿Es ciudadano, residente o contribuyente de los Estados Unidos (US Person – FATCA)?', type: 'radio', options: SI_NO, w: 12, req: true,
-        help: 'Incluye ciudadanos o residentes de EE. UU. (green card), nacidos en EE. UU. y personas que cumplen la prueba de presencia sustancial.',
+        id: 'es_us_person', label: '¿Es US Person?', type: 'radio', options: SI_NO, w: 12, req: true,
+      },
+      {
+        id: 'info_us_person', type: 'info', w: 12, titulo: 'US Person',
+        text: 'De acuerdo con la ley FATCA (Foreign Account Tax Compliance Act) de los Estados Unidos, es US Person quien:\n• Tiene nacionalidad estadounidense, aunque tenga otra nacionalidad o no viva en EE. UU.\n• Tiene pasaporte estadounidense.\n• Nació en EE. UU. y no ha renunciado a esa nacionalidad.\n• Es residente permanente en EE. UU. (tiene green card).\n• Cumple la prueba de presencia sustancial en EE. UU.',
       },
       { id: 'us_tin', label: 'SSN / ITIN de EE. UU.', type: 'text', w: 6, req: true, showIf: (d) => d.es_us_person === 'si' },
       { id: 'note_fatca', type: 'note', w: 12, text: 'Si es US Person debe entregar el formulario IRS W-9. Si tiene nacionalidad distinta a la peruana y no es US Person, el formulario IRS W-8BEN.', showIf: (d) => d.es_us_person === 'si' || (d.nacionalidad && !esPeru(d.nacionalidad)) || d.tiene_otras_nacionalidades === 'si' },
@@ -414,6 +431,8 @@ export const SECCIONES = [
     id: 'declaraciones',
     titulo: 'Declaraciones juradas y autorizaciones',
     campos: [
+      { id: 'acepta_terminos', type: 'checkbox', w: 12, req: true, label: 'He leído y acepto los Términos y Condiciones.', link: { href: '#/terminos', text: 'Ver Términos y Condiciones' } },
+      { id: 'acepta_privacidad', type: 'checkbox', w: 12, req: true, label: 'He leído y acepto la Política de Privacidad y Tratamiento de Datos Personales.', link: { href: '#/privacidad', text: 'Ver Política de Privacidad' } },
       {
         id: 'dj_veracidad', type: 'checkbox', w: 12, req: true,
         label: 'Declaro bajo juramento que la información consignada en esta ficha es exacta y verdadera, y me comprometo a comunicar a Global Funding cualquier cambio dentro de los quince (15) días hábiles siguientes y a actualizarla al menos una vez al año.',
@@ -525,7 +544,7 @@ export function validar(d, { interno = false } = {}) {
   const errores = [];
   const vacio = (v) => v == null || v === '' || v === false || (Array.isArray(v) && v.length === 0);
   const revisar = (c, valor, ruta, fila) => {
-    if (c.type === 'note' || c.type === 'computed') return;
+    if (c.type === 'note' || c.type === 'info' || c.type === 'computed') return;
     if (c.type === 'repeater') {
       const filas = Array.isArray(valor) ? valor : [];
       if (c.min && filas.length < c.min) errores.push({ ruta, msg: `Agregue al menos ${c.min} registro(s)` });
@@ -567,7 +586,7 @@ export function limpiar(d) {
   for (const s of SECCIONES) {
     if (!visible(s, d)) continue;
     for (const c of s.campos) {
-      if (c.type === 'note' || c.type === 'computed') continue;
+      if (c.type === 'note' || c.type === 'info' || c.type === 'computed') continue;
       if (visible(c, d) && d[c.id] !== undefined) out[c.id] = limpiarCampo(c, d[c.id]);
     }
   }

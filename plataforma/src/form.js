@@ -1,5 +1,10 @@
 // Renderiza el formulario a partir de SECCIONES y mantiene el estado en un objeto plano.
-import { SECCIONES, HOJAS, visible, esRequerido, valoresIniciales, validar } from './schema.js';
+import { SECCIONES, visible, esRequerido, valoresIniciales, validar } from './schema.js';
+import { ILUSTRACIONES, ICONOS } from './ilustraciones.js';
+
+// Índice id de campo → { campo, seccion } para armar pantallas con campos de distintas secciones.
+const INDICE = {};
+for (const sec of SECCIONES) for (const c of sec.campos) INDICE[c.id] = { campo: c, seccion: sec };
 
 let uid = 0;
 const h = (tag, attrs = {}, ...hijos) => {
@@ -15,14 +20,22 @@ const h = (tag, attrs = {}, ...hijos) => {
   return el;
 };
 
-export function crearFormulario(contenedor, { interno = false, onCambio, pasos = false, onPaso } = {}) {
+export function crearFormulario(contenedor, { interno = false, onCambio, pantallas = null, etapas = [], onPaso } = {}) {
+  const pasos = !!pantallas;
   let datos = valoresIniciales();
   let paso = 0;
   let secEls = []; // { s, el, num }
   const seccionesVisibles = () => secEls.filter((x) => visible(x.s, datos));
-  // Hojas con sus secciones (solo en modo paso a paso)
-  const hojas = () => HOJAS.map((hj) => ({ titulo: hj.titulo, secs: secEls.filter((x) => hj.secciones.includes(x.s.id)) }));
-  const camposHoja = (hj) => hj.secs.filter((x) => visible(x.s, datos)).flatMap((x) => x.s.campos.map((c) => c.id));
+  // Pantallas (modo paso a paso): { p, el, campos: [campo con showIf combinado] }
+  let pantEls = [];
+  const SOLO_TEXTO = ['note', 'info', 'computed'];
+  const pantallaVisible = (x) => {
+    if (x.p.showIf && !x.p.showIf(datos)) return false;
+    if (x.p.tipo === 'intro') return true;
+    return x.campos.some((c) => !SOLO_TEXTO.includes(c.type) && visible(c, datos));
+  };
+  const pantallasVisibles = () => pantEls.filter(pantallaVisible);
+  const idsPantalla = (x) => x.campos.filter((c) => visible(c, datos)).map((c) => c.id);
   let registro = []; // { el, item, fila: () => obj|null, tipo: 'campo'|'seccion'|'computed' }
 
   const notificar = () => {
@@ -45,10 +58,11 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pasos =
     const vis = seccionesVisibles();
     vis.forEach((x, i) => { x.num.textContent = String(i + 1).padStart(2, '0'); });
     if (pasos) {
-      const hs = hojas();
-      if (paso > hs.length - 1) paso = hs.length - 1;
-      secEls.forEach((x) => { if (!hs[paso].secs.includes(x)) x.el.hidden = true; });
-      onPaso && onPaso({ paso, total: hs.length, titulos: hs.map((x) => x.titulo) });
+      const vis = pantallasVisibles();
+      if (paso > vis.length - 1) paso = vis.length - 1;
+      pantEls.forEach((x) => { x.el.hidden = x !== vis[paso]; });
+      const actual = vis[paso];
+      onPaso && onPaso({ paso, total: vis.length, pantalla: actual.p, el: actual.el, ultimo: paso === vis.length - 1 });
     }
   }
 
@@ -109,6 +123,13 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pasos =
   }
 
   function campo(c, obj, ruta, filaFn, grupo = null) {
+    if (c.type === 'info') {
+      const el = h('div', { class: `info w${c.w || 12}` },
+        h('span', { class: 'info-icono', 'aria-hidden': 'true', text: 'i' }),
+        h('div', {}, h('strong', { text: c.titulo || '' }), h('div', { class: 'nota-cuerpo', text: c.text })));
+      registro.push({ el, item: c, fila: filaFn, tipo: 'nota', grupo });
+      return el;
+    }
     if (c.type === 'note') {
       const el = c.resumen
         ? h('details', { class: `nota w${c.w || 12}` }, h('summary', { text: c.resumen }), h('div', { class: 'nota-cuerpo', text: c.text }))
@@ -129,6 +150,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pasos =
         h('label', { class: 'opcion opcion-larga' },
           h('input', { type: 'checkbox', checked: !!obj[c.id], onchange: (e) => { obj[c.id] = e.target.checked; notificar(); } }),
           h('span', {}, c.label, reqMark)),
+        c.link ? h('a', { class: 'enlace-legal', href: c.link.href, target: '_blank', rel: 'noopener', text: c.link.text }) : null,
         h('div', { class: 'msg-error' }));
       registro.push({ el, item: c, fila: filaFn, tipo: 'campo', reqMark, grupo });
       return el;
@@ -182,6 +204,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pasos =
   function render() {
     registro = [];
     contenedor.replaceChildren();
+    if (pasos) return renderPantallas();
     secEls = [];
     SECCIONES.forEach((s) => {
       if (s.interno && !interno) return;
@@ -195,6 +218,46 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pasos =
       secEls.push({ s, el: sec, num: sec.querySelector('.num') });
       contenedor.append(sec);
     });
+    refrescar();
+  }
+
+  function renderPantallas() {
+    secEls = [];
+    pantEls = [];
+    for (const p of pantallas) {
+      if (p.tipo === 'intro') {
+        const el = h('section', { class: 'pantalla intro' },
+          h('div', { class: 'intro-texto' },
+            h('span', { class: 'etapa', text: etapas[p.etapa] || '' }),
+            h('h1', { text: p.titulo }),
+            h('p', { class: 'intro-p', text: p.texto }),
+            p.puntos ? h('ul', { class: 'puntos' }, p.puntos.map((pt) => {
+              const li = h('li', {}, h('span', { class: 'punto-icono' }), h('span', { text: pt.texto }));
+              li.firstChild.innerHTML = ICONOS[pt.icono] || '';
+              return li;
+            })) : null,
+            h('div', { class: 'acciones-pantalla', 'data-acciones': '' })),
+          h('div', { class: 'intro-ilustracion', 'aria-hidden': 'true' }));
+        el.querySelector('.intro-ilustracion').innerHTML = ILUSTRACIONES[p.ilustracion] || '';
+        pantEls.push({ p, el, campos: [] });
+        contenedor.append(el);
+        continue;
+      }
+      const campos = p.campos.map((id) => {
+        const ix = INDICE[id];
+        if (!ix) throw new Error(`Campo desconocido en flujo: ${id}`);
+        const { campo: c, seccion: sec } = ix;
+        return sec.showIf || c.showIf ? { ...c, showIf: (d, f) => visible(sec, d) && visible(c, d, f) } : c;
+      });
+      const el = h('section', { class: `pantalla pregunta${p.ocultarEtiquetas ? ' sin-etiquetas' : ''}` },
+        h('span', { class: 'etapa', text: etapas[p.etapa] || '' }),
+        h('h1', { text: p.titulo }),
+        p.sub ? h('p', { class: 'sub', text: p.sub }) : null,
+        h('div', { class: 'grid' }, campos.map((c) => campo(c, datos, c.id, null))),
+        h('div', { class: 'acciones-pantalla', 'data-acciones': '' }));
+      pantEls.push({ p, el, campos });
+      contenedor.append(el);
+    }
     refrescar();
   }
 
@@ -231,18 +294,19 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pasos =
     // Navegación por hojas
     irA(n) { paso = Math.max(0, n); mostrarErrores([]); refrescar(); },
     get paso() { return paso; },
-    get totalPasos() { return HOJAS.length; },
+    get totalPasos() { return pantallasVisibles().length; },
+    get pantallaActual() { return pantallasVisibles()[paso]; },
     validarPaso() {
-      const hj = hojas()[paso];
-      if (!hj) return [];
-      const ids = new Set(camposHoja(hj));
+      const x = pantallasVisibles()[paso];
+      if (!x) return [];
+      const ids = new Set(idsPantalla(x));
       const er = validar(datos, { interno }).filter((e) => ids.has(e.ruta.split('.')[0]));
       mostrarErrores(er);
       return er;
     },
     // Índice de la primera hoja con errores (para el envío final)
     pasoConError(errores) {
-      return hojas().findIndex((hj) => { const ids = camposHoja(hj); return errores.some((e) => ids.includes(e.ruta.split('.')[0])); });
+      return pantallasVisibles().findIndex((x) => { const ids = idsPantalla(x); return errores.some((e) => ids.includes(e.ruta.split('.')[0])); });
     },
   };
 }

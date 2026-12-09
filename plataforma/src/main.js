@@ -1,8 +1,10 @@
 import './style.css';
 import logoNegativo from './assets/logo-negativo.svg?raw';
 import { crearFormulario } from './form.js';
+import { PANTALLAS, ETAPAS } from './flujo.js';
+import { TERMINOS, PRIVACIDAD, htmlLegal } from './legal.js';
 import { nombreCompleto, validar } from './schema.js';
-import { MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha } from './db.js';
+import { MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma } from './db.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -17,6 +19,8 @@ const ESTADOS = [
   { value: 'revision', label: 'En revisión' },
   { value: 'observada', label: 'Observada' },
   { value: 'aprobada', label: 'Aprobada' },
+  { value: 'en_firma', label: 'En firma (Keynua)' },
+  { value: 'firmada', label: 'Firmada' },
 ];
 const etqEstado = (v) => (ESTADOS.find((e) => e.value === v) || { label: v }).label;
 const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,80 +57,37 @@ function marco(contenido, { subtitulo = 'Persona natural', acciones = '' } = {})
 // ---------------- Formulario público ----------------
 function vistaPublica() {
   marco(`
-    <div class="bienvenida">
-      <h1>Regístrate como cliente</h1>
-      <p>Completa tus datos para invertir con Global Funding. Los campos con <span class="req">*</span> son obligatorios. Tu avance se guarda en este dispositivo y puedes continuar después.</p>
+    <div class="progreso" aria-live="polite">
+      <ol class="etapas" id="p-etapas">${ETAPAS.map((e, i) => `<li data-i="${i}"><span class="etapa-barra"><span></span></span><span class="etapa-nombre">${escapar(e)}</span></li>`).join('')}</ol>
     </div>
-    <div class="pasos">
-      <div class="pasos-info"><strong id="p-titulo"></strong><span id="p-cont"></span></div>
-      <div class="pasos-barra"><span id="p-barra"></span></div>
-      <ol class="pasos-lista" id="p-lista"></ol>
-    </div>
-    <form id="ficha" novalidate></form>
-    <div class="barra">
-      <div class="barra-in">
-        <button type="button" class="btn btn-sec izq" id="b-atras">Anterior</button>
-        <button type="button" class="btn btn-sec" id="b-pdf" hidden>Vista previa PDF</button>
-        <button type="button" class="btn btn-pri" id="b-sig">Siguiente</button>
-        <button type="button" class="btn btn-pri" id="b-enviar" hidden>Enviar ficha</button>
-      </div>
-    </div>`);
+    <form id="ficha" class="flujo" novalidate></form>`);
 
   let t;
-  let alcanzado = 0;
   let form;
-  const irA = (n) => { form.irA(n); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  const pintarPasos = ({ paso, total, titulos }) => {
-    alcanzado = VALIDAR_POR_HOJA ? Math.max(alcanzado, paso) : total - 1;
-    $('#p-titulo').textContent = titulos[paso] || '';
-    $('#p-cont').textContent = `Hoja ${paso + 1} de ${total}`;
-    $('#p-barra').style.width = `${((paso + 1) / total) * 100}%`;
-    $('#p-lista').innerHTML = titulos.map((ti, i) => `<li><button type="button" data-paso="${i}" class="${i === paso ? 'actual' : i <= alcanzado ? 'hecho' : ''}" ${i > alcanzado ? 'disabled' : ''}>${i + 1}. ${escapar(ti)}</button></li>`).join('');
-    const ultimo = paso === total - 1;
-    $('#b-atras').hidden = paso === 0;
-    $('#b-sig').hidden = ultimo;
-    $('#b-enviar').hidden = !ultimo;
-    $('#b-pdf').hidden = !ultimo;
+  let pintado = null;
+  const guardarLocal = (d) => { try { localStorage.setItem(BORRADOR, JSON.stringify({ ...d, _paso: form?.paso || 0 })); } catch { /* sin almacenamiento */ } };
+  const irA = (n) => {
+    form.irA(n);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    guardarLocal(form.datos);
+    const f = document.querySelector('.pantalla:not([hidden]) input:not([type=checkbox]):not([type=radio]), .pantalla:not([hidden]) select');
+    if (f && window.matchMedia('(min-width: 821px)').matches) f.focus({ preventScroll: true });
   };
-  const guardarLocal = (d) => { try { localStorage.setItem(BORRADOR, JSON.stringify({ ...d, _paso: form?.paso || 0, _alcanzado: alcanzado })); } catch { /* sin almacenamiento */ } };
-  form = crearFormulario($('#ficha'), {
-    pasos: true,
-    onPaso: pintarPasos,
-    onCambio: (d) => { clearTimeout(t); t = setTimeout(() => guardarLocal(d), 800); },
-  });
-  try {
-    const b = JSON.parse(localStorage.getItem(BORRADOR) || 'null');
-    if (b) {
-      const { _paso = 0, _alcanzado = 0, ...d } = b;
-      alcanzado = _alcanzado;
-      form.cargar(d); form.irA(_paso);
-      aviso('Recuperamos tu avance guardado');
-    }
-  } catch { /* ignorar */ }
-
-  $('#p-lista').onclick = (e) => { const n = e.target.dataset.paso; if (n != null && Number(n) <= alcanzado) irA(Number(n)); };
-  $('#b-atras').onclick = () => irA(form.paso - 1);
-  $('#b-sig').onclick = () => {
+  const continuar = () => {
     const er = VALIDAR_POR_HOJA ? form.validarPaso() : [];
     if (er.length) { aviso(`Completa ${er.length} campo(s) marcados en rojo`, 'error'); return; }
     irA(form.paso + 1);
-    guardarLocal(form.datos);
   };
-  $('#b-pdf').onclick = async (e) => {
-    e.target.disabled = true;
-    try { await (await pdf()).descargarPDF(form.datos); } catch (err) { aviso(`No se pudo generar el PDF: ${err.message}`, 'error'); }
-    e.target.disabled = false;
-  };
-  $('#b-enviar').onclick = async (e) => {
+  const enviar = async (boton) => {
     const errores = validar(form.datos);
     if (errores.length) {
       const i = form.pasoConError(errores);
-      if (i >= 0 && i !== form.paso) irA(i);
+      if (i >= 0 && i !== form.paso) form.irA(i);
       form.validarPaso();
       aviso(`Revisa ${errores.length} campo(s) marcados en rojo`, 'error');
       return;
     }
-    e.target.disabled = true; e.target.textContent = 'Enviando…';
+    boton.disabled = true; boton.textContent = 'Enviando…';
     try {
       const datos = structuredClone(form.datos);
       const { id } = await enviarFicha(datos);
@@ -134,9 +95,79 @@ function vistaPublica() {
       vistaEnviada(datos, id);
     } catch (err) {
       aviso(`No se pudo enviar: ${err.message}`, 'error');
-      e.target.disabled = false; e.target.textContent = 'Enviar ficha';
+      boton.disabled = false; boton.textContent = 'Enviar ficha';
     }
   };
+  const vistaPrevia = async (boton) => {
+    boton.disabled = true;
+    try { await (await pdf()).descargarPDF(form.datos); } catch (err) { aviso(`No se pudo generar el PDF: ${err.message}`, 'error'); }
+    boton.disabled = false;
+  };
+
+  const pintarPaso = ({ paso, total, pantalla: p, el, ultimo }) => {
+    // Barra de etapas
+    document.querySelectorAll('#p-etapas li').forEach((li) => {
+      const i = Number(li.dataset.i);
+      li.className = i < p.etapa ? 'hecha' : i === p.etapa ? 'actual' : '';
+    });
+    const enEtapa = PANTALLAS.filter((x) => x.etapa === p.etapa);
+    const pos = enEtapa.indexOf(p);
+    const actual = document.querySelector('#p-etapas li.actual .etapa-barra span');
+    if (actual) actual.style.width = `${Math.max(8, ((pos + 1) / enEtapa.length) * 100)}%`;
+
+    // Botones de la pantalla actual (solo se repintan al cambiar de pantalla)
+    const clave = `${paso}|${ultimo}`;
+    if (pintado && pintado.el === el && pintado.clave === clave) return;
+    pintado = { el, clave };
+    const acc = el.querySelector('[data-acciones]');
+    const volver = paso > 0 ? '<button type="button" class="btn btn-sec" data-accion="volver">Volver</button>' : '';
+    acc.innerHTML = ultimo
+      ? `${volver}<button type="button" class="btn btn-sec" data-accion="pdf">Vista previa PDF</button><button type="button" class="btn btn-pri" data-accion="enviar">Enviar ficha</button>`
+      : `${volver}<button type="button" class="btn btn-pri" data-accion="seguir">${escapar(p.boton || 'Continuar')}</button><span class="pista">o presiona <kbd>Enter ↵</kbd></span>`;
+    void total;
+  };
+
+  form = crearFormulario($('#ficha'), {
+    pantallas: PANTALLAS,
+    etapas: ETAPAS,
+    onPaso: pintarPaso,
+    onCambio: (d) => { clearTimeout(t); t = setTimeout(() => guardarLocal(d), 800); },
+  });
+  try {
+    const b = JSON.parse(localStorage.getItem(BORRADOR) || 'null');
+    if (b) {
+      const { _paso = 0, _alcanzado, ...d } = b;
+      pintado = null;
+      form.cargar(d); form.irA(_paso);
+      if (_paso > 0) aviso('Recuperamos tu avance guardado');
+    }
+  } catch { /* ignorar */ }
+
+  $('#ficha').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-accion]'); if (!b) return;
+    const a = b.dataset.accion;
+    if (a === 'volver') irA(form.paso - 1);
+    else if (a === 'seguir') continuar();
+    else if (a === 'pdf') vistaPrevia(b);
+    else if (a === 'enviar') enviar(b);
+  });
+  $('#ficha').addEventListener('submit', (e) => e.preventDefault());
+  $('#ficha').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    const tag = e.target.tagName;
+    if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return;
+    e.preventDefault();
+    if (form.pantallaActual?.p.final) return; // el envío final siempre es con clic
+    continuar();
+  });
+  // Enter también funciona en pantallas de introducción (sin foco en un campo)
+  const teclado = (e) => {
+    if (!document.body.contains($('#ficha'))) { document.removeEventListener('keydown', teclado); return; }
+    if (e.key !== 'Enter' || e.target !== document.body) return;
+    if (form.pantallaActual?.p.final) return;
+    e.preventDefault(); continuar();
+  };
+  document.addEventListener('keydown', teclado);
 }
 
 function vistaEnviada(datos, id) {
@@ -145,8 +176,8 @@ function vistaEnviada(datos, id) {
       <div class="check" aria-hidden="true">✓</div>
       <h1>¡Gracias, ${escapar(datos.nombres || '')}!</h1>
       <p>Recibimos tu ficha de registro. Folio <strong>${escapar(id.slice(0, 8).toUpperCase())}</strong>.</p>
-      <p>Descarga tu ficha en PDF, fírmala y envíala junto con la copia de tu documento de identidad a tu ejecutivo de Global Funding.</p>
-      <div class="acciones"><button class="btn btn-pri" id="b-pdf">Descargar ficha en PDF</button>
+      <p>Revisaremos tus datos y te enviaremos la ficha a <strong>${escapar(datos.email || 'tu correo')}</strong> para que la firmes digitalmente con Keynua. No necesitas imprimir nada.</p><p class="muted">Si lo deseas, puedes descargar una copia de tu ficha ahora.</p>
+      <div class="acciones"><button class="btn btn-pri" id="b-pdf">Descargar copia en PDF</button>
       <a class="btn btn-sec" href="#/" id="b-nueva">Registrar otra ficha</a></div>
     </div>`);
   $('#b-pdf').onclick = async () => (await pdf()).descargarPDF(datos, { id, estado: 'Enviada' });
@@ -236,6 +267,7 @@ async function vistaEditor(id) {
     <form id="ficha" novalidate></form>
     <div class="barra"><div class="barra-in">
       <button type="button" class="btn btn-sec" id="b-pdf">Descargar PDF</button>
+      ${id ? '<button type="button" class="btn btn-sec" id="b-firma">Enviar a firma (Keynua)</button>' : ''}
       <button type="button" class="btn btn-pri" id="b-guardar">Guardar</button>
     </div></div>`, { subtitulo: 'Panel interno' });
 
@@ -259,6 +291,22 @@ async function vistaEditor(id) {
     } catch (err) { aviso(`No se pudo guardar: ${err.message}`, 'error'); }
     e.target.disabled = false;
   };
+  const bf = $('#b-firma');
+  if (bf) bf.onclick = async () => {
+    const er = form.validar();
+    if (er.length) { aviso(`Completa ${er.length} campo(s) antes de enviar a firma`, 'error'); return; }
+    if (MODO_DEMO) { aviso('En modo demostración no se envía a Keynua. Se activa al conectar Supabase y las llaves de Keynua.', 'error'); return; }
+    bf.disabled = true; bf.textContent = 'Enviando a Keynua…';
+    try {
+      await guardarFicha(id, form.datos, $('#estado').value);
+      const blob = await (await pdf()).pdfBlob(form.datos, { id, estado: 'Para firma' });
+      const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
+      await enviarAFirma(id, b64);
+      $('#estado').value = 'en_firma';
+      aviso(`Enviada a firma. Keynua escribirá a ${form.datos.email}`);
+    } catch (err) { aviso(`No se pudo enviar a firma: ${err.message}`, 'error'); }
+    bf.disabled = false; bf.textContent = 'Enviar a firma (Keynua)';
+  };
   $('#b-pdf').onclick = async () => {
     const incompletos = validar(form.datos, { interno: false }).length;
     if (incompletos) aviso(`El PDF sale con ${incompletos} campo(s) pendientes`, 'error');
@@ -271,6 +319,8 @@ function router() {
   const ruta = location.hash.replace(/^#/, '') || '/';
   window.scrollTo(0, 0);
   if (ruta.startsWith('/admin')) vistaAdmin(ruta);
+  else if (ruta === '/terminos') marco(htmlLegal(TERMINOS), { subtitulo: 'Términos y condiciones' });
+  else if (ruta === '/privacidad') marco(htmlLegal(PRIVACIDAD), { subtitulo: 'Política de privacidad' });
   else vistaPublica();
 }
 window.addEventListener('hashchange', router);

@@ -81,7 +81,7 @@ function filas(campos, d, obj, fila) {
   };
   for (const c of campos) {
     if (!visible(c, d, fila)) continue;
-    if (c.type === 'note') continue;
+    if (c.type === 'note' || c.type === 'info') continue;
     if (c.type === 'repeater') { cerrar(); out.push(tabla(c, obj[c.id] || [], d)); continue; }
     if (c.type === 'checkbox') { cerrar(); out.push(declaracion(c, obj[c.id])); continue; }
     const w = c.w || 12;
@@ -398,7 +398,7 @@ function anexos(d) {
   );
 
   // Anexo 5: residencia fiscal
-  const resid = d.residencia_fiscal_solo_peru === 'no' ? d.residencias_fiscales || [] : [];
+  const resid = d.otra_residencia_fiscal ? d.residencias_fiscales || [] : [];
   const motivo = (r) => (r.nit ? '' : r.motivo_sin_nit === 'A' ? 'El país no emite NIT' : r.motivo_detalle || '');
   out.push(
     tituloAnexo(5, 'Declaración jurada de residencia fiscal', 'Decreto Supremo N° 256-2018-EF – Intercambio automático de información financiera (CRS).'),
@@ -411,7 +411,7 @@ function anexos(d) {
       dato('País y ciudad de nacimiento', [pais(d.pais_nacimiento), d.ciudad_nacimiento].filter(Boolean).join(' – '), 6),
       dato('Residente en el Perú', siNo(d.residente_peru), 6),
       dato('Domicilio', domicilio(d), 12),
-      dato('¿Su única residencia fiscal es el Perú?', siNo(d.residencia_fiscal_solo_peru), 12),
+      dato('¿Su única residencia fiscal es el Perú?', (d.otra_residencia_fiscal ? 'No' : 'Sí'), 12),
     ]),
   );
   if (resid.length) out.push(tablaSimple(['País de residencia fiscal', 'NIT / TIN', 'Motivo si no tiene NIT'], resid.map((r) => [pais(r.pais), r.nit, motivo(r)])));

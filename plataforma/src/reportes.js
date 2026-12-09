@@ -23,7 +23,7 @@ export const COLUMNAS_CRS = ['Partícipe (R)', 'Fecha de nacimiento', 'País nat
 export function filasCRS(fichas) {
   return fichas.map(({ datos: d }) => {
     const c = (d.cuentas_bancarias || [])[0] || {};
-    const res = d.residencia_fiscal_solo_peru === 'no' ? (d.residencias_fiscales || []) : [];
+    const res = d.otra_residencia_fiscal ? (d.residencias_fiscales || []) : [];
     const extranjero = d.pais_residencia !== 'PE';
     return [
       nombreCompleto(d), fecha(d.fecha_nacimiento), pais(d.pais_nacimiento), d.ciudad_nacimiento,
