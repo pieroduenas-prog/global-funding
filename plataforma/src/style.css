@@ -309,3 +309,22 @@ body.modo-flujo .pantalla .declaracion .opcion-larga { font-size: 13.5px; }
 /* La tarjeta se ajusta a su contenido y solo se encoge si no entra */
 body.modo-flujo .pantalla { flex: 0 1 auto; max-height: 100%; }
 body.modo-flujo .acciones-pantalla { border-top: none; padding-top: 0; margin-top: 24px; }
+
+/* ---------- Arte de marca ---------- */
+body.modo-flujo { background-color: var(--fondo); background-image: radial-gradient(ellipse at 85% 0%, rgba(52,101,142,.10), transparent 55%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24.25' height='42.00'%3E%3Cpath d='M0.0,-12.6L10.9,-6.3L10.9,6.3L0.0,12.6L-10.9,6.3L-10.9,-6.3ZM24.2,-12.6L35.2,-6.3L35.2,6.3L24.2,12.6L13.3,6.3L13.3,-6.3ZM12.1,8.4L23.0,14.7L23.0,27.3L12.1,33.6L1.2,27.3L1.2,14.7ZM0.0,29.4L10.9,35.7L10.9,48.3L0.0,54.6L-10.9,48.3L-10.9,35.7ZM24.2,29.4L35.2,35.7L35.2,48.3L24.2,54.6L13.3,48.3L13.3,35.7Z' fill='none' stroke='%230F2D48' stroke-opacity='.045' stroke-width='1'/%3E%3C/svg%3E"); background-attachment: fixed; }
+body.modo-flujo .pantalla.con-arte { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .78fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: clamp(24px, 4vw, 48px); padding-right: clamp(14px, 1.6vw, 18px); }
+body.modo-flujo .con-arte .pantalla-cuerpo { grid-column: 1; grid-row: 1; align-self: center; }
+body.modo-flujo .con-arte .acciones-pantalla { grid-column: 1; grid-row: 2; }
+.arte-panel { grid-column: 2; grid-row: 1 / 3; border-radius: 14px; overflow: hidden; background: #0F2D48; min-height: 0; }
+.arte-panel svg { display: block; width: 100%; height: 100%; }
+@media (max-width: 820px) {
+  body.modo-flujo .pantalla.con-arte { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; padding-right: clamp(18px, 4vw, 48px); }
+  .arte-panel { grid-column: 1; grid-row: 1; height: 96px; margin-bottom: 18px; }
+  .arte-panel svg { height: 96px; }
+  body.modo-flujo .con-arte .pantalla-cuerpo { grid-row: 2; align-self: start; }
+  body.modo-flujo .con-arte .acciones-pantalla { grid-row: 3; }
+}
+/* Pie con la marca en gris */
+body.modo-flujo .pie { display: block; flex: none; padding: 0 16px 12px; font-size: 12px; letter-spacing: .04em; }
+body.modo-flujo .pantalla .opcion.opcion-larga { padding: 4px 0; min-height: 0; border: none; background: none; font-size: 13.5px; }
+body.modo-flujo .pantalla .enlace-legal { margin-left: 24px; }

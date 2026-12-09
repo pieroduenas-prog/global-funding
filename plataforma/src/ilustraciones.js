@@ -1,3 +1,5 @@
+import arteRegistro from './assets/arte-registro.svg?raw';
+export const ARTE = { registro: arteRegistro };
 // Ilustraciones propias de Global Funding para las pantallas de introducción (SVG en línea, colores de marca).
 const A = '#0F2D48';   // azul acero profundo
 const B = '#34658E';   // azul acero

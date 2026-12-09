@@ -1,6 +1,6 @@
 // Renderiza el formulario a partir de SECCIONES y mantiene el estado en un objeto plano.
 import { SECCIONES, visible, esRequerido, valoresIniciales, validar } from './schema.js';
-import { ILUSTRACIONES, ICONOS } from './ilustraciones.js';
+import { ILUSTRACIONES, ICONOS, ARTE } from './ilustraciones.js';
 
 // Índice id de campo → { campo, seccion } para armar pantallas con campos de distintas secciones.
 const INDICE = {};
@@ -256,6 +256,12 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
           p.sub ? h('p', { class: 'sub', text: p.sub }) : null,
           h('div', { class: 'grid' }, campos.map((c) => campo(c, datos, c.id, null)))),
         h('div', { class: 'acciones-pantalla', 'data-acciones': '' }));
+      if (p.arte) {
+        el.classList.add('con-arte');
+        const arte = h('div', { class: 'arte-panel', 'aria-hidden': 'true' });
+        arte.innerHTML = ARTE[p.arte] || '';
+        el.append(arte);
+      }
       pantEls.push({ p, el, campos });
       contenedor.append(el);
     }
