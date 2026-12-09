@@ -58,9 +58,10 @@ function marco(contenido, { subtitulo = 'Persona natural', acciones = '' } = {})
 function vistaPublica() {
   marco(`
     <div class="progreso" aria-live="polite">
-      <ol class="etapas" id="p-etapas">${ETAPAS.map((e, i) => `<li data-i="${i}"><span class="etapa-barra"><span></span></span><span class="etapa-nombre">${escapar(e)}</span></li>`).join('')}</ol>
+      <ol class="etapas" id="p-etapas">${ETAPAS.map((e, i) => `<li data-i="${i}"><button type="button" class="etapa-btn" data-etapa-ir="${i}" title="Ir a ${escapar(e)}"><span class="etapa-barra"><span></span></span><span class="etapa-nombre">${escapar(e)}</span></button></li>`).join('')}</ol>
     </div>
     <form id="ficha" class="flujo" novalidate></form>`);
+  document.body.classList.add('modo-flujo');
 
   let t;
   let form;
@@ -143,6 +144,11 @@ function vistaPublica() {
     }
   } catch { /* ignorar */ }
 
+  $('#p-etapas').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-etapa-ir]'); if (!b) return;
+    const i = form.inicioEtapa(Number(b.dataset.etapaIr));
+    if (i >= 0) irA(i);
+  });
   $('#ficha').addEventListener('click', (e) => {
     const b = e.target.closest('[data-accion]'); if (!b) return;
     const a = b.dataset.accion;
@@ -171,6 +177,7 @@ function vistaPublica() {
 }
 
 function vistaEnviada(datos, id) {
+  document.body.classList.remove('modo-flujo');
   marco(`
     <div class="tarjeta exito">
       <div class="check" aria-hidden="true">✓</div>
@@ -316,6 +323,7 @@ async function vistaEditor(id) {
 
 // ---------------- Router ----------------
 function router() {
+  document.body.classList.remove('modo-flujo');
   const ruta = location.hash.replace(/^#/, '') || '/';
   window.scrollTo(0, 0);
   if (ruta.startsWith('/admin')) vistaAdmin(ruta);

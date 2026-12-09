@@ -243,3 +243,69 @@ kbd { font: inherit; font-weight: 700; color: var(--gris); background: var(--fon
 .legal p, .legal li { color: var(--gris); font-size: 14.5px; }
 .legal ol, .legal ul { padding-left: 22px; }
 .borrador-legal { background: #FFF6DD; color: #6B4E00; border: 1px solid #F0DFA8; border-radius: 10px; padding: 10px 14px; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+
+/* ---------- Modo flujo: todo entra en la ventana ---------- */
+.etapa-btn { all: unset; display: block; width: 100%; cursor: pointer; padding: 6px 0; border-radius: 6px; }
+.etapa-btn:focus-visible { outline: 2px solid var(--azul-2); outline-offset: 2px; }
+.etapa-btn:hover .etapa-nombre { color: var(--azul); }
+.etapa-btn:hover .etapa-barra { background: var(--gris-claro); }
+
+body.modo-flujo { background: var(--fondo); }
+body.modo-flujo #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+body.modo-flujo .cabecera-in { padding: 10px 16px; }
+body.modo-flujo .logo svg { height: 30px; }
+body.modo-flujo .eyebrow { font-size: 11px; }
+body.modo-flujo .cabecera .sub { font-size: 12px; }
+body.modo-flujo .demo { padding: 5px 16px; font-size: 12px; }
+body.modo-flujo .pie { display: none; }
+body.modo-flujo .contenido { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 14px 16px 16px; }
+body.modo-flujo .progreso { flex: none; width: 100%; margin-bottom: 12px; }
+body.modo-flujo .flujo { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+
+body.modo-flujo .pantalla { flex: 1; min-height: 0; display: flex; flex-direction: column; border: none; border-radius: 16px; box-shadow: 0 1px 2px rgba(15,45,72,.04), 0 8px 28px rgba(15,45,72,.06); padding: clamp(20px, 3.2vw, 36px) clamp(18px, 4vw, 48px); }
+body.modo-flujo .pantalla .etapa { display: none; }
+body.modo-flujo .pantalla h1 { font-size: clamp(21px, 2.6vw, 27px); }
+body.modo-flujo .pantalla .sub { font-size: 14px; margin-top: 6px; }
+body.modo-flujo .pantalla.pregunta .grid { margin-top: 20px; gap: 12px 16px; }
+body.modo-flujo .pantalla-cuerpo { flex: 1; min-height: 0; overflow-y: auto; margin: -4px -6px 0; padding: 4px 6px 4px; }
+body.modo-flujo .acciones-pantalla { flex: none; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--fondo-2); }
+body.modo-flujo .pantalla.intro .acciones-pantalla { border-top: none; padding-top: 0; margin-top: 24px; }
+body.modo-flujo .pantalla .opcion { min-height: 50px; }
+body.modo-flujo .info { padding: 10px 14px; font-size: 13px; }
+
+/* Introducciones: centradas verticalmente, ilustración limitada a la altura disponible */
+body.modo-flujo .pantalla.intro { display: grid; align-content: center; overflow-y: auto; }
+body.modo-flujo .intro-ilustracion svg { max-height: min(300px, 42vh); }
+@media (max-width: 720px) {
+  body.modo-flujo .pantalla.intro { align-content: start; }
+  body.modo-flujo .intro-ilustracion { max-width: 220px; }
+  body.modo-flujo .intro-ilustracion svg { max-height: 24vh; }
+  body.modo-flujo .intro-p { font-size: 14.5px; margin-top: 8px; }
+  body.modo-flujo .puntos { margin-top: 14px; gap: 8px; }
+}
+@media (max-width: 620px) {
+  body.modo-flujo .cabecera-in { flex-wrap: nowrap; gap: 12px; }
+  body.modo-flujo .cabecera-tit { border-left: 1px solid rgba(255,255,255,.25); padding-left: 12px; }
+  body.modo-flujo .progreso { margin-bottom: 30px; }
+  body.modo-flujo .contenido { padding: 12px 12px 12px; }
+  body.modo-flujo .acciones-pantalla { flex-direction: row; }
+  body.modo-flujo .acciones-pantalla .btn { width: auto; flex: 1; }
+  body.modo-flujo .acciones-pantalla .btn-sec { flex: 0 0 auto; }
+  body.modo-flujo .acciones-pantalla:has([data-accion=enviar]) { flex-wrap: wrap; }
+  body.modo-flujo .acciones-pantalla:has([data-accion=enviar]) [data-accion=enviar] { flex: 1 1 100%; order: -1; }
+}
+/* Opciones compactas cuando la pantalla tiene varios campos; tarjetas grandes solo en preguntas únicas */
+body.modo-flujo .pantalla:not(.sin-etiquetas) .opciones { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+body.modo-flujo .pantalla:not(.sin-etiquetas) .opcion { min-height: 42px; padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+body.modo-flujo .pantalla .ayuda { font-size: 11.5px; }
+body.modo-flujo .pantalla .declaracion .opcion-larga { font-size: 13.5px; }
+@media (max-width: 520px) {
+  body.modo-flujo .pantalla .grid > .w2, body.modo-flujo .pantalla .grid > .w3, body.modo-flujo .pantalla .grid > .w4 { grid-column: span 6 !important; }
+  body.modo-flujo .pantalla:not(.sin-etiquetas) .opciones { grid-template-columns: 1fr 1fr; }
+  body.modo-flujo .pantalla:not(.sin-etiquetas) .opcion { font-size: 13px; padding: 8px 10px; gap: 8px; }
+  body.modo-flujo .pantalla.pregunta .grid { margin-top: 14px; gap: 10px 10px; }
+  body.modo-flujo .pantalla { padding: 18px 16px; }
+}
+/* La tarjeta se ajusta a su contenido y solo se encoge si no entra */
+body.modo-flujo .pantalla { flex: 0 1 auto; max-height: 100%; }
+body.modo-flujo .acciones-pantalla { border-top: none; padding-top: 0; margin-top: 24px; }

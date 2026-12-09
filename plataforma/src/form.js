@@ -250,10 +250,11 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
         return sec.showIf || c.showIf ? { ...c, showIf: (d, f) => visible(sec, d) && visible(c, d, f) } : c;
       });
       const el = h('section', { class: `pantalla pregunta${p.ocultarEtiquetas ? ' sin-etiquetas' : ''}` },
-        h('span', { class: 'etapa', text: etapas[p.etapa] || '' }),
-        h('h1', { text: p.titulo }),
-        p.sub ? h('p', { class: 'sub', text: p.sub }) : null,
-        h('div', { class: 'grid' }, campos.map((c) => campo(c, datos, c.id, null))),
+        h('div', { class: 'pantalla-cuerpo' },
+          h('span', { class: 'etapa', text: etapas[p.etapa] || '' }),
+          h('h1', { text: p.titulo }),
+          p.sub ? h('p', { class: 'sub', text: p.sub }) : null,
+          h('div', { class: 'grid' }, campos.map((c) => campo(c, datos, c.id, null)))),
         h('div', { class: 'acciones-pantalla', 'data-acciones': '' }));
       pantEls.push({ p, el, campos });
       contenedor.append(el);
@@ -296,6 +297,8 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
     get paso() { return paso; },
     get totalPasos() { return pantallasVisibles().length; },
     get pantallaActual() { return pantallasVisibles()[paso]; },
+    // Primera pantalla visible de una etapa (para navegar desde la barra de etapas)
+    inicioEtapa(e) { return pantallasVisibles().findIndex((x) => x.p.etapa === e); },
     validarPaso() {
       const x = pantallasVisibles()[paso];
       if (!x) return [];

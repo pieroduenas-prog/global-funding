@@ -43,7 +43,11 @@ export const PANTALLAS = [
   },
   {
     tipo: 'pregunta', etapa: 1, titulo: '¿Eres domiciliado o no domiciliado en el Perú?',
-    campos: ['residente_peru', 'pais_residencia', 'departamento', 'provincia', 'distrito', 'tipo_via', 'direccion', 'region_extranjero', 'ciudad_extranjero', 'codigo_postal', 'otra_residencia_fiscal'],
+    campos: ['residente_peru'], ocultarEtiquetas: true,
+  },
+  {
+    tipo: 'pregunta', etapa: 1, titulo: '¿Dónde vives?',
+    campos: ['pais_residencia', 'departamento', 'provincia', 'distrito', 'tipo_via', 'direccion', 'region_extranjero', 'ciudad_extranjero', 'codigo_postal', 'otra_residencia_fiscal'],
   },
   {
     tipo: 'pregunta', etapa: 1, titulo: '¿En qué otros países tienes residencia fiscal?',
@@ -76,8 +80,12 @@ export const PANTALLAS = [
     campos: ['origen_fondos_lugar', 'origen_fondos_paises', 'fuentes_fondos', 'fuentes_fondos_otros'],
   },
   {
-    tipo: 'pregunta', etapa: 2, titulo: 'Tus ingresos y patrimonio',
-    campos: ['moneda_ingresos', 'ingreso_mensual', 'ingreso_mensual_soles', 'patrimonio_rango', 'tiene_casa_propia', 'tiene_automovil', 'tiene_otros_inmuebles'],
+    tipo: 'pregunta', etapa: 2, titulo: '¿Cuánto ganas al mes?',
+    campos: ['moneda_ingresos', 'ingreso_mensual', 'ingreso_mensual_soles'],
+  },
+  {
+    tipo: 'pregunta', etapa: 2, titulo: '¿Cuál es tu patrimonio total aproximado?',
+    campos: ['patrimonio_rango', 'tiene_casa_propia', 'tiene_automovil', 'tiene_otros_inmuebles'],
   },
   {
     tipo: 'intro', etapa: 3, ilustracion: 'inversion', boton: 'Continuar',
@@ -87,7 +95,11 @@ export const PANTALLAS = [
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cómo será la titularidad de tu inversión?', campos: ['tipo_titularidad', 'tipo_mancomunada', 'cotitulares'], ocultarEtiquetas: true },
   {
     tipo: 'pregunta', etapa: 3, titulo: 'Datos de tu apoderado',
-    campos: ['apoderado_nombre', 'apoderado_tipo_documento', 'apoderado_numero_documento', 'apoderado_fecha_nacimiento', 'apoderado_nacionalidad', 'apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_celular', 'apoderado_email', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral'],
+    campos: ['apoderado_nombre', 'apoderado_tipo_documento', 'apoderado_numero_documento', 'apoderado_fecha_nacimiento', 'apoderado_nacionalidad', 'apoderado_celular', 'apoderado_email'],
+  },
+  {
+    tipo: 'pregunta', etapa: 3, titulo: 'Domicilio y poder de tu apoderado',
+    campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral'],
   },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuál es el objetivo principal de tu inversión?', campos: ['objetivo_inversion'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Por cuánto tiempo puedes mantener tu dinero invertido sin necesitarlo?', campos: ['perfil_horizonte'], ocultarEtiquetas: true },
@@ -107,7 +119,11 @@ export const PANTALLAS = [
     texto: 'Confirma tus declaraciones y envía tu ficha. Te llegará por correo para firmarla digitalmente con Keynua, sin imprimir nada.',
   },
   {
-    tipo: 'pregunta', etapa: 4, id: 'declaraciones', titulo: 'Declaraciones juradas', final: true,
-    campos: ['dj_veracidad', 'dj_origen_licito', 'dj_residencia_fiscal', 'dj_beneficiario_final', 'autoriza_datos', 'autoriza_comercial', 'lugar_firma', 'fecha_firma'],
+    tipo: 'pregunta', etapa: 4, id: 'declaraciones', titulo: 'Declaraciones juradas',
+    campos: ['dj_veracidad', 'dj_origen_licito', 'dj_residencia_fiscal', 'dj_beneficiario_final'],
+  },
+  {
+    tipo: 'pregunta', etapa: 4, id: 'autorizaciones', titulo: 'Autorizaciones', final: true,
+    campos: ['autoriza_datos', 'autoriza_comercial', 'lugar_firma', 'fecha_firma'],
   },
 ];
