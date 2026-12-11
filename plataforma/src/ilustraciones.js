@@ -1,5 +1,9 @@
 import arteRegistro from './assets/arte-registro.svg?raw';
 export const ARTE = { registro: arteRegistro };
+import fotoLima from './assets/fotos/lima.webp';
+import fotoSala from './assets/fotos/sala.webp';
+import fotoOficina from './assets/fotos/oficina.webp';
+export const FOTOS = { lima: fotoLima, sala: fotoSala, oficina: fotoOficina };
 // Ilustraciones propias de Global Funding para las pantallas de introducción (SVG en línea, colores de marca).
 const A = '#0F2D48';   // azul acero profundo
 const B = '#34658E';   // azul acero

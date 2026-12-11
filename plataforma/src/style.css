@@ -328,3 +328,37 @@ body.modo-flujo .con-arte .acciones-pantalla { grid-column: 1; grid-row: 2; }
 body.modo-flujo .pie { display: block; flex: none; padding: 0 16px 12px; font-size: 12px; letter-spacing: .04em; }
 body.modo-flujo .pantalla .opcion.opcion-larga { padding: 4px 0; min-height: 0; border: none; background: none; font-size: 13.5px; }
 body.modo-flujo .pantalla .enlace-legal { margin-left: 24px; }
+
+/* ---------- Proporción 60/40: azul dominante, tarjetas blancas ---------- */
+body.modo-flujo {
+  background-color: #0F2D48;
+  background-image:
+    linear-gradient(160deg, rgba(10,33,53,.94) 0%, rgba(15,45,72,.86) 45%, rgba(52,101,142,.78) 100%),
+    url('./assets/fotos/lima.webp');
+  background-size: cover; background-position: center 65%; background-attachment: fixed;
+}
+body.modo-flujo .cabecera { background: rgba(10,33,53,.55); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(255,255,255,.08); }
+body.modo-flujo .etapa-barra { background: rgba(255,255,255,.16); }
+body.modo-flujo .etapa-barra span { background: linear-gradient(90deg, #8FB4D3, #FFFFFF); }
+body.modo-flujo .etapa-nombre { color: rgba(214,226,238,.62); }
+body.modo-flujo .etapas li.hecha .etapa-nombre { color: #B9CFE3; }
+body.modo-flujo .etapas li.actual .etapa-nombre { color: #FFFFFF; }
+body.modo-flujo .etapa-btn:hover .etapa-nombre { color: #FFFFFF; }
+body.modo-flujo .etapa-btn:hover .etapa-barra { background: rgba(255,255,255,.3); }
+body.modo-flujo .etapa-btn:focus-visible { outline-color: #FFFFFF; }
+body.modo-flujo .pantalla { box-shadow: 0 24px 60px rgba(4,16,28,.35), 0 2px 6px rgba(4,16,28,.15); }
+body.modo-flujo .pie { color: #AEB8C4; }
+body.modo-flujo .demo { background: rgba(255,246,221,.92); }
+
+/* Introducciones con fotografía */
+body.modo-flujo .pantalla.intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; padding-right: clamp(14px, 1.6vw, 18px); }
+body.modo-flujo .pantalla.intro .intro-texto { align-self: center; }
+.intro-foto { position: relative; border-radius: 14px; overflow: hidden; background-size: cover; background-position: center; min-height: 340px; background-color: #0F2D48; }
+.intro-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(200deg, rgba(15,45,72,0) 35%, rgba(15,45,72,.55) 100%), linear-gradient(0deg, rgba(52,101,142,.18), rgba(52,101,142,.18)); }
+.foto-sello { position: absolute; left: 18px; bottom: 16px; z-index: 1; width: 28px; height: 32px; background: rgba(255,255,255,.9); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+@media (max-width: 720px) {
+  body.modo-flujo .pantalla.intro { grid-template-columns: 1fr; padding-right: clamp(18px, 4vw, 48px); }
+  body.modo-flujo .intro-foto { min-height: 0; height: 26vh; max-width: none; width: 100%; margin-bottom: 14px; }
+  body.modo-flujo .intro-ilustracion.intro-foto { max-width: none; }
+}
+body.modo-flujo .flujo { justify-content: center; }

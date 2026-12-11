@@ -12,7 +12,7 @@ export const PANTALLAS = [
     campos: ['email', 'acepta_terminos', 'acepta_privacidad'],
   },
   {
-    tipo: 'intro', etapa: 0, ilustracion: 'perfil', boton: 'Empezar ahora',
+    tipo: 'intro', etapa: 0, ilustracion: 'perfil', foto: 'oficina', fotoPos: '30% 50%', boton: 'Empezar ahora',
     titulo: '¡Hola! Vamos a crear tu perfil de inversionista.',
     texto: 'Empecemos con tus datos básicos. Es el primer paso para invertir con Global Funding.',
     puntos: [
@@ -37,7 +37,7 @@ export const PANTALLAS = [
     campos: ['conyuge_nombre', 'conyuge_tipo_documento', 'conyuge_numero_documento', 'conyuge_fecha_nacimiento', 'conyuge_nacionalidad', 'regimen_patrimonial', 'fecha_matrimonio'],
   },
   {
-    tipo: 'intro', etapa: 1, ilustracion: 'casa', boton: 'Continuar',
+    tipo: 'intro', etapa: 1, ilustracion: 'casa', foto: 'lima', fotoPos: '50% 70%', boton: 'Continuar',
     titulo: 'Ahora definiremos tu información de residencia.',
     texto: 'Por tu seguridad y para cumplir con la regulación, necesitamos confirmar dónde resides y dónde pagas impuestos.',
   },
@@ -57,7 +57,7 @@ export const PANTALLAS = [
   { tipo: 'pregunta', etapa: 1, titulo: '¿Eres US Person?', campos: ['es_us_person', 'us_tin', 'info_us_person', 'note_fatca'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 1, titulo: '¿Cuentas con RUC y RUT?', campos: ['tiene_ruc', 'ruc', 'tiene_rut', 'rut'] },
   {
-    tipo: 'intro', etapa: 2, ilustracion: 'metas', boton: 'Continuar registro',
+    tipo: 'intro', etapa: 2, ilustracion: 'metas', foto: 'sala', fotoPos: '50% 60%', boton: 'Continuar registro',
     titulo: 'Cuéntanos sobre tu actividad y tus finanzas.',
     texto: 'Para ofrecerte las inversiones que mejor se adapten a ti, necesitamos conocer tu punto de partida.',
   },
@@ -88,7 +88,7 @@ export const PANTALLAS = [
     campos: ['patrimonio_rango', 'tiene_casa_propia', 'tiene_automovil', 'tiene_otros_inmuebles'],
   },
   {
-    tipo: 'intro', etapa: 3, ilustracion: 'inversion', boton: 'Continuar',
+    tipo: 'intro', etapa: 3, ilustracion: 'inversion', foto: 'oficina', fotoPos: '85% 50%', boton: 'Continuar',
     titulo: 'Ahora, hablemos de tu inversión.',
     texto: 'Unas preguntas rápidas para conocer tu perfil como inversionista y a dónde enviaremos tus pagos.',
   },
@@ -114,7 +114,7 @@ export const PANTALLAS = [
     campos: ['cuentas_bancarias', 'note_eecc'],
   },
   {
-    tipo: 'intro', etapa: 4, ilustracion: 'firma', boton: 'Continuar',
+    tipo: 'intro', etapa: 4, ilustracion: 'firma', foto: 'sala', fotoPos: '50% 85%', boton: 'Continuar',
     titulo: 'Último paso: revisa y firma.',
     texto: 'Confirma tus declaraciones y envía tu ficha. Te llegará por correo para firmarla digitalmente con Keynua, sin imprimir nada.',
   },
