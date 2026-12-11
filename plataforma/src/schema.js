@@ -433,6 +433,7 @@ export const SECCIONES = [
     campos: [
       { id: 'acepta_terminos', type: 'checkbox', w: 12, req: true, label: 'He leído y acepto los Términos y Condiciones.', link: { href: '#/terminos', text: 'Ver Términos y Condiciones' } },
       { id: 'acepta_privacidad', type: 'checkbox', w: 12, req: true, label: 'He leído y acepto la Política de Privacidad y Tratamiento de Datos Personales.', link: { href: '#/privacidad', text: 'Ver Política de Privacidad' } },
+      { id: 'acepta_declaracion', type: 'checkbox', w: 12, req: true, label: 'Acepto la Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital.', link: { href: '#/declaracion', text: 'Ver Declaración' } },
       {
         id: 'dj_veracidad', type: 'checkbox', w: 12, req: true,
         label: 'Declaro bajo juramento que la información consignada en esta ficha es exacta y verdadera, y me comprometo a comunicar a Global Funding cualquier cambio dentro de los quince (15) días hábiles siguientes y a actualizarla al menos una vez al año.',

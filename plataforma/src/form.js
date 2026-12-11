@@ -150,7 +150,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
         h('label', { class: 'opcion opcion-larga' },
           h('input', { type: 'checkbox', checked: !!obj[c.id], onchange: (e) => { obj[c.id] = e.target.checked; notificar(); } }),
           h('span', {}, c.label, reqMark)),
-        c.link ? h('a', { class: 'enlace-legal', href: c.link.href, target: '_blank', rel: 'noopener', text: c.link.text }) : null,
+        c.link ? h('a', { class: 'enlace-legal', href: c.link.href, text: c.link.text }) : null,
         h('div', { class: 'msg-error' }));
       registro.push({ el, item: c, fila: filaFn, tipo: 'campo', reqMark, grupo });
       return el;

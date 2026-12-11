@@ -9,7 +9,7 @@ export const PANTALLAS = [
     tipo: 'pregunta', etapa: 0, id: 'correo', arte: 'registro',
     titulo: 'Empieza tu registro',
     sub: 'Ingresa tu correo electrónico. Ahí te enviaremos tu ficha para que la firmes digitalmente.',
-    campos: ['email', 'acepta_terminos', 'acepta_privacidad'],
+    campos: ['email', 'acepta_terminos', 'acepta_privacidad', 'acepta_declaracion'],
   },
   {
     tipo: 'intro', etapa: 0, ilustracion: 'perfil', foto: 'oficina', fotoPos: '30% 50%', boton: 'Empezar ahora',

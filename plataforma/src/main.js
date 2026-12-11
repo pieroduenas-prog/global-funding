@@ -2,7 +2,7 @@ import './style.css';
 import logoNegativo from './assets/logo-negativo.svg?raw';
 import { crearFormulario } from './form.js';
 import { PANTALLAS, ETAPAS } from './flujo.js';
-import { TERMINOS, PRIVACIDAD, htmlLegal } from './legal.js';
+import { TERMINOS, PRIVACIDAD, DECLARACION, DOCUMENTOS, htmlLegal } from './legal.js';
 import { nombreCompleto, validar } from './schema.js';
 import { MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma } from './db.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
@@ -329,7 +329,31 @@ function router() {
   if (ruta.startsWith('/admin')) vistaAdmin(ruta);
   else if (ruta === '/terminos') marco(htmlLegal(TERMINOS), { subtitulo: 'Términos y condiciones' });
   else if (ruta === '/privacidad') marco(htmlLegal(PRIVACIDAD), { subtitulo: 'Política de privacidad' });
+  else if (ruta === '/declaracion') marco(htmlLegal(DECLARACION), { subtitulo: 'Declaración de conocimiento' });
   else vistaPublica();
 }
+// Textos legales en ventana emergente (sin salir de la ficha)
+function abrirLegal(clave) {
+  const doc = DOCUMENTOS[clave]; if (!doc) return;
+  let dlg = document.getElementById('dlg-legal');
+  if (!dlg) {
+    dlg = document.createElement('dialog');
+    dlg.id = 'dlg-legal';
+    dlg.className = 'dlg-legal';
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-cerrar]')) dlg.close(); });
+    document.body.append(dlg);
+  }
+  dlg.innerHTML = `<div class="dlg-cuerpo">${htmlLegal(doc, { modal: true })}</div>
+    <div class="dlg-pie"><button type="button" class="btn btn-pri" data-cerrar>Entendido</button></div>
+    <button type="button" class="dlg-x" data-cerrar aria-label="Cerrar">×</button>`;
+  dlg.showModal();
+  dlg.querySelector('.dlg-cuerpo').scrollTop = 0;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#/terminos"], a[href^="#/privacidad"], a[href^="#/declaracion"]');
+  if (!a || !a.closest('#ficha, #dlg-legal')) return;
+  e.preventDefault();
+  abrirLegal(a.getAttribute('href').slice(2));
+});
 window.addEventListener('hashchange', router);
 router();

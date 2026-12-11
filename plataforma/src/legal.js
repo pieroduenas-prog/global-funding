@@ -108,15 +108,35 @@ export const PRIVACIDAD = {
   ],
 };
 
+export const DECLARACION = {
+  titulo: 'Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital',
+  actualizado: 'Versión borrador · diciembre 2026',
+  intro: `Al marcar la casilla de aceptación en el formulario de Global Funding, la persona que registra sus datos (en adelante, "yo" o "el Prospecto") declara lo siguiente ante ${ENTIDAD.razon}, con RUC ${ENTIDAD.ruc} (en adelante, "Global Funding"):`,
+  secciones: [
+    ['1. Supervisión', ['Conozco que GLOBAL FUNDING S.A.C. es una Sociedad Gestora de Fondos de Inversión exclusivamente privados, que no es una entidad licenciada ni supervisada por la Superintendencia del Mercado de Valores (SMV), y que los fondos que administra no son supervisados por la SMV y se colocan exclusivamente por oferta privada.']],
+    ['2. Interés en recibir información', ['Manifiesto mi interés en solicitar y recibir información sobre las alternativas y productos de inversión que ofrece o comercializa Global Funding, y autorizo que me contacten por teléfono o correo electrónico para agendar una cita informativa.']],
+    ['3. Uso exclusivo de la información', ['Conozco que la información que Global Funding me envíe está dirigida solo a mí. Me comprometo a no difundirla a terceros, bajo mi responsabilidad y sin perjuicio de las acciones legales que correspondan.']],
+    ['4. Uso de mis datos para el registro', ['Autorizo que los datos no sensibles que registre en este formulario (nombre, documento de identidad, celular y correo) se usen para completar automáticamente mi Ficha de Registro de Cliente de Global Funding, con el fin de agilizar mi registro. Podré revisar y modificar esos datos al llenar la ficha.']],
+  ],
+  cierre: [
+    'Asimismo, dejo constancia de que, al firmar mi Ficha de Registro de Cliente, confirmaré haber revisado y validado toda la información que contiene, independientemente de quién me haya asistido en su llenado, y expresaré mi conformidad con sus términos.',
+    'El tratamiento de mis datos personales se rige por la Política de Privacidad de Global Funding y por la Ley N.° 29733, Ley de Protección de Datos Personales.',
+  ],
+};
+
+export const DOCUMENTOS = { terminos: TERMINOS, privacidad: PRIVACIDAD, declaracion: DECLARACION };
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function htmlLegal(doc) {
+export function htmlLegal(doc, { modal = false } = {}) {
   return `
-    <article class="legal">
-      <a href="#/" class="volver">← Volver al registro</a>
+    <article class="legal${modal ? ' legal-modal' : ''}">
+      ${modal ? '' : '<a href="#/" class="volver">← Volver al registro</a>'}
       <h1>${esc(doc.titulo)}</h1>
       <div class="muted">${esc(doc.actualizado)}</div>
       <div class="borrador-legal">${esc(AVISO)}</div>
+      ${doc.intro ? `<p>${esc(doc.intro)}</p>` : ''}
       ${doc.secciones.map(([t, ps]) => `<h2>${esc(t)}</h2>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}`).join('')}
+      ${(doc.cierre || []).map((p) => `<p>${esc(p)}</p>`).join('')}
     </article>`;
 }

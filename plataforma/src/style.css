@@ -362,3 +362,15 @@ body.modo-flujo .pantalla.intro .intro-texto { align-self: center; }
   body.modo-flujo .intro-ilustracion.intro-foto { max-width: none; }
 }
 body.modo-flujo .flujo { justify-content: center; }
+
+/* ---------- Ventana emergente de textos legales ---------- */
+.dlg-legal { width: min(760px, calc(100% - 32px)); max-height: min(86vh, 860px); padding: 0; border: none; border-radius: 18px; box-shadow: 0 30px 80px rgba(4,16,28,.45); display: none; flex-direction: column; overflow: hidden; }
+.dlg-legal[open] { display: flex; }
+.dlg-legal::backdrop { background: rgba(10,33,53,.62); backdrop-filter: blur(3px); }
+.dlg-cuerpo { overflow-y: auto; flex: 1; min-height: 0; }
+.dlg-legal .legal { border: none; border-radius: 0; max-width: none; padding: 30px clamp(20px, 4vw, 40px) 10px; }
+.dlg-legal .legal h1 { font-size: clamp(19px, 2.6vw, 24px); padding-right: 36px; }
+.dlg-pie { flex: none; padding: 14px clamp(20px, 4vw, 40px); border-top: 1px solid var(--linea); display: flex; justify-content: flex-end; background: var(--blanco); }
+.dlg-x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--fondo-2); color: var(--azul); font-size: 22px; line-height: 1; cursor: pointer; }
+.dlg-x:hover { background: var(--linea); }
+@media (max-width: 520px) { .dlg-legal { width: 100%; max-height: 92vh; margin-bottom: 0; border-radius: 18px 18px 0 0; } .dlg-pie .btn { width: 100%; } }
