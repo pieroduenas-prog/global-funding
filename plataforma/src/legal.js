@@ -1,15 +1,14 @@
 // Borradores de textos legales de Global Funding. Pendientes de revisión por un abogado.
-// Los datos entre corchetes deben reemplazarse por la información real de la empresa.
 
 const ENTIDAD = {
-  razon: '[RAZÓN SOCIAL]',
-  ruc: '[RUC]',
-  domicilio: '[DOMICILIO]',
-  correo: '[CORREO DE CONTACTO]',
-  url: '[URL]',
+  razon: 'GLOBAL FUNDING S.A.C.',
+  ruc: '20610854533',
+  domicilio: 'Calle Antequera 777, piso 6, San Isidro',
+  correo: 'inversionista@globalfunding.com.pe',
+  url: 'https://pieroduenas-prog.github.io/gf-ficha-registro/',
 };
 
-const AVISO = 'BORRADOR – pendiente de revisión legal. Los datos entre corchetes se completarán con la información de la empresa.';
+const AVISO = 'BORRADOR – pendiente de revisión legal.';
 
 export const TERMINOS = {
   titulo: 'Términos y Condiciones de Uso',
@@ -17,7 +16,8 @@ export const TERMINOS = {
   secciones: [
     ['1. Quiénes somos', [
       `Global Funding es una marca de ${ENTIDAD.razon}, con RUC ${ENTIDAD.ruc} y domicilio en ${ENTIDAD.domicilio}, Lima, Perú (en adelante, "Global Funding").`,
-      `Estos Términos y Condiciones regulan el uso del formulario de registro de clientes disponible en ${ENTIDAD.url} (la "Plataforma"). Al marcar la casilla de aceptación, declaras haberlos leído y aceptado.`,
+      `Estos Términos y Condiciones regulan el uso del formulario de contacto de la página web de Global Funding y de la ficha de registro de clientes disponible en ${ENTIDAD.url} (en conjunto, la "Plataforma"). Al marcar la casilla de aceptación, declaras haberlos leído y aceptado.`,
+      'GLOBAL FUNDING S.A.C. es una Sociedad Gestora de Fondos de Inversión exclusivamente privados. No es una entidad licenciada ni supervisada por la Superintendencia del Mercado de Valores (SMV), y los fondos que administra no son supervisados por la SMV y se colocan exclusivamente por oferta privada.',
     ]],
     ['2. Objeto de la Plataforma', [
       'La Plataforma permite a personas naturales registrarse como clientes de Global Funding, completar su ficha de registro, declarar la información requerida por la normativa aplicable y firmar digitalmente su ficha.',
@@ -67,7 +67,7 @@ export const PRIVACIDAD = {
   secciones: [
     ['1. Responsable del tratamiento', [
       `${ENTIDAD.razon} (Global Funding), con RUC ${ENTIDAD.ruc} y domicilio en ${ENTIDAD.domicilio}, es responsable del tratamiento de tus datos personales, conforme a la Ley N° 29733, Ley de Protección de Datos Personales, y su Reglamento.`,
-      'Tus datos se almacenarán en el banco de datos de clientes de Global Funding, inscrito o por inscribir en el Registro Nacional de Protección de Datos Personales [N° DE REGISTRO].',
+      'Tus datos se almacenarán en el banco de datos de clientes de Global Funding, cuya inscripción en el Registro Nacional de Protección de Datos Personales se encuentra en trámite.',
     ]],
     ['2. Datos que recopilamos', [
       'Datos de identificación y contacto: nombres, documento de identidad, fecha y lugar de nacimiento, nacionalidad, correo, teléfono y domicilio.',
@@ -75,6 +75,7 @@ export const PRIVACIDAD = {
       'Datos tributarios: residencia fiscal, número de identificación tributaria, RUC y condición de US Person (FATCA).',
       'Datos laborales, económicos y financieros: actividad, ingresos, patrimonio, origen de fondos, cuentas bancarias y perfil de inversionista.',
       'Datos de firma electrónica y de navegación necesarios para la seguridad de la Plataforma.',
+      'Si antes te registraste en el formulario de contacto de nuestra página web y lo autorizaste, usaremos tu nombre, documento de identidad, celular y correo para completar automáticamente tu ficha. Podrás revisarlos y modificarlos.',
     ]],
     ['3. Finalidades necesarias', [
       'Evaluar y gestionar tu registro y tu relación contractual como cliente.',
@@ -88,11 +89,11 @@ export const PRIVACIDAD = {
       'Solo si lo autorizas marcando la casilla correspondiente, usaremos tus datos para enviarte información comercial, novedades y ofertas de productos de Global Funding. Puedes retirar esta autorización en cualquier momento, sin que afecte tu relación como cliente.',
     ]],
     ['5. Destinatarios y transferencias', [
-      'Podremos compartir tus datos con autoridades competentes cuando la ley lo exija (por ejemplo, SUNAT o la Unidad de Inteligencia Financiera), y con proveedores que nos prestan servicios bajo contrato y deber de confidencialidad, como alojamiento de datos en la nube y firma electrónica [NOMBRES DE LOS PROVEEDORES].',
+      'Podremos compartir tus datos con autoridades competentes cuando la ley lo exija (por ejemplo, SUNAT o la Unidad de Inteligencia Financiera), y con proveedores que nos prestan servicios bajo contrato y deber de confidencialidad, como Supabase (alojamiento de datos en la nube) y Keynua (firma electrónica).',
       'Algunos de estos proveedores pueden almacenar datos fuera del Perú. En esos casos, Global Funding exigirá niveles de protección adecuados conforme a la normativa vigente.',
     ]],
     ['6. Plazo de conservación', [
-      'Conservaremos tus datos mientras dure la relación contigo y, luego, durante los plazos que exijan las normas tributarias y de prevención del lavado de activos [PLAZO, p. ej. 10 años]. Si tu registro no prospera, los conservaremos solo por el plazo legal aplicable.',
+      'Conservaremos tus datos mientras dure la relación contigo y, luego, durante los plazos que exijan las normas tributarias y de prevención del lavado de activos, que pueden llegar a diez (10) años. Si tu registro no prospera, los conservaremos solo por el plazo legal aplicable.',
     ]],
     ['7. Seguridad', [
       'Aplicamos medidas técnicas, organizativas y legales para proteger tus datos, como cifrado en tránsito, control de acceso solo para personal autorizado y registro de actividad.',
