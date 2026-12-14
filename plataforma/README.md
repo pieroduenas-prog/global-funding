@@ -4,8 +4,8 @@ Formulario web para registrar clientes persona natural de Global Funding, con la
 
 ## Qué incluye
 
-- **Formulario público** (`/`): el cliente llena su ficha desde la computadora o el celular. Se guarda un borrador automático en su navegador. Al enviarla, se graba en Supabase y puede descargar su PDF para firmar.
-- **Panel interno** (`/#/admin`): el personal de Global Funding ingresa con usuario y contraseña, ve todas las fichas, las edita, cambia su estado (borrador, enviada, en revisión, observada, aprobada), completa la sección "Uso interno" y descarga el PDF.
+- **Plataforma del inversionista** (`/`): el cliente crea su usuario (correo y contraseña), llena **una sola vez** su ficha de cliente (datos personales, KYC, UBO/CRS, perfil y declaraciones, incluida la autorización para abrir cuentas después) y la firma con sus anexos. Luego abre **cuentas** individuales o mancomunadas, con o sin apoderado. Cada cuenta es un anexo de la ficha y se acepta con un **código enviado a su correo**, sin volver a firmar. En una cuenta mancomunada, cada cotitular debe ser cliente registrado y aceptarla con su propio código; mientras tanto queda pendiente.
+- **Panel interno** (`/#/admin`): el personal de Global Funding ingresa con usuario y contraseña, ve todas las fichas, las edita, cambia su estado (borrador, enviada, en revisión, observada, aprobada), completa la sección "Uso interno" y descarga el PDF. En la pestaña **Cuentas** ve cada cuenta con sus titulares, quién aceptó, su estado y el anexo en PDF.
 - **Reportes**: botones **Exportar CRS** y **Exportar UBO** que generan un CSV con las mismas columnas que las plantillas `CRS 2023.xlsx` y `UBO 202506.xlsx` (se abre directo en Excel). El reporte UBO agrega una fila para el cónyuge/conviviente y otra para el apoderado (mandatario), vinculadas al titular.
 - **PDF**: A4, Manrope incrustada, cabecera con el degradado y logo de la marca, todas las secciones llenas, declaraciones juradas, firmas (titular, apoderado si aplica, ejecutivo) y folio.
 
@@ -19,15 +19,19 @@ Todos los campos se definen en un solo archivo, `src/schema.js`: si cambias una 
 
 1. Crea un proyecto en [supabase.com](https://supabase.com) (región sugerida: São Paulo).
 2. **SQL Editor → New query**: pega el contenido de `supabase/schema.sql` y presiona **Run**. Crea la tabla `fichas_cliente`, la seguridad por filas y las vistas `v_reporte_crs` y `v_reporte_ubo`.
-3. **Authentication → Sign In / Providers**: desactiva "Allow new users to sign up" (solo el personal invitado podrá entrar).
-4. **Authentication → Users → Add user**: crea el usuario de cada persona de Global Funding.
+3. Ejecuta también, en orden, `supabase/migrations/002_keynua.sql`, `003_documentos.sql` y `004_plataforma.sql`.
+4. **Authentication → Sign In / Providers**: deja **activado** "Allow new users to sign up" y "Confirm email" (los clientes crean su usuario). El personal se crea en **Authentication → Users → Add user**.
 5. Autoriza a esas personas en el panel, corriendo en el SQL Editor (una vez por persona):
    ```sql
    insert into public.staff (user_id, nombre)
    select id, 'Nombre Apellido' from auth.users where email = 'persona@globalfunding.pe';
    ```
 
-Seguridad: sin iniciar sesión solo se puede **insertar** una ficha enviada; nadie de fuera puede leer ni modificar fichas. Solo los usuarios de la tabla `staff` ven y editan.
+6. **Authentication → URL Configuration**: *Site URL* y *Redirect URLs* = `https://pieroduenas-prog.github.io/gf-ficha-registro/`.
+7. **Authentication → Emails → Magic Link**: agrega el código al correo, por ejemplo `<p>Tu código de Global Funding es: <strong>{{ .Token }}</strong></p>`. Ese código es el que acepta las cuentas.
+8. **Authentication → Emails → SMTP Settings**: configura un servidor propio (por ejemplo Resend o el correo de la empresa). El correo incluido en Supabase solo envía unos pocos mensajes por hora y no sirve para clientes reales.
+
+Seguridad: sin sesión no se puede leer ni escribir nada. Cada cliente solo ve su propia ficha y las cuentas de las que es miembro; abre y acepta cuentas solo mediante funciones de la base de datos que exigen un código verificado hace menos de 15 minutos. Solo los usuarios de la tabla `staff` ven y editan todo.
 
 ### 2. Publicar la página web (GitHub Pages)
 
@@ -44,7 +48,7 @@ Sin esas claves el sitio funciona en **modo demostración** (guarda solo en el n
 
 ### 3. Uso
 
-- Formulario para clientes: `https://tu-sitio/`
+- Plataforma para clientes: `https://tu-sitio/` (crear usuario, ficha de cliente, cuentas)
 - Panel interno: `https://tu-sitio/#/admin`
 
 ### Desarrollo local

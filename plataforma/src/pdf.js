@@ -1,6 +1,6 @@
 // Genera el PDF de la ficha con pdfmake, tipografía Manrope y la marca Global Funding.
 import pdfMake from 'pdfmake/build/pdfmake.js';
-import { SECCIONES, visible, nombreCompleto, PEP_CATEGORIAS } from './schema.js';
+import { seccionesDe, visible, nombreCompleto, PEP_CATEGORIAS } from './schema.js';
 import { etiqueta, PAISES, TIPOS_DOC, gentilicio } from './catalogos.js';
 import logoNegativo from './assets/logo-negativo.svg?raw';
 import fRegular from './assets/fonts/Manrope-Regular.ttf?url';
@@ -172,7 +172,7 @@ export async function construirDefinicion(d, { id, interno = false, estado } = {
   await cargarFuentes();
   const contenido = [];
   let n = 0;
-  for (const s of SECCIONES) {
+  for (const s of seccionesDe('cliente')) {
     if (s.interno && !interno) continue;
     if (!visible(s, d)) continue;
     n++;
@@ -188,13 +188,23 @@ export async function construirDefinicion(d, { id, interno = false, estado } = {
   contenido.push(...anexos(d));
 
   const folio = id ? String(id).slice(0, 8).toUpperCase() : 'BORRADOR';
-  const generado = new Date().toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+  return marcoDoc({
+    titulo: 'FICHA DE REGISTRO DE CLIENTE', sub: 'PERSONA NATURAL',
+    linea: `Folio ${folio}${d.codigo_cliente ? `  ·  Cliente ${d.codigo_cliente}` : ''}${estado ? `  ·  ${estado}` : ''}`,
+    nombre: nombreCompleto(d), doc: [d.tipo_documento, d.numero_documento].filter(Boolean).join(' '),
+    info: { title: `Ficha de registro – ${nombreCompleto(d) || 'cliente'}`, subject: 'Ficha de registro de cliente – Persona natural' },
+    contenido,
+  });
+}
 
+// Página con la marca: banda azul con logo, título a la derecha, titular arriba y pie con páginas.
+function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNombre = 'TITULAR' }) {
+  const generado = new Date().toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
   return {
     pageSize: 'A4',
     pageMargins: [36, 92, 36, 46],
     defaultStyle: { font: 'Manrope', fontSize: 8.5, color: '#1B2430' },
-    info: { title: `Ficha de registro – ${nombreCompleto(d) || 'cliente'}`, author: 'Global Funding', subject: 'Ficha de registro de cliente – Persona natural' },
+    info: { author: 'Global Funding', ...info },
     background: () => ({
       canvas: [{ type: 'rect', x: 0, y: 0, w: 595.28, h: 70, linearGradient: [C.azul, C.azul2] }],
     }),
@@ -205,9 +215,9 @@ export async function construirDefinicion(d, { id, interno = false, estado } = {
         {
           width: '*', alignment: 'right',
           stack: [
-            { text: 'FICHA DE REGISTRO DE CLIENTE', fontSize: 11, bold: true, color: '#FFFFFF', characterSpacing: 1 },
-            { text: 'PERSONA NATURAL', fontSize: 7.5, color: C.grisClaro, characterSpacing: 1.5, margin: [0, 2, 0, 0] },
-            { text: `Folio ${folio}${d.codigo_cliente ? `  ·  Cliente ${d.codigo_cliente}` : ''}${estado ? `  ·  ${estado}` : ''}`, fontSize: 7, color: C.grisClaro, margin: [0, 3, 0, 0] },
+            { text: titulo, fontSize: 11, bold: true, color: '#FFFFFF', characterSpacing: 1 },
+            { text: sub, fontSize: 7.5, color: C.grisClaro, characterSpacing: 1.5, margin: [0, 2, 0, 0] },
+            { text: linea, fontSize: 7, color: C.grisClaro, margin: [0, 3, 0, 0] },
           ],
         },
       ],
@@ -223,12 +233,12 @@ export async function construirDefinicion(d, { id, interno = false, estado } = {
       {
         columns: [
           { width: '*', stack: [
-            { text: 'TITULAR', fontSize: 6.5, color: C.azul2, bold: true, characterSpacing: 1 },
-            { text: nombreCompleto(d) || '—', fontSize: 14, bold: true, color: C.azul, margin: [0, 1, 0, 0] },
+            { text: etiquetaNombre, fontSize: 6.5, color: C.azul2, bold: true, characterSpacing: 1 },
+            { text: nombre || '—', fontSize: 14, bold: true, color: C.azul, margin: [0, 1, 0, 0] },
           ] },
           { width: 'auto', alignment: 'right', stack: [
             { text: 'DOCUMENTO', fontSize: 6.5, color: C.azul2, bold: true, characterSpacing: 1 },
-            { text: [d.tipo_documento, d.numero_documento].filter(Boolean).join(' ') || '—', fontSize: 11, bold: true, color: C.gris, margin: [0, 2, 0, 0] },
+            { text: doc || '—', fontSize: 11, bold: true, color: C.gris, margin: [0, 2, 0, 0] },
           ] },
         ],
         margin: [0, 0, 0, 4],
@@ -236,6 +246,57 @@ export async function construirDefinicion(d, { id, interno = false, estado } = {
       ...contenido,
     ],
   };
+}
+
+// ---------------- Anexo de apertura de cuenta ----------------
+// La cuenta se agrega como anexo a la ficha de cada titular; se acepta con un código al correo, sin nueva firma.
+const fmtFechaHora = (v) => (v ? new Date(v).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'medium' }) : '');
+export async function construirAnexoCuenta(c, { interno = false } = {}) {
+  await cargarFuentes();
+  const d = c.datos || {};
+  const num = String(c.numero).padStart(4, '0');
+  const titular = c.titulares.find((t) => t.rol === 'titular') || c.titulares[0] || {};
+  const contenido = [{
+    text: `Anexo a la ficha de registro de cliente de cada titular. Se incorpora conforme a la autorización otorgada en dicha ficha y se acepta mediante un código de verificación enviado al correo electrónico registrado de cada titular.`,
+    fontSize: 7.5, color: C.grisMedio, margin: [0, 2, 0, 8], lineHeight: 1.2,
+  }];
+  let n = 0;
+  for (const s of seccionesDe('cuenta')) {
+    if (s.id === 'aceptacion' || !visible(s, d)) continue;
+    const campos = s.campos.filter((x) => visible(x, d));
+    if (!campos.some((x) => x.type !== 'note' && x.type !== 'info')) continue;
+    n++;
+    contenido.push(encabezadoSeccion(n, s.titulo));
+    contenido.push(...filas(s.campos, d, d, null));
+  }
+  n++;
+  contenido.push(encabezadoSeccion(n, 'Titulares y aceptación'));
+  contenido.push(tablaSimple(
+    ['Titular', 'Documento', 'Rol', '%', 'Aceptación'],
+    c.titulares.map((t) => [
+      t.nombre, `${t.tipo_documento} ${t.numero_documento}`, t.rol === 'titular' ? 'Titular' : 'Cotitular',
+      c.tipo === 'mancomunada' ? (t.porcentaje != null ? `${t.porcentaje} %` : '') : '100 %',
+      t.aceptado_at ? `Aceptó con código enviado a ${t.constancia?.email || t.email || 'su correo'} el ${fmtFechaHora(t.aceptado_at)}` : 'Pendiente',
+    ]),
+  ));
+  contenido.push({
+    text: 'Cada aceptación se registró al ingresar el código de verificación enviado al correo electrónico registrado del titular, como manifestación de voluntad expresa por medio electrónico. No requiere firma manuscrita ni nueva firma de la ficha.',
+    fontSize: 7, color: C.grisMedio, margin: [0, 2, 0, 0], lineHeight: 1.2,
+  });
+  const estados = { pendiente_cotitulares: 'Pendiente de cotitulares', por_revisar: 'En revisión', activa: 'Activa', observada: 'Observada', anulada: 'Anulada' };
+  return marcoDoc({
+    titulo: `ANEXO · CUENTA N° ${num}`, sub: c.tipo === 'mancomunada' ? `CUENTA MANCOMUNADA ${c.forma ? `(${c.forma})` : ''}` : 'CUENTA INDIVIDUAL',
+    linea: `Abierta el ${fmtFechaHora(c.created_at)}${interno ? `  ·  ${estados[c.estado] || c.estado}` : ''}`,
+    nombre: c.titulares.map((t) => t.nombre).filter(Boolean).join(' · '), etiquetaNombre: c.titulares.length > 1 ? 'TITULARES' : 'TITULAR',
+    doc: `${titular.tipo_documento || ''} ${titular.numero_documento || ''}`.trim(),
+    info: { title: `Anexo cuenta N° ${num}`, subject: 'Anexo de apertura de cuenta' },
+    contenido,
+  });
+}
+
+export async function descargarAnexoCuenta(c, opts) {
+  const def = await construirAnexoCuenta(c, opts);
+  pdfMake.createPdf(def).download(`GF_Anexo_Cuenta_${String(c.numero).padStart(4, '0')}.pdf`);
 }
 
 function nombreArchivo(d) {

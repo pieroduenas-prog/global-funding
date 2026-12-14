@@ -51,7 +51,7 @@ export function ingresoSoles(d) {
 export const HOJAS = [
   { titulo: 'Datos personales', secciones: ['titular', 'domicilio', 'conyuge'] },
   { titulo: 'Actividad y patrimonio', secciones: ['actividad', 'fondos'] },
-  { titulo: 'Tu inversión', secciones: ['titularidad', 'apoderado', 'perfil', 'cuentas'] },
+  { titulo: 'Tu perfil de inversionista', secciones: ['perfil'] },
   { titulo: 'Información tributaria y PEP', secciones: ['fiscal', 'pep'] },
   { titulo: 'Declaraciones y firma', secciones: ['declaraciones'] },
 ];
@@ -230,16 +230,17 @@ export const SECCIONES = [
       { id: 'tiene_otros_inmuebles', label: 'Otros inmuebles', type: 'radio', options: SI_NO, w: 4, req: true },
     ],
   },
+  // ---- Apertura de cuenta (grupo 'cuenta'): se llena desde la plataforma, ya con la ficha de cliente enviada.
   {
     id: 'titularidad',
-    titulo: 'Titularidad de la inversión',
+    grupo: 'cuenta',
+    titulo: 'Titularidad de la cuenta',
     campos: [
       {
-        id: 'tipo_titularidad', label: 'Tipo de titularidad', type: 'radio', w: 12, req: true, def: 'individual',
+        id: 'tipo_titularidad', label: 'Tipo de cuenta', type: 'radio', w: 12, req: true, def: 'individual',
         options: [
-          { value: 'individual', label: 'Individual' },
-          { value: 'mancomunada', label: 'Mancomunada' },
-          { value: 'apoderado', label: 'Con apoderado' },
+          { value: 'individual', label: 'Individual: solo a mi nombre' },
+          { value: 'mancomunada', label: 'Mancomunada: con otra u otras personas' },
         ],
       },
       {
@@ -263,40 +264,38 @@ export const SECCIONES = [
       },
       {
         id: 'cotitulares', label: 'Demás titulares', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar otro titular',
-        help: 'Cada titular recibirá por correo su propia ficha para completarla y firmarla.',
+        help: 'Cada titular debe estar registrado como cliente de Global Funding, con su propia ficha, y confirmar su participación con un código enviado a su correo. Hasta entonces, la cuenta quedará pendiente.',
         showIf: (d) => d.tipo_titularidad === 'mancomunada',
         campos: [
-          { id: 'nombre', label: 'Apellidos y nombres', type: 'text', w: 6, req: true },
           { id: 'tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
           { id: 'numero_documento', label: 'N° de documento', type: 'text', w: 3, req: true },
-          { id: 'fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3, req: true },
-          { id: 'nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, req: true, def: 'PE' },
+          { id: 'nombre', label: 'Apellidos y nombres', type: 'text', w: 6, req: true },
+          { id: 'email', label: 'Correo con el que se registró', type: 'email', w: 6, req: true },
           { id: 'relacion', label: 'Relación contigo', type: 'select', w: 3, req: true, options: ['Cónyuge o conviviente', 'Hijo(a)', 'Padre o madre', 'Hermano(a)', 'Otro familiar', 'Socio(a)', 'Otra'].map((v) => ({ value: v, label: v })) },
           { id: 'porcentaje', label: '% de participación', type: 'number', w: 3, req: (d) => participacion(d).alguno, porDefecto: pctPorDefecto },
-          { id: 'email', label: 'Correo electrónico', type: 'email', w: 6, req: true },
-          { id: 'celular', label: 'Celular', type: 'tel', w: 6, req: true },
         ],
       },
     ],
   },
   {
     id: 'apoderado',
-    titulo: 'Datos del apoderado',
-    showIf: (d) => d.tipo_titularidad === 'apoderado',
+    grupo: 'cuenta',
+    titulo: 'Apoderado',
     campos: [
-      { id: 'apoderado_nombre', label: 'Apellidos y nombres', type: 'text', w: 12, req: true },
-      { id: 'apoderado_tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
-      { id: 'apoderado_numero_documento', label: 'N° de documento', type: 'text', w: 3, req: true },
-      { id: 'apoderado_fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3, req: true },
-      { id: 'apoderado_nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, def: 'PE', req: true },
-      { id: 'apoderado_pais_residencia', label: 'País de residencia', type: 'select', options: PAISES, w: 4, def: 'PE', req: true },
-      { id: 'apoderado_direccion', label: 'Domicilio', type: 'text', w: 8, req: true },
-      { id: 'apoderado_celular', label: 'Celular', type: 'tel', w: 4, req: true },
-      { id: 'apoderado_email', label: 'Correo electrónico', type: 'email', w: 8, req: true },
-      { id: 'apoderado_partida', label: 'Partida registral del poder', type: 'text', w: 4, req: true },
-      { id: 'apoderado_asiento', label: 'N° de asiento', type: 'text', w: 4 },
-      { id: 'apoderado_oficina_registral', label: 'Oficina registral', type: 'text', w: 4, req: true },
-      { id: 'apoderado_poder_archivo', label: 'Copia del poder', type: 'file', w: 12, accept: 'application/pdf,image/*', help: 'Adjunta el poder en PDF o una foto legible (máx. 5 MB).' },
+      { id: 'tiene_apoderado', label: '¿Actuará un apoderado en esta cuenta?', type: 'radio', w: 12, req: true, def: 'no', options: [{ value: 'no', label: 'No, la manejaré yo' }, { value: 'si', label: 'Sí, actuará un apoderado' }] },
+      { id: 'apoderado_nombre', showIf: conApoderado, label: 'Apellidos y nombres', type: 'text', w: 12, req: true },
+      { id: 'apoderado_tipo_documento', showIf: conApoderado, label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
+      { id: 'apoderado_numero_documento', showIf: conApoderado, label: 'N° de documento', type: 'text', w: 3, req: true },
+      { id: 'apoderado_fecha_nacimiento', showIf: conApoderado, label: 'Fecha de nacimiento', type: 'date', w: 3, req: true },
+      { id: 'apoderado_nacionalidad', showIf: conApoderado, label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, def: 'PE', req: true },
+      { id: 'apoderado_pais_residencia', showIf: conApoderado, label: 'País de residencia', type: 'select', options: PAISES, w: 4, def: 'PE', req: true },
+      { id: 'apoderado_direccion', showIf: conApoderado, label: 'Domicilio', type: 'text', w: 8, req: true },
+      { id: 'apoderado_celular', showIf: conApoderado, label: 'Celular', type: 'tel', w: 4, req: true },
+      { id: 'apoderado_email', showIf: conApoderado, label: 'Correo electrónico', type: 'email', w: 8, req: true },
+      { id: 'apoderado_partida', showIf: conApoderado, label: 'Partida registral del poder', type: 'text', w: 4, req: true },
+      { id: 'apoderado_asiento', showIf: conApoderado, label: 'N° de asiento', type: 'text', w: 4 },
+      { id: 'apoderado_oficina_registral', showIf: conApoderado, label: 'Oficina registral', type: 'text', w: 4, req: true },
+      { id: 'apoderado_poder_archivo', showIf: conApoderado, label: 'Copia del poder', type: 'file', w: 12, accept: 'application/pdf,image/*', help: 'Adjunta el poder en PDF o una foto legible (máx. 5 MB).' },
     ],
   },
   {
@@ -352,17 +351,25 @@ export const SECCIONES = [
         ],
       },
       { id: 'perfil_resultado', label: 'Perfil resultante', type: 'computed', w: 12, calc: (d) => calcularPerfil(d)?.texto, vacio: 'Responda las preguntas anteriores' },
-      { id: 'moneda_inversion', label: 'Moneda(s) en las que invertirá', type: 'checks', options: MONEDAS, w: 12, req: true },
-      { id: 'monto_pen', label: 'Monto estimado a invertir en soles (S/)', type: 'number', w: 6, req: true, showIf: (d) => (d.moneda_inversion || []).includes('PEN') },
-      { id: 'monto_usd', label: 'Monto estimado a invertir en dólares (US$)', type: 'number', w: 6, req: true, showIf: (d) => (d.moneda_inversion || []).includes('USD') },
+    ],
+  },
+  {
+    id: 'inversion',
+    grupo: 'cuenta',
+    titulo: 'Inversión prevista',
+    campos: [
+      { id: 'moneda_inversion', label: 'Moneda(s) de la cuenta', type: 'checks', options: MONEDAS, w: 12, req: true },
+      { id: 'monto_pen', label: 'Monto estimado a invertir en soles (S/)', type: 'number', w: 6, showIf: (d) => (d.moneda_inversion || []).includes('PEN') },
+      { id: 'monto_usd', label: 'Monto estimado a invertir en dólares (US$)', type: 'number', w: 6, showIf: (d) => (d.moneda_inversion || []).includes('USD') },
     ],
   },
   {
     id: 'cuentas',
-    titulo: 'Cuentas bancarias del titular',
-    intro: 'Las cuentas deben estar a nombre del titular. Se usarán para los pagos y devoluciones que correspondan a sus inversiones.',
+    grupo: 'cuenta',
+    titulo: 'Cuentas bancarias para pagos',
+    intro: 'Las cuentas deben estar a nombre de los titulares de la cuenta. Se usarán para los pagos y devoluciones que correspondan a sus inversiones.',
     campos: [
-      { id: 'info_cuentas_titular', type: 'info', w: 12, titulo: 'Las cuentas deben estar a tu nombre', text: 'No aceptamos cuentas de terceros, aunque sean de familiares. Las usaremos para los pagos y devoluciones de tus inversiones. Los estados de cuenta te llegarán solo a tu correo.' },
+      { id: 'info_cuentas_titular', type: 'info', w: 12, titulo: 'Las cuentas deben estar a nombre de los titulares', text: 'No aceptamos cuentas de terceros, aunque sean de familiares. Las usaremos para los pagos y devoluciones de esta cuenta. Los estados de cuenta llegarán solo al correo registrado.' },
       {
         id: 'cuentas_bancarias', label: 'Cuentas bancarias', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar cuenta',
         campos: [
@@ -381,6 +388,18 @@ export const SECCIONES = [
         ],
       },
       { id: 'note_eecc', type: 'note', w: 12, text: 'Los estados de cuenta y comunicaciones se enviarán únicamente al correo electrónico registrado.' },
+    ],
+  },
+  {
+    id: 'aceptacion',
+    grupo: 'cuenta',
+    titulo: 'Aceptación',
+    campos: [
+      {
+        id: 'acepta_anexo', type: 'checkbox', w: 12, req: true,
+        label: 'Acepto abrir esta cuenta en Global Funding y que sus datos se incorporen como anexo a mi ficha de registro de cliente, conforme a la autorización que otorgué al registrarme. Declaro que la información de este anexo es exacta y verdadera.',
+      },
+      { id: 'info_codigo', type: 'info', w: 12, titulo: 'Confirmarás con un código', text: 'Te enviaremos un código de 6 dígitos a tu correo. Al ingresarlo, quedará registrada tu aceptación con fecha y hora, sin necesidad de volver a firmar tu ficha.' },
     ],
   },
   {
@@ -489,6 +508,10 @@ export const SECCIONES = [
         label: 'Autorizo a Global Funding a tratar mis datos personales para la gestión de mi relación como cliente, la evaluación de mi perfil, el cumplimiento de obligaciones legales y regulatorias, y su conservación una vez concluida la relación por el plazo legal, conforme a la Ley N° 29733 y su Reglamento. Puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición en cualquier momento.',
       },
       {
+        id: 'autoriza_cuentas', type: 'checkbox', w: 12, req: true,
+        label: 'Autorizo que las cuentas que abra más adelante desde la plataforma de Global Funding, individuales o mancomunadas y con o sin apoderado, se incorporen como anexos a esta ficha. Acepto que mi conformidad con cada anexo se otorgue ingresando un código de verificación enviado a mi correo electrónico registrado, lo que constituirá mi manifestación de voluntad expresa por medio electrónico (art. 141-A del Código Civil), sin necesidad de firmar nuevamente esta ficha.',
+      },
+      {
         id: 'autoriza_comercial', type: 'checkbox', w: 12,
         label: '(Opcional) Autorizo el envío de información comercial sobre productos y servicios de Global Funding y del Grupo Global.',
       },
@@ -552,6 +575,11 @@ export function calcularPerfil(d) {
   return { puntos, perfil, texto: `${perfil} (${puntos} de ${max} puntos)` };
 }
 
+export function conApoderado(d) { return d.tiene_apoderado === 'si'; }
+// Secciones de un grupo: 'cliente' (ficha de registro) o 'cuenta' (apertura de cuenta, anexo).
+export const grupoDe = (s) => s.grupo || 'cliente';
+export const seccionesDe = (grupo = 'cliente') => SECCIONES.filter((s) => grupoDe(s) === grupo);
+
 // Participación en cuentas mancomunadas: si nadie indica %, se asumen partes iguales (art. 970 del Código Civil).
 const pctLleno = (v) => v !== '' && v != null;
 export function participacion(d) {
@@ -578,7 +606,7 @@ export function nombreCompleto(d) {
 }
 
 // Valores por defecto para una ficha nueva.
-export function valoresIniciales(campos = SECCIONES.flatMap((s) => s.campos)) {
+export function valoresIniciales(campos = seccionesDe('cliente').flatMap((s) => s.campos)) {
   const d = {};
   for (const c of campos) {
     if (c.def !== undefined) d[c.id] = typeof c.def === 'function' ? c.def() : c.def;
@@ -589,7 +617,7 @@ export function valoresIniciales(campos = SECCIONES.flatMap((s) => s.campos)) {
 }
 
 // Devuelve lista de errores { id, ruta, msg }. `interno` incluye la sección interna.
-export function validar(d, { interno = false } = {}) {
+export function validar(d, { interno = false, grupo = 'cliente' } = {}) {
   const errores = [];
   const vacio = (v) => v == null || v === '' || v === false || (Array.isArray(v) && v.length === 0);
   const revisar = (c, valor, ruta, fila) => {
@@ -610,10 +638,15 @@ export function validar(d, { interno = false } = {}) {
       if (extra) errores.push({ ruta, msg: extra });
     }
   };
-  for (const s of SECCIONES) {
+  for (const s of seccionesDe(grupo)) {
     if (s.interno && !interno) continue;
     if (!visible(s, d)) continue;
     for (const c of s.campos) if (visible(c, d)) revisar(c, d[c.id], c.id);
+  }
+  if (grupo === 'cuenta') {
+    const docs = (d.cotitulares || []).map((c) => `${c.tipo_documento}:${c.numero_documento}`);
+    docs.forEach((x, i) => { if (docs.indexOf(x) !== i) errores.push({ ruta: `cotitulares.${i}.numero_documento`, msg: 'Este titular está repetido' }); });
+    return errores;
   }
   if (d.tipo_documento === 'DNI' && d.numero_documento && !/^\d{8}$/.test(d.numero_documento)) {
     errores.push({ ruta: 'numero_documento', msg: 'El DNI tiene 8 dígitos' });
@@ -622,7 +655,7 @@ export function validar(d, { interno = false } = {}) {
 }
 
 // Quita del objeto los campos que no aplican (ocultos) para guardar datos limpios.
-export function limpiar(d) {
+export function limpiar(d, { grupo = 'cliente' } = {}) {
   const out = {};
   const limpiarCampo = (c, valor, fila) => {
     if (c.type === 'repeater') {
@@ -634,20 +667,23 @@ export function limpiar(d) {
     }
     return valor;
   };
-  for (const s of SECCIONES) {
+  for (const s of seccionesDe(grupo)) {
     if (!visible(s, d)) continue;
     for (const c of s.campos) {
       if (c.type === 'note' || c.type === 'info' || c.type === 'computed') continue;
       if (visible(c, d) && d[c.id] !== undefined) out[c.id] = limpiarCampo(c, d[c.id]);
     }
   }
-  if (d.tipo_titularidad === 'mancomunada') {
-    const pa = participacion(d);
-    if (!pa.alguno) {
-      out.participacion_partes_iguales = true;
-      out.porcentaje_titular = pa.igual;
-      out.cotitulares = (out.cotitulares || []).map((c) => ({ ...c, porcentaje: pa.igual }));
+  if (grupo === 'cuenta') {
+    if (d.tipo_titularidad === 'mancomunada') {
+      const pa = participacion(d);
+      if (!pa.alguno) {
+        out.participacion_partes_iguales = true;
+        out.porcentaje_titular = pa.igual;
+        out.cotitulares = (out.cotitulares || []).map((c) => ({ ...c, porcentaje: pa.igual }));
+      }
     }
+    return out;
   }
   const p = calcularPerfil(d);
   if (p) { out.perfil_puntos = p.puntos; out.perfil_tipo = p.perfil; }

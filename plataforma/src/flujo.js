@@ -2,13 +2,13 @@
 // Cada pantalla de tipo 'pregunta' lista ids de campos definidos en schema.js.
 // Una pantalla se salta sola si su showIf es falso o si ninguno de sus campos aplica.
 
-export const ETAPAS = ['Información personal', 'Domicilio y situación tributaria', 'Situación laboral y financiera', 'Tu inversión', 'Firma'];
+export const ETAPAS = ['Información personal', 'Domicilio y situación tributaria', 'Situación laboral y financiera', 'Tu perfil', 'Firma'];
 
 export const PANTALLAS = [
   {
     tipo: 'pregunta', etapa: 0, id: 'correo', arte: 'registro',
-    titulo: 'Empieza tu registro',
-    sub: 'Ingresa tu correo electrónico. Ahí te enviaremos tu ficha para que la firmes digitalmente.',
+    titulo: 'Empieza tu ficha de cliente',
+    sub: 'La llenas una sola vez. A este correo te enviaremos tu ficha para que la firmes digitalmente.',
     campos: ['email', 'acepta_terminos', 'acepta_privacidad', 'acepta_declaracion'],
   },
   {
@@ -90,32 +90,14 @@ export const PANTALLAS = [
   },
   {
     tipo: 'intro', etapa: 3, ilustracion: 'inversion', foto: 'oficina', fotoPos: '85% 50%', boton: 'Continuar',
-    titulo: 'Ahora, hablemos de tu inversión.',
-    texto: 'Unas preguntas rápidas para conocer tu perfil como inversionista y a dónde enviaremos tus pagos.',
-  },
-  { tipo: 'pregunta', etapa: 3, titulo: '¿Cómo será la titularidad de tu inversión?', campos: ['tipo_titularidad'], ocultarEtiquetas: true },
-  {
-    tipo: 'pregunta', etapa: 3, titulo: '¿Con quién compartes la inversión?',
-    campos: ['tipo_mancomunada', 'porcentaje_titular', 'reparto_participacion', 'cotitulares'],
-  },
-  {
-    tipo: 'pregunta', etapa: 3, titulo: 'Datos de tu apoderado',
-    campos: ['apoderado_nombre', 'apoderado_tipo_documento', 'apoderado_numero_documento', 'apoderado_fecha_nacimiento', 'apoderado_nacionalidad', 'apoderado_celular', 'apoderado_email'],
-  },
-  {
-    tipo: 'pregunta', etapa: 3, titulo: 'Domicilio y poder de tu apoderado',
-    campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
+    titulo: 'Ahora, conozcamos tu perfil.',
+    texto: 'Unas preguntas rápidas para conocer tu perfil como inversionista. Las cuentas y sus datos de pago los agregarás después, desde tu plataforma.',
   },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuál es el objetivo principal de tu inversión?', campos: ['objetivo_inversion'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Por cuánto tiempo puedes mantener tu dinero invertido sin necesitarlo?', campos: ['perfil_horizonte'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿En qué has invertido antes?', sub: 'Puedes marcar más de una opción.', campos: ['perfil_experiencia'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuántos años de experiencia tienes invirtiendo?', campos: ['perfil_conocimiento'], ocultarEtiquetas: true },
-  { tipo: 'pregunta', etapa: 3, titulo: '¿Qué parte de tu patrimonio quieres invertir?', campos: ['perfil_porcentaje'], ocultarEtiquetas: true },
-  { tipo: 'pregunta', etapa: 3, titulo: '¿Cuánto piensas invertir?', campos: ['perfil_resultado', 'moneda_inversion', 'monto_pen', 'monto_usd'] },
-  {
-    tipo: 'pregunta', etapa: 3, titulo: '¿En qué cuentas te pagaremos?',
-    campos: ['info_cuentas_titular', 'cuentas_bancarias'],
-  },
+  { tipo: 'pregunta', etapa: 3, titulo: '¿Qué parte de tu patrimonio quieres invertir?', campos: ['perfil_porcentaje', 'perfil_resultado'] },
   {
     tipo: 'intro', etapa: 4, ilustracion: 'firma', foto: 'sala', fotoPos: '50% 85%', boton: 'Continuar',
     titulo: 'Último paso: revisa y firma.',
@@ -130,6 +112,29 @@ export const PANTALLAS = [
   },
   {
     tipo: 'pregunta', etapa: 4, id: 'autorizaciones', titulo: 'Autorizaciones', final: true,
-    campos: ['autoriza_datos', 'autoriza_comercial', 'lugar_firma', 'fecha_firma', 'info_revision'],
+    campos: ['autoriza_datos', 'autoriza_cuentas', 'autoriza_comercial', 'lugar_firma', 'fecha_firma', 'info_revision'],
   },
+];
+
+// ---- Apertura de cuenta desde la plataforma (grupo 'cuenta' en schema.js) ----
+export const ETAPAS_CUENTA = ['Titularidad', 'Apoderado', 'Inversión y pagos', 'Aceptación'];
+
+export const PANTALLAS_CUENTA = [
+  { tipo: 'pregunta', etapa: 0, titulo: '¿Qué tipo de cuenta quieres abrir?', sub: 'Tus datos de cliente ya están registrados; solo completa lo de esta cuenta.', campos: ['tipo_titularidad'], ocultarEtiquetas: true },
+  {
+    tipo: 'pregunta', etapa: 0, titulo: '¿Con quién compartes la cuenta?',
+    campos: ['tipo_mancomunada', 'porcentaje_titular', 'reparto_participacion', 'cotitulares'],
+  },
+  { tipo: 'pregunta', etapa: 1, titulo: '¿Actuará un apoderado en esta cuenta?', campos: ['tiene_apoderado'], ocultarEtiquetas: true },
+  {
+    tipo: 'pregunta', etapa: 1, titulo: 'Datos de tu apoderado',
+    campos: ['apoderado_nombre', 'apoderado_tipo_documento', 'apoderado_numero_documento', 'apoderado_fecha_nacimiento', 'apoderado_nacionalidad', 'apoderado_celular', 'apoderado_email'],
+  },
+  {
+    tipo: 'pregunta', etapa: 1, titulo: 'Domicilio y poder de tu apoderado',
+    campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
+  },
+  { tipo: 'pregunta', etapa: 2, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen', 'monto_usd'] },
+  { tipo: 'pregunta', etapa: 2, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titular', 'cuentas_bancarias'] },
+  { tipo: 'pregunta', etapa: 3, titulo: 'Revisa y acepta', final: true, campos: ['acepta_anexo', 'info_codigo'] },
 ];

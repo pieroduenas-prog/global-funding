@@ -1,5 +1,5 @@
 // Renderiza el formulario a partir de SECCIONES y mantiene el estado en un objeto plano.
-import { SECCIONES, visible, esRequerido, valoresIniciales, validar } from './schema.js';
+import { SECCIONES, visible, esRequerido, valoresIniciales, validar, seccionesDe } from './schema.js';
 import { ILUSTRACIONES, ICONOS, ARTE, FOTOS } from './ilustraciones.js';
 
 // Índice id de campo → { campo, seccion } para armar pantallas con campos de distintas secciones.
@@ -25,9 +25,11 @@ const h = (tag, attrs = {}, ...hijos) => {
   return el;
 };
 
-export function crearFormulario(contenedor, { interno = false, onCambio, pantallas = null, etapas = [], onPaso } = {}) {
+// grupo: 'cliente' (ficha de registro) o 'cuenta' (apertura de cuenta).
+export function crearFormulario(contenedor, { interno = false, onCambio, pantallas = null, etapas = [], onPaso, grupo = 'cliente' } = {}) {
   const pasos = !!pantallas;
-  let datos = valoresIniciales();
+  const iniciales = () => valoresIniciales(seccionesDe(grupo).flatMap((s) => s.campos));
+  let datos = iniciales();
   let paso = 0;
   let secEls = []; // { s, el, num }
   const seccionesVisibles = () => secEls.filter((x) => visible(x.s, datos));
@@ -277,7 +279,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
     contenedor.replaceChildren();
     if (pasos) return renderPantallas();
     secEls = [];
-    SECCIONES.forEach((s) => {
+    seccionesDe(grupo).forEach((s) => {
       if (s.interno && !interno) return;
       const sec = h('section', { class: `seccion${s.interno ? ' interna' : ''}`, id: `sec-${s.id}` },
         h('header', {},
@@ -370,10 +372,10 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
   return {
     get datos() { return datos; },
     get archivos() { return archivos; },
-    cargar(d) { datos = { ...valoresIniciales(), ...structuredClone(d || {}) }; render(); },
-    nuevo() { datos = valoresIniciales(); render(); },
+    cargar(d) { datos = { ...iniciales(), ...structuredClone(d || {}) }; render(); },
+    nuevo() { datos = iniciales(); render(); },
     validar() {
-      const er = validar(datos, { interno });
+      const er = validar(datos, { interno, grupo });
       mostrarErrores(er);
       return er;
     },
@@ -389,7 +391,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
       const x = pantallasVisibles()[paso];
       if (!x) return [];
       const ids = new Set(idsPantalla(x));
-      const er = validar(datos, { interno }).filter((e) => ids.has(e.ruta.split('.')[0]));
+      const er = validar(datos, { interno, grupo }).filter((e) => ids.has(e.ruta.split('.')[0]));
       mostrarErrores(er);
       return er;
     },

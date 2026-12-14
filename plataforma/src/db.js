@@ -7,7 +7,8 @@ const CFG = (typeof window !== 'undefined' && window.GF_CONFIG) || {};
 const URL = import.meta.env.VITE_SUPABASE_URL || CFG.supabaseUrl;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || CFG.supabaseAnonKey;
 export const MODO_DEMO = !URL || !KEY;
-const supabase = MODO_DEMO ? null : createClient(URL, KEY);
+// PKCE: los enlaces de confirmación y de cambio de contraseña vuelven con ?code=…, sin chocar con las rutas #/…
+const supabase = MODO_DEMO ? null : createClient(URL, KEY, { auth: { flowType: 'pkce' } });
 const TABLA = 'fichas_cliente';
 const LS = 'gf_fichas_demo';
 
@@ -53,7 +54,7 @@ export async function enlacesArchivos(datos) {
 }
 
 function columnas(datos) {
-  const d = sinTemporales(limpiar(datos));
+  const d = sinTemporales(limpiar(datos, { grupo: 'cliente' }));
   return {
     tipo_persona: 'natural',
     tipo_documento: d.tipo_documento || null,
@@ -64,40 +65,233 @@ function columnas(datos) {
   };
 }
 
+// ---- Modo demostración: imita en el navegador a Supabase Auth y a las funciones de 004_plataforma.sql ----
+const LS_USU = 'gf_demo_usuarios';
+const LS_SES = 'gf_demo_sesion';
+const LS_CUE = 'gf_demo_cuentas';
 const demo = {
-  leer() { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch { return []; } },
-  escribir(l) { try { localStorage.setItem(LS, JSON.stringify(l)); } catch { /* sin almacenamiento */ } },
+  leer(k = LS) { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } },
+  escribir(l, k = LS) { try { localStorage.setItem(k, JSON.stringify(l)); } catch { /* sin almacenamiento */ } },
+  sesion() { try { return JSON.parse(localStorage.getItem(LS_SES) || 'null'); } catch { return null; } },
+  guardarSesion(s) { try { if (s) localStorage.setItem(LS_SES, JSON.stringify(s)); else localStorage.removeItem(LS_SES); } catch { /* ignorar */ } },
+  codigoReciente() { const s = demo.sesion(); return s?.otp_at && Date.now() - s.otp_at < 15 * 60 * 1000; },
+  constancia() { const s = demo.sesion(); return { metodo: 'codigo_correo', email: s.email, codigo_verificado_at: new Date(s.otp_at).toISOString(), aceptado_at: new Date().toISOString(), demo: true }; },
 };
 
 // Envío público del cliente (solo inserta; el público no puede leer la tabla).
+// La ficha de cliente del usuario con sesión: se envía una vez (o se reenvía si el equipo la observó).
 export async function enviarFicha(datos, archivos) {
-  const id = crypto.randomUUID();
+  const u = await sesionActual();
+  if (!u) throw new Error('Tu sesión terminó. Vuelve a ingresar.');
+  const previa = await miFicha();
+  if (previa && previa.estado !== 'observada') throw new Error('Ya enviaste tu ficha de cliente');
+  const id = previa?.id || crypto.randomUUID();
   await subirArchivos(id, datos, archivos);
-  const fila = { id, estado: 'enviada', origen: 'web', ...columnas(datos) };
+  const fila = { estado: 'enviada', ...columnas(datos), email: u.email };
+  fila.datos.email = u.email;
   if (MODO_DEMO) {
     const ahora = new Date().toISOString();
-    demo.escribir([{ ...fila, created_at: ahora, updated_at: ahora }, ...demo.leer()]);
+    const l = demo.leer().filter((f) => f.id !== id);
+    demo.escribir([{ id, origen: 'web', user_id: u.id, ...fila, created_at: previa?.created_at || ahora, updated_at: ahora }, ...l]);
     return { id };
   }
-  const { error } = await supabase.from(TABLA).insert(fila);
+  const { error } = previa
+    ? await supabase.from(TABLA).update(fila).eq('id', id)
+    : await supabase.from(TABLA).insert({ id, origen: 'web', user_id: u.id, ...fila });
   if (error) throw new Error(error.message);
   return { id };
 }
 
+export async function miFicha() {
+  const u = await sesionActual();
+  if (!u) return null;
+  if (MODO_DEMO) return demo.leer().find((f) => f.user_id === u.id) || null;
+  const { data, error } = await supabase.from(TABLA).select('*').eq('user_id', u.id).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// ---- Cuenta de usuario (correo y contraseña) ----
+const enlaceRetorno = () => `${location.origin}${location.pathname}`;
+const traducir = (m) => ({
+  'Invalid login credentials': 'Correo o contraseña incorrectos',
+  'Email not confirmed': 'Aún no confirmas tu correo. Revisa tu bandeja de entrada.',
+  'User already registered': 'Ya existe una cuenta con este correo. Ingresa con tu contraseña.',
+  'Token has expired or is invalid': 'El código no es correcto o ya venció',
+}[m] || m);
+
+export async function registrarse(email, password) {
+  if (MODO_DEMO) {
+    const us = demo.leer(LS_USU);
+    if (us.some((x) => x.email === email)) throw new Error(traducir('User already registered'));
+    const u = { id: crypto.randomUUID(), email, password };
+    demo.escribir([...us, u], LS_USU);
+    demo.guardarSesion({ id: u.id, email });
+    return { confirmar: false };
+  }
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: enlaceRetorno() } });
+  if (error) throw new Error(traducir(error.message));
+  return { confirmar: !data.session };
+}
+
+export async function recuperarClave(email) {
+  if (MODO_DEMO) throw new Error('En modo demostración no se envían correos.');
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: enlaceRetorno() });
+  if (error) throw new Error(traducir(error.message));
+}
+
+export async function cambiarClave(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(traducir(error.message));
+}
+
+export function alCambiarSesion(cb) {
+  if (!MODO_DEMO) supabase.auth.onAuthStateChange((evento) => cb(evento));
+}
+
+// Código de 6 dígitos al correo del usuario, para aceptar una cuenta (anexo) sin volver a firmar.
+// Usa el correo de Supabase Auth: la plantilla "Magic Link" debe incluir {{ .Token }} (ver README).
+export async function enviarCodigo() {
+  const u = await sesionActual();
+  if (MODO_DEMO) {
+    const codigo = String(Math.floor(100000 + Math.random() * 900000));
+    demo.guardarSesion({ ...demo.sesion(), otp: codigo });
+    return { demo: codigo };
+  }
+  const { error } = await supabase.auth.signInWithOtp({ email: u.email, options: { shouldCreateUser: false } });
+  if (error) throw new Error(traducir(error.message));
+  return {};
+}
+
+export async function verificarCodigo(codigo) {
+  const u = await sesionActual();
+  if (MODO_DEMO) {
+    const s = demo.sesion();
+    if (!s?.otp || s.otp !== codigo.trim()) throw new Error(traducir('Token has expired or is invalid'));
+    demo.guardarSesion({ ...s, otp: null, otp_at: Date.now() });
+    return;
+  }
+  const { error } = await supabase.auth.verifyOtp({ email: u.email, token: codigo.trim(), type: 'email' });
+  if (error) throw new Error(traducir(error.message));
+}
+
+// ---- Cuentas (anexos de la ficha) ----
+export async function abrirCuenta(datos, archivos) {
+  const ref = crypto.randomUUID();
+  const d = sinTemporales(limpiar(datos, { grupo: 'cuenta' }));
+  await subirArchivos(`cuentas/${ref}`, d, archivos);
+  if (MODO_DEMO) {
+    const u = demo.sesion();
+    const f = await miFicha();
+    if (!f) throw new Error('Primero envía tu ficha de cliente');
+    if (!demo.codigoReciente()) throw new Error('Confirma la apertura con el código enviado a tu correo');
+    const cuentas = demo.leer(LS_CUE);
+    const fichas = demo.leer();
+    const cuenta = {
+      id: crypto.randomUUID(), numero: cuentas.length + 1, created_at: new Date().toISOString(), abierta_por: u.id, ficha_id: f.id,
+      tipo: d.tipo_titularidad, forma: d.tipo_titularidad === 'mancomunada' ? d.tipo_mancomunada : null,
+      estado: d.tipo_titularidad === 'individual' ? 'por_revisar' : 'pendiente_cotitulares', datos: d,
+      titulares: [{ rol: 'titular', tipo_documento: f.tipo_documento, numero_documento: f.numero_documento, nombre: f.nombre_completo, email: f.email,
+        porcentaje: d.tipo_titularidad === 'mancomunada' ? d.porcentaje_titular : 100, user_id: u.id, ficha_id: f.id, aceptado_at: new Date().toISOString(), constancia: demo.constancia() }],
+    };
+    for (const c of d.cotitulares || []) {
+      if (c.tipo_documento === f.tipo_documento && c.numero_documento === f.numero_documento) throw new Error('No puedes agregarte a ti mismo como cotitular');
+      const v = fichas.find((x) => x.user_id && x.tipo_documento === c.tipo_documento && x.numero_documento === c.numero_documento && (x.email || '').toLowerCase() === (c.email || '').toLowerCase());
+      cuenta.titulares.push({ rol: 'cotitular', tipo_documento: c.tipo_documento, numero_documento: c.numero_documento, nombre: c.nombre, email: c.email, relacion: c.relacion, porcentaje: c.porcentaje, user_id: v?.user_id || null, ficha_id: v?.id || null, aceptado_at: null });
+    }
+    demo.escribir([...cuentas, cuenta], LS_CUE);
+    return { id: cuenta.id, numero: cuenta.numero, estado: cuenta.estado };
+  }
+  const { data, error } = await supabase.rpc('abrir_cuenta', { p_datos: d });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+const ordenarTitulares = (c) => ({ ...c, titulares: [...(c.titulares || [])].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)) });
+
+// Cuentas de las que el usuario es miembro (titular o cotitular ya vinculado).
+export async function misCuentas() {
+  const u = await sesionActual();
+  if (MODO_DEMO) return demo.leer(LS_CUE).filter((c) => c.titulares.some((t) => t.user_id === u.id));
+  const { data, error } = await supabase.from('cuentas').select('*, titulares:cuenta_titulares(*)').order('numero');
+  if (error) throw new Error(error.message);
+  return data.map(ordenarTitulares);
+}
+
+export async function misInvitaciones() {
+  if (MODO_DEMO) {
+    const u = demo.sesion(); const f = await miFicha();
+    if (!f) return [];
+    const l = demo.leer(LS_CUE);
+    for (const c of l) for (const t of c.titulares) {
+      if (!t.user_id && t.rol === 'cotitular' && t.tipo_documento === f.tipo_documento && t.numero_documento === f.numero_documento && (t.email || '').toLowerCase() === (f.email || '').toLowerCase()) Object.assign(t, { user_id: u.id, ficha_id: f.id });
+    }
+    demo.escribir(l, LS_CUE);
+    return l.filter((c) => c.estado === 'pendiente_cotitulares').flatMap((c) => c.titulares.filter((t) => t.user_id === u.id && !t.aceptado_at)
+      .map((t) => ({ cuenta_id: c.id, numero: c.numero, tipo: c.tipo, forma: c.forma, created_at: c.created_at, porcentaje: t.porcentaje, abierta_por: c.titulares[0].nombre })));
+  }
+  const { data, error } = await supabase.rpc('mis_invitaciones');
+  if (error) throw new Error(error.message);
+  return data || [];
+}
+
+export async function aceptarCuenta(cuentaId) {
+  if (MODO_DEMO) {
+    if (!demo.codigoReciente()) throw new Error('Confirma con el código enviado a tu correo');
+    const u = demo.sesion(); const l = demo.leer(LS_CUE);
+    const c = l.find((x) => x.id === cuentaId); const t = c?.titulares.find((x) => x.user_id === u.id && !x.aceptado_at);
+    if (!t) throw new Error('No tienes una invitación pendiente para esta cuenta');
+    Object.assign(t, { aceptado_at: new Date().toISOString(), constancia: demo.constancia() });
+    if (c.titulares.every((x) => x.aceptado_at) && c.estado === 'pendiente_cotitulares') c.estado = 'por_revisar';
+    demo.escribir(l, LS_CUE);
+    return { estado: c.estado };
+  }
+  const { data, error } = await supabase.rpc('aceptar_cuenta', { p_cuenta: cuentaId });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// Panel interno
+export async function esStaff() {
+  if (MODO_DEMO) return true;
+  const { data } = await supabase.rpc('es_staff');
+  return !!data;
+}
+
+export async function listarCuentas() {
+  if (MODO_DEMO) return demo.leer(LS_CUE);
+  const { data, error } = await supabase.from('cuentas').select('*, titulares:cuenta_titulares(*)').order('numero', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data.map(ordenarTitulares);
+}
+
+export async function cambiarEstadoCuenta(id, estado) {
+  if (MODO_DEMO) { const l = demo.leer(LS_CUE); const c = l.find((x) => x.id === id); if (c) c.estado = estado; demo.escribir(l, LS_CUE); return; }
+  const { error } = await supabase.from('cuentas').update({ estado }).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
 // ---- Personal de Global Funding ----
 export async function sesionActual() {
-  if (MODO_DEMO) return { email: 'demo@globalfunding' };
+  if (MODO_DEMO) { const s = demo.sesion(); return s ? { id: s.id, email: s.email } : null; }
   const { data } = await supabase.auth.getSession();
   return data.session?.user || null;
 }
 
 export async function ingresar(email, password) {
+  if (MODO_DEMO) {
+    const u = demo.leer(LS_USU).find((x) => x.email === email && x.password === password);
+    if (!u) throw new Error(traducir('Invalid login credentials'));
+    demo.guardarSesion({ id: u.id, email });
+    return;
+  }
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos' : error.message);
+  if (error) throw new Error(traducir(error.message));
 }
 
 export async function salir() {
-  if (!MODO_DEMO) await supabase.auth.signOut();
+  if (MODO_DEMO) demo.guardarSesion(null);
+  else await supabase.auth.signOut();
 }
 
 export async function listarFichas() {

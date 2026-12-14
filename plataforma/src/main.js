@@ -1,10 +1,14 @@
 import './style.css';
 import logoNegativo from './assets/logo-negativo.svg?raw';
 import { crearFormulario } from './form.js';
-import { PANTALLAS, ETAPAS } from './flujo.js';
+import { PANTALLAS, ETAPAS, PANTALLAS_CUENTA, ETAPAS_CUENTA } from './flujo.js';
 import { TERMINOS, PRIVACIDAD, DECLARACION, DOCUMENTOS, htmlLegal } from './legal.js';
 import { nombreCompleto, validar } from './schema.js';
-import { MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma, enlacesArchivos } from './db.js';
+import {
+  MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma, enlacesArchivos,
+  registrarse, recuperarClave, cambiarClave, alCambiarSesion, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
+  misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta,
+} from './db.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -54,24 +58,27 @@ function marco(contenido, { subtitulo = 'Persona natural', acciones = '' } = {})
     <footer class="pie">Global Funding · Lima, Perú</footer>`;
 }
 
-// ---------------- Formulario público ----------------
-function vistaPublica() {
+// ---------------- Formularios paso a paso (ficha de cliente y apertura de cuenta) ----------------
+// opts: { pantallas, etapas, grupo, claveBorrador, inicial(form, borrador), alEnviar(form, boton), textoEnviar, subtitulo, acciones }
+function vistaFlujo(opts) {
+  const { pantallas, etapas, grupo = 'cliente', claveBorrador, textoEnviar = 'Enviar ficha', subtitulo, acciones = '' } = opts;
   marco(`
     <div class="progreso" aria-live="polite">
-      <ol class="etapas" id="p-etapas">${ETAPAS.map((e, i) => `<li data-i="${i}"><button type="button" class="etapa-btn" data-etapa-ir="${i}" title="Ir a ${escapar(e)}"><span class="etapa-barra"><span></span></span><span class="etapa-nombre">${escapar(e)}</span></button></li>`).join('')}</ol>
+      <ol class="etapas" id="p-etapas">${etapas.map((e, i) => `<li data-i="${i}"><button type="button" class="etapa-btn" data-etapa-ir="${i}" title="Ir a ${escapar(e)}"><span class="etapa-barra"><span></span></span><span class="etapa-nombre">${escapar(e)}</span></button></li>`).join('')}</ol>
     </div>
-    <form id="ficha" class="flujo" novalidate></form>`);
+    <form id="ficha" class="flujo" novalidate></form>`, { subtitulo, acciones });
   document.body.classList.add('modo-flujo');
+  enlazarSalir();
 
   let t;
   let form;
   let pintado = null;
-  const guardarLocal = (d) => { try { localStorage.setItem(BORRADOR, JSON.stringify({ ...d, _paso: form?.paso || 0 })); } catch { /* sin almacenamiento */ } };
+  const guardarLocal = (d) => { try { localStorage.setItem(claveBorrador, JSON.stringify({ ...d, _paso: form?.paso || 0 })); } catch { /* sin almacenamiento */ } };
   const irA = (n) => {
     form.irA(n);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     guardarLocal(form.datos);
-    const f = document.querySelector('.pantalla:not([hidden]) input:not([type=checkbox]):not([type=radio]), .pantalla:not([hidden]) select');
+    const f = document.querySelector('.pantalla:not([hidden]) input:not([type=checkbox]):not([type=radio]):not([readonly]), .pantalla:not([hidden]) select');
     if (f && window.matchMedia('(min-width: 821px)').matches) f.focus({ preventScroll: true });
   };
   const continuar = () => {
@@ -80,7 +87,7 @@ function vistaPublica() {
     irA(form.paso + 1);
   };
   const enviar = async (boton) => {
-    const errores = validar(form.datos);
+    const errores = validar(form.datos, { grupo });
     if (errores.length) {
       const i = form.pasoConError(errores);
       if (i >= 0 && i !== form.paso) form.irA(i);
@@ -90,14 +97,12 @@ function vistaPublica() {
     }
     boton.disabled = true; boton.textContent = 'Enviando…';
     try {
-      const datos = structuredClone(form.datos);
-      const { id } = await enviarFicha(datos, form.archivos);
-      try { localStorage.removeItem(BORRADOR); } catch { /* ignorar */ }
-      vistaEnviada(datos, id);
+      const ok = await opts.alEnviar(form, boton);
+      if (ok !== false) { try { localStorage.removeItem(claveBorrador); } catch { /* ignorar */ } }
     } catch (err) {
       aviso(`No se pudo enviar: ${err.message}`, 'error');
-      boton.disabled = false; boton.textContent = 'Enviar ficha';
     }
+    if (document.body.contains(boton)) { boton.disabled = false; boton.textContent = textoEnviar; }
   };
   const vistaPrevia = async (boton) => {
     boton.disabled = true;
@@ -105,44 +110,39 @@ function vistaPublica() {
     boton.disabled = false;
   };
 
-  const pintarPaso = ({ paso, total, pantalla: p, el, ultimo }) => {
-    // Barra de etapas
+  const pintarPaso = ({ paso, pantalla: p, el, ultimo }) => {
     document.querySelectorAll('#p-etapas li').forEach((li) => {
       const i = Number(li.dataset.i);
       li.className = i < p.etapa ? 'hecha' : i === p.etapa ? 'actual' : '';
     });
-    const enEtapa = PANTALLAS.filter((x) => x.etapa === p.etapa);
+    const enEtapa = pantallas.filter((x) => x.etapa === p.etapa);
     const pos = enEtapa.indexOf(p);
     const actual = document.querySelector('#p-etapas li.actual .etapa-barra span');
     if (actual) actual.style.width = `${Math.max(8, ((pos + 1) / enEtapa.length) * 100)}%`;
 
-    // Botones de la pantalla actual (solo se repintan al cambiar de pantalla)
     const clave = `${paso}|${ultimo}`;
     if (pintado && pintado.el === el && pintado.clave === clave) return;
     pintado = { el, clave };
     const acc = el.querySelector('[data-acciones]');
     const volver = paso > 0 ? '<button type="button" class="btn btn-sec" data-accion="volver">Volver</button>' : '';
+    const previa = grupo === 'cliente' ? '<button type="button" class="btn btn-sec" data-accion="pdf">Vista previa PDF</button>' : '';
     acc.innerHTML = ultimo
-      ? `${volver}<button type="button" class="btn btn-sec" data-accion="pdf">Vista previa PDF</button><button type="button" class="btn btn-pri" data-accion="enviar">Enviar ficha</button>`
+      ? `${volver}${previa}<button type="button" class="btn btn-pri" data-accion="enviar">${escapar(textoEnviar)}</button>`
       : `${volver}<button type="button" class="btn btn-pri" data-accion="seguir">${escapar(p.boton || 'Continuar')}</button><span class="pista">o presiona <kbd>Enter ↵</kbd></span>`;
-    void total;
   };
 
   form = crearFormulario($('#ficha'), {
-    pantallas: PANTALLAS,
-    etapas: ETAPAS,
+    pantallas, etapas, grupo,
     onPaso: pintarPaso,
     onCambio: (d) => { clearTimeout(t); t = setTimeout(() => guardarLocal(d), 800); },
   });
-  try {
-    const b = JSON.parse(localStorage.getItem(BORRADOR) || 'null');
-    if (b) {
-      const { _paso = 0, _alcanzado, ...d } = b;
-      pintado = null;
-      form.cargar(d); form.irA(_paso);
-      if (_paso > 0) aviso('Recuperamos tu avance guardado');
-    }
-  } catch { /* ignorar */ }
+  let borrador = null;
+  try { borrador = JSON.parse(localStorage.getItem(claveBorrador) || 'null'); } catch { /* ignorar */ }
+  const { _paso = 0, _alcanzado, ...d } = borrador || {};
+  pintado = null;
+  form.cargar(opts.inicial ? opts.inicial(borrador ? d : null) : d);
+  form.irA(_paso);
+  if (_paso > 0) aviso('Recuperamos tu avance guardado');
 
   $('#p-etapas').addEventListener('click', (e) => {
     const b = e.target.closest('[data-etapa-ir]'); if (!b) return;
@@ -166,7 +166,6 @@ function vistaPublica() {
     if (form.pantallaActual?.p.final) return; // el envío final siempre es con clic
     continuar();
   });
-  // Enter también funciona en pantallas de introducción (sin foco en un campo)
   const teclado = (e) => {
     if (!document.body.contains($('#ficha'))) { document.removeEventListener('keydown', teclado); return; }
     if (e.key !== 'Enter' || e.target !== document.body) return;
@@ -174,30 +173,322 @@ function vistaPublica() {
     e.preventDefault(); continuar();
   };
   document.addEventListener('keydown', teclado);
+  return form;
+}
+
+const accionesUsuario = (u) => `<span class="usuario">${escapar(u.email)}</span><button class="btn btn-link" id="b-salir">Salir</button>`;
+function enlazarSalir() {
+  const b = $('#b-salir');
+  if (b) b.onclick = async () => { await salir(); location.hash = '#/'; router(); };
+}
+
+// ---------------- Acceso: crear cuenta / ingresar ----------------
+function vistaAcceso(modo = 'crear') {
+  let correoPrevio = '';
+  try { correoPrevio = JSON.parse(localStorage.getItem(BORRADOR) || '{}').email || ''; } catch { /* ignorar */ }
+  const crear = modo === 'crear';
+  marco(`
+    <div class="acceso">
+      <div class="acceso-texto">
+        <span class="eyebrow">Plataforma del inversionista</span>
+        <h1>${crear ? 'Crea tu cuenta en Global Funding' : 'Ingresa a tu plataforma'}</h1>
+        <ul class="acceso-pasos">
+          <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña.</li>
+          <li><strong>2.</strong> Llena una sola vez tu ficha de cliente y fírmala digitalmente.</li>
+          <li><strong>3.</strong> Abre tus cuentas, individuales o mancomunadas, cuando lo necesites.</li>
+        </ul>
+      </div>
+      <div class="tarjeta acceso-form">
+        <div class="pestanas" role="tablist">
+          <a href="#/crear-cuenta" class="${crear ? 'activa' : ''}" role="tab">Crear cuenta</a>
+          <a href="#/ingresar" class="${crear ? '' : 'activa'}" role="tab">Ingresar</a>
+        </div>
+        <form id="f-acceso" class="grid" novalidate>
+          <div class="campo w12"><label class="label" for="em">Correo electrónico</label><input id="em" type="email" autocomplete="email" required value="${escapar(correoPrevio)}"></div>
+          <div class="campo w12"><label class="label" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" required minlength="8">${crear ? '<div class="help">Mínimo 8 caracteres.</div>' : ''}</div>
+          ${crear ? '<div class="campo w12"><label class="label" for="pw2">Repite tu contraseña</label><input id="pw2" type="password" autocomplete="new-password" required></div>' : ''}
+          <div class="w12"><button class="btn btn-pri ancho" id="b-acceso">${crear ? 'Crear cuenta' : 'Ingresar'}</button></div>
+          ${crear ? '' : '<div class="w12 centro"><button type="button" class="btn btn-link" id="b-olvide">¿Olvidaste tu contraseña?</button></div>'}
+        </form>
+        <div id="acceso-msg"></div>
+      </div>
+    </div>`, { subtitulo: 'Plataforma del inversionista' });
+  document.body.classList.add('modo-flujo', 'modo-acceso');
+  $('#f-acceso').onsubmit = async (e) => {
+    e.preventDefault();
+    const email = $('#em').value.trim().toLowerCase(); const pw = $('#pw').value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return aviso('Ingresa un correo válido', 'error');
+    if (pw.length < 8) return aviso('La contraseña debe tener al menos 8 caracteres', 'error');
+    if (crear && pw !== $('#pw2').value) return aviso('Las contraseñas no coinciden', 'error');
+    const b = $('#b-acceso'); b.disabled = true;
+    try {
+      if (crear) {
+        const r = await registrarse(email, pw);
+        if (r.confirmar) {
+          $('#f-acceso').hidden = true;
+          $('#acceso-msg').innerHTML = `<div class="aviso-ok"><strong>Revisa tu correo.</strong> Te enviamos un enlace a ${escapar(email)} para confirmar tu cuenta. Después, ingresa con tu contraseña.</div>`;
+          return;
+        }
+      } else await ingresar(email, pw);
+      location.hash = '#/'; router();
+    } catch (err) { aviso(err.message, 'error'); }
+    b.disabled = false;
+  };
+  const bo = $('#b-olvide');
+  if (bo) bo.onclick = async () => {
+    const email = $('#em').value.trim().toLowerCase();
+    if (!email) return aviso('Escribe tu correo primero', 'error');
+    try { await recuperarClave(email); aviso(`Te enviamos un enlace a ${email} para crear una nueva contraseña`); } catch (err) { aviso(err.message, 'error'); }
+  };
+}
+
+function vistaNuevaClave() {
+  marco(`<div class="tarjeta login"><h1>Crea una nueva contraseña</h1>
+    <form id="f-clave" class="grid"><div class="campo w12"><label class="label" for="pw">Nueva contraseña</label><input id="pw" type="password" autocomplete="new-password" minlength="8" required></div>
+    <div class="w12"><button class="btn btn-pri ancho">Guardar contraseña</button></div></form></div>`, { subtitulo: 'Plataforma del inversionista' });
+  $('#f-clave').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('#pw').value.length < 8) return aviso('Mínimo 8 caracteres', 'error');
+    try { await cambiarClave($('#pw').value); aviso('Contraseña actualizada'); location.hash = '#/'; } catch (err) { aviso(err.message, 'error'); }
+  };
+}
+
+// ---------------- Ficha de cliente (una sola vez) ----------------
+async function vistaRegistro() {
+  const u = await sesionActual();
+  if (!u) { location.hash = '#/crear-cuenta'; return; }
+  const previa = await miFicha().catch(() => null);
+  if (previa && previa.estado !== 'observada') { location.hash = '#/'; return; }
+  vistaFlujo({
+    pantallas: PANTALLAS, etapas: ETAPAS, grupo: 'cliente',
+    claveBorrador: BORRADOR, subtitulo: 'Ficha de cliente · Persona natural', acciones: accionesUsuario(u),
+    inicial: (borrador) => ({ ...(borrador || previa?.datos || {}), email: u.email }),
+    alEnviar: async (form) => {
+      const datos = structuredClone(form.datos);
+      const { id } = await enviarFicha(datos, form.archivos);
+      vistaEnviada(datos, id);
+    },
+  });
+  // El correo es el de su usuario: no se edita aquí.
+  const em = document.querySelector('#ficha [data-ruta="email"] input');
+  if (em) { em.readOnly = true; em.title = 'Es el correo de tu usuario'; }
 }
 
 function vistaEnviada(datos, id) {
-  document.body.classList.remove('modo-flujo');
+  document.body.classList.remove('modo-flujo'); document.body.classList.add('modo-plataforma');
   marco(`
     <div class="tarjeta exito">
       <div class="check" aria-hidden="true">✓</div>
       <h1>¡Gracias, ${escapar(datos.nombres || '')}!</h1>
-      <p>Recibimos tu ficha de registro. Folio <strong>${escapar(id.slice(0, 8).toUpperCase())}</strong>.</p>
-      <p>Revisaremos tus datos y te enviaremos la ficha a <strong>${escapar(datos.email || 'tu correo')}</strong> para que la firmes digitalmente con Keynua. No necesitas imprimir nada.</p><p><strong>Antes de firmar, revisa con atención la ficha y sus anexos que recibirás.</strong> Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe.</p><p class="muted">Si lo deseas, puedes descargar una copia de tu ficha ahora.</p>
-      <div class="acciones"><button class="btn btn-pri" id="b-pdf">Descargar copia en PDF</button>
-      <a class="btn btn-sec" href="#/" id="b-nueva">Registrar otra ficha</a></div>
-    </div>`);
+      <p>Recibimos tu ficha de cliente. Folio <strong>${escapar(id.slice(0, 8).toUpperCase())}</strong>.</p>
+      <p>Revisaremos tus datos y te enviaremos la ficha con sus anexos a <strong>${escapar(datos.email || 'tu correo')}</strong> para que la firmes digitalmente con Keynua. No necesitas imprimir nada.</p><p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong> Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe.</p>
+      <p>Mientras tanto, ya puedes abrir tu primera cuenta desde tu plataforma.</p>
+      <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-pdf">Descargar copia en PDF</button></div>
+    </div>`, { subtitulo: 'Ficha de cliente' });
   $('#b-pdf').onclick = async () => (await pdf()).descargarPDF(datos, { id, estado: 'Enviada' });
-  $('#b-nueva').onclick = () => setTimeout(vistaPublica, 0);
+}
+
+// ---------------- Plataforma del inversionista ----------------
+const ESTADO_FICHA_CLIENTE = {
+  enviada: ['Recibida, en revisión', 'info'], revision: ['En revisión', 'info'], observada: ['Observada: revisa y corrige', 'alerta'],
+  aprobada: ['Aprobada, pronto te llegará para firmar', 'info'], en_firma: ['Enviada a firma: revisa tu correo', 'alerta'], firmada: ['Firmada', 'ok'],
+};
+const ESTADOS_CUENTA = {
+  pendiente_cotitulares: ['Pendiente de cotitulares', 'alerta'], por_revisar: ['En revisión', 'info'], activa: ['Activa', 'ok'],
+  observada: ['Observada', 'alerta'], anulada: ['Anulada', 'gris'],
+};
+const FORMA = { Y: 'conjunta (Y)', O: 'indistinta (O)' };
+const tipoCuenta = (c) => (c.tipo === 'mancomunada' ? `Mancomunada ${FORMA[c.forma] || ''}` : 'Individual');
+const numCuenta = (n) => `N° ${String(n).padStart(4, '0')}`;
+const pctTxt = (v) => (v === '' || v == null ? '' : `${Number(v).toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`);
+
+async function vistaInicio(ruta) {
+  const u = await sesionActual();
+  if (!u) return vistaAcceso(ruta === '/ingresar' ? 'ingresar' : 'crear');
+  let ficha = null;
+  try { ficha = await miFicha(); } catch (err) { aviso(err.message, 'error'); }
+  if (!ficha) { location.hash = '#/registro'; return; }
+  marco('<div class="plataforma"><p class="muted">Cargando…</p></div>', { subtitulo: 'Plataforma del inversionista', acciones: accionesUsuario(u) });
+  document.body.classList.add('modo-plataforma');
+  enlazarSalir();
+  const [cuentas, invitaciones] = await Promise.all([misCuentas().catch(() => []), misInvitaciones().catch(() => [])]);
+  const [etq, tono] = ESTADO_FICHA_CLIENTE[ficha.estado] || [ficha.estado, 'info'];
+  const nombre = ficha.datos?.nombres || '';
+  $('.plataforma').innerHTML = `
+    <section class="pl-hero">
+      <div><span class="eyebrow">Tu plataforma</span><h1>Hola${nombre ? `, ${escapar(nombre)}` : ''}</h1>
+      <p>Desde aquí abres tus cuentas y sigues su estado. Pronto también verás tus inversiones.</p></div>
+      <a class="btn btn-claro" href="#/cuentas/nueva">+ Abrir una cuenta</a>
+    </section>
+    ${invitaciones.map((i) => `
+      <section class="pl-card pl-invitacion">
+        <div><span class="eyebrow">Invitación</span>
+        <h2>${escapar(i.abierta_por || 'Otro cliente')} te agregó como cotitular</h2>
+        <p>Cuenta ${numCuenta(i.numero)} · ${escapar(tipoCuenta(i))}${i.porcentaje != null ? ` · tu participación: ${pctTxt(i.porcentaje)}` : ''}. Para que la cuenta quede activa, confirma tu participación con un código que te enviaremos a tu correo.</p></div>
+        <button class="btn btn-pri" data-aceptar="${escapar(i.cuenta_id)}">Aceptar con código</button>
+      </section>`).join('')}
+    <div class="pl-grid">
+      <section class="pl-card">
+        <span class="eyebrow">Ficha de cliente</span>
+        <h2>${escapar(ficha.nombre_completo || 'Tu ficha')}</h2>
+        <p class="muted">${escapar([ficha.tipo_documento, ficha.numero_documento].filter(Boolean).join(' '))}</p>
+        <p><span class="pill p-${tono}">${escapar(etq)}</span></p>
+        <div class="pl-acc">${ficha.estado === 'observada' ? '<a class="btn btn-pri" href="#/registro">Corregir mi ficha</a>' : ''}<button class="btn btn-sec" id="b-mi-pdf">Descargar mi ficha</button></div>
+      </section>
+      <section class="pl-card pl-proximo">
+        <span class="eyebrow">Mis inversiones</span>
+        <h2>Muy pronto</h2>
+        <p>Aquí verás tus inversiones agrupadas por cuenta, individuales o mancomunadas.</p>
+      </section>
+    </div>
+    <h2 class="pl-titulo">Tus cuentas</h2>
+    <div class="pl-cuentas">
+      ${cuentas.map((c) => {
+        const [e, t] = ESTADOS_CUENTA[c.estado] || [c.estado, 'info'];
+        return `<article class="pl-card pl-cuenta">
+          <div class="pl-cuenta-cab"><div><span class="eyebrow">Cuenta ${numCuenta(c.numero)}</span><h3>${escapar(tipoCuenta(c))}</h3></div><span class="pill p-${t}">${escapar(e)}</span></div>
+          <ul class="pl-titulares">${c.titulares.map((x) => `<li><span class="${x.aceptado_at ? 'ok' : 'pend'}">${x.aceptado_at ? '✓' : '…'}</span> ${escapar(x.nombre || x.email || '')}${c.tipo === 'mancomunada' && x.porcentaje != null ? ` <span class="muted">${pctTxt(x.porcentaje)}</span>` : ''}${x.aceptado_at ? '' : ' <span class="muted">· falta aceptar</span>'}</li>`).join('')}</ul>
+          ${c.datos?.tiene_apoderado === 'si' ? `<p class="muted">Apoderado: ${escapar(c.datos.apoderado_nombre || '')}</p>` : ''}
+          <button class="btn btn-link" data-anexo="${escapar(c.id)}">Descargar anexo (PDF)</button>
+        </article>`;
+      }).join('')}
+      <a class="pl-card pl-nueva" href="#/cuentas/nueva"><span>+</span>Abrir una cuenta<small>Individual o mancomunada, con o sin apoderado</small></a>
+    </div>`;
+  $('#b-mi-pdf').onclick = async () => (await pdf()).descargarPDF(ficha.datos, { id: ficha.id, estado: etq });
+  $('.plataforma').onclick = async (e) => {
+    const a = e.target.closest('[data-anexo]');
+    if (a) { const c = cuentas.find((x) => x.id === a.dataset.anexo); return (await pdf()).descargarAnexoCuenta(c); }
+    const ac = e.target.closest('[data-aceptar]');
+    if (ac) {
+      const ok = await pedirCodigo({
+        titulo: 'Acepta la cuenta con tu código',
+        texto: 'Al confirmar, aceptas ser cotitular de esta cuenta y que se agregue como anexo a tu ficha de cliente.',
+        accion: () => aceptarCuenta(ac.dataset.aceptar),
+      });
+      if (ok) { aviso('Aceptaste la cuenta'); vistaInicio('/'); }
+    }
+  };
+}
+
+// Diálogo para confirmar con el código de 6 dígitos enviado al correo. Devuelve true si la acción se completó.
+function pedirCodigo({ titulo, texto, accion }) {
+  return new Promise((resolver) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-legal dlg-codigo';
+    dlg.innerHTML = `<div class="dlg-cuerpo">
+      <h2>${escapar(titulo)}</h2><p>${escapar(texto)}</p>
+      <p id="cod-estado" class="muted">Enviando el código a tu correo…</p>
+      <input id="cod" class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Código de 6 dígitos">
+      <p class="cod-error" id="cod-error" hidden></p>
+    </div>
+    <div class="dlg-pie"><button type="button" class="btn btn-link" data-reenviar>Reenviar código</button><button type="button" class="btn btn-sec" data-cancelar>Cancelar</button><button type="button" class="btn btn-pri" data-confirmar>Confirmar</button></div>`;
+    document.body.append(dlg);
+    const cerrar = (v) => { dlg.close(); dlg.remove(); resolver(v); };
+    const enviar = async () => {
+      $('#cod-estado', dlg).textContent = 'Enviando el código a tu correo…';
+      try {
+        const r = await enviarCodigo();
+        const u = await sesionActual();
+        $('#cod-estado', dlg).innerHTML = `Enviamos un código de 6 dígitos a <strong>${escapar(u.email)}</strong>.${r.demo ? ` <span class="demo-codigo">Modo demostración: tu código es ${r.demo}</span>` : ''}`;
+      } catch (err) { $('#cod-estado', dlg).textContent = `No se pudo enviar el código: ${err.message}`; }
+    };
+    dlg.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-cancelar]')) return cerrar(false);
+      if (e.target.closest('[data-reenviar]')) return enviar();
+      const b = e.target.closest('[data-confirmar]'); if (!b) return;
+      const codigo = $('#cod', dlg).value.replace(/\D/g, '');
+      const er = $('#cod-error', dlg);
+      if (codigo.length !== 6) { er.hidden = false; er.textContent = 'Ingresa los 6 dígitos'; return; }
+      b.disabled = true; er.hidden = true;
+      try { await verificarCodigo(codigo); await accion(); cerrar(true); } catch (err) { er.hidden = false; er.textContent = err.message; b.disabled = false; }
+    });
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(false); });
+    $('#cod', dlg).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); dlg.querySelector('[data-confirmar]').click(); } });
+    dlg.showModal();
+    $('#cod', dlg).focus();
+    enviar();
+  });
+}
+
+// ---------------- Apertura de cuenta ----------------
+async function vistaAbrirCuenta() {
+  const u = await sesionActual();
+  if (!u) { location.hash = '#/ingresar'; return; }
+  const ficha = await miFicha().catch(() => null);
+  if (!ficha) { location.hash = '#/registro'; return; }
+  vistaFlujo({
+    pantallas: PANTALLAS_CUENTA, etapas: ETAPAS_CUENTA, grupo: 'cuenta',
+    claveBorrador: `gf_cuenta_borrador_${u.id}`, subtitulo: 'Apertura de cuenta', acciones: accionesUsuario(u),
+    textoEnviar: 'Aceptar con código',
+    alEnviar: async (form) => {
+      let r;
+      const ok = await pedirCodigo({
+        titulo: 'Confirma la apertura de tu cuenta',
+        texto: 'Al confirmar, aceptas abrir esta cuenta y que se agregue como anexo a tu ficha de cliente.',
+        accion: async () => { r = await abrirCuenta(structuredClone(form.datos), form.archivos); },
+      });
+      if (!ok) return false;
+      vistaCuentaAbierta(r, form.datos);
+      return true;
+    },
+  });
+}
+
+function vistaCuentaAbierta(r, datos) {
+  document.body.classList.remove('modo-flujo'); document.body.classList.add('modo-plataforma');
+  const manc = datos.tipo_titularidad === 'mancomunada';
+  marco(`
+    <div class="tarjeta exito">
+      <div class="check" aria-hidden="true">✓</div>
+      <h1>Abriste tu cuenta ${numCuenta(r.numero)}</h1>
+      <p>Quedó registrada como anexo de tu ficha de cliente, con tu aceptación por código, fecha y hora.</p>
+      ${manc ? `<p><strong>Falta que cada cotitular la acepte.</strong> Si aún no es cliente, debe crear su usuario con el correo que indicaste (${escapar((datos.cotitulares || []).map((c) => c.email).filter(Boolean).join(', '))}) y llenar su ficha de cliente. Luego verá la invitación en su plataforma y la aceptará con su propio código. Mientras tanto, la cuenta quedará pendiente.</p>` : '<p>Nuestro equipo la revisará y te avisaremos cuando esté activa.</p>'}
+      <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a></div>
+    </div>`, { subtitulo: 'Apertura de cuenta' });
 }
 
 // ---------------- Panel interno ----------------
 async function vistaAdmin(ruta) {
-  const usuario = await sesionActual();
+  // En modo demostración el panel se abre sin usuario, para poder revisarlo.
+  const usuario = MODO_DEMO ? { email: 'demo@globalfunding' } : await sesionActual();
   if (!usuario) return vistaLogin();
+  if (!(await esStaff())) {
+    marco(`<div class="tarjeta login"><h1>Sin acceso</h1><p>Tu usuario no es parte del equipo de Global Funding.</p><button class="btn btn-sec" id="b-salir">Salir</button></div>`, { subtitulo: 'Panel interno' });
+    enlazarSalir();
+    return;
+  }
   const [, , id] = ruta.split('/');
+  if (id === 'cuentas') return vistaCuentasAdmin(usuario);
   if (id) return vistaEditor(id === 'nueva' ? null : id);
   return vistaLista(usuario);
+}
+
+const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Cuentas</a></nav>`;
+
+async function vistaCuentasAdmin(usuario) {
+  marco(`${pestanasAdmin('cuentas')}
+    <div class="lista-cab"><h1>Cuentas</h1></div>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cuenta</th><th>Titulares</th><th>Estado</th><th>Abierta</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>`,
+  { subtitulo: 'Panel interno', acciones: `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}` });
+  enlazarSalir();
+  let cuentas = [];
+  try { cuentas = await listarCuentas(); } catch (err) { aviso(err.message, 'error'); }
+  $('#filas').innerHTML = cuentas.length ? cuentas.map((c) => `
+    <tr>
+      <td><strong>${numCuenta(c.numero)}</strong><div class="muted">${escapar(tipoCuenta(c))}${c.datos?.tiene_apoderado === 'si' ? ' · con apoderado' : ''}</div></td>
+      <td>${c.titulares.map((t) => `<div>${t.aceptado_at ? '✓' : '…'} ${t.ficha_id ? `<a href="#/admin/${escapar(t.ficha_id)}">${escapar(t.nombre || '')}</a>` : escapar(t.nombre || '')} <span class="muted">${escapar([t.tipo_documento, t.numero_documento].join(' '))}${c.tipo === 'mancomunada' ? ` · ${pctTxt(t.porcentaje)}` : ''}${t.aceptado_at ? '' : t.user_id ? ' · falta aceptar' : ' · aún no es cliente'}</span></div>`).join('')}</td>
+      <td><select data-estado="${escapar(c.id)}">${Object.entries(ESTADOS_CUENTA).map(([v, [l]]) => `<option value="${v}" ${v === c.estado ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td>${new Date(c.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
+      <td class="der"><button class="btn btn-link" data-anexo="${escapar(c.id)}">Anexo PDF</button></td>
+    </tr>`).join('') : '<tr><td colspan="5" class="muted">Aún no hay cuentas.</td></tr>';
+  $('#filas').onchange = async (e) => {
+    const sel = e.target.closest('[data-estado]'); if (!sel) return;
+    try { await cambiarEstadoCuenta(sel.dataset.estado, sel.value); aviso('Estado actualizado'); } catch (err) { aviso(err.message, 'error'); }
+  };
+  $('#filas').onclick = async (e) => {
+    const b = e.target.closest('[data-anexo]'); if (!b) return;
+    (await pdf()).descargarAnexoCuenta(cuentas.find((x) => x.id === b.dataset.anexo), { interno: true });
+  };
 }
 
 function vistaLogin() {
@@ -218,7 +509,7 @@ function vistaLogin() {
 }
 
 async function vistaLista(usuario) {
-  marco(`
+  marco(`${pestanasAdmin('fichas')}
     <div class="lista-cab">
       <h1>Fichas de clientes</h1>
       <div class="lista-acc">
@@ -323,14 +614,17 @@ async function vistaEditor(id) {
 
 // ---------------- Router ----------------
 function router() {
-  document.body.classList.remove('modo-flujo');
+  document.body.classList.remove('modo-flujo', 'modo-acceso', 'modo-plataforma');
   const ruta = location.hash.replace(/^#/, '') || '/';
   window.scrollTo(0, 0);
   if (ruta.startsWith('/admin')) vistaAdmin(ruta);
   else if (ruta === '/terminos') marco(htmlLegal(TERMINOS), { subtitulo: 'Términos y condiciones' });
   else if (ruta === '/privacidad') marco(htmlLegal(PRIVACIDAD), { subtitulo: 'Política de privacidad' });
   else if (ruta === '/declaracion') marco(htmlLegal(DECLARACION), { subtitulo: 'Declaración de conocimiento' });
-  else vistaPublica();
+  else if (ruta === '/nueva-clave') vistaNuevaClave();
+  else if (ruta === '/registro') vistaRegistro();
+  else if (ruta === '/cuentas/nueva') vistaAbrirCuenta();
+  else vistaInicio(ruta);
 }
 // Textos legales en ventana emergente (sin salir de la ficha)
 function abrirLegal(clave) {
@@ -356,4 +650,8 @@ document.addEventListener('click', (e) => {
   abrirLegal(a.getAttribute('href').slice(2));
 });
 window.addEventListener('hashchange', router);
+// Volviendo del enlace de "olvidé mi contraseña": pedir la nueva.
+alCambiarSesion((evento) => { if (evento === 'PASSWORD_RECOVERY') location.hash = '#/nueva-clave'; });
+// Tras confirmar el correo o cambiar la contraseña, Supabase vuelve con ?code=…; se limpia de la barra de direcciones.
+if (new URLSearchParams(location.search).has('code')) setTimeout(() => history.replaceState(null, '', location.pathname + location.hash), 1500);
 router();
