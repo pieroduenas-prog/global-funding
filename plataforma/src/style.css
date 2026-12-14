@@ -532,3 +532,30 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .versiones h2 { font-size: 18px; margin: 0 0 4px; }
 .versiones .tabla td.der .btn-link { margin-left: 8px; }
 .versiones .tabla td:nth-child(2) { white-space: nowrap; }
+
+/* ---------- Plataforma: tipos de inversión y detalle ---------- */
+.pl-tipo { text-decoration: none; color: inherit; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
+.pl-tipo:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(5,20,35,.28); }
+.pl-tipo .pl-ver { margin-top: auto; padding-top: 8px; color: var(--azul-2); font-weight: 800; font-size: 14px; }
+.pl-tipo-ind { border-top: 4px solid var(--azul-2); }
+.pl-volver { color: #DCE6F0; text-decoration: none; font-weight: 700; font-size: 14px; align-self: flex-start; }
+.pl-volver:hover { color: var(--blanco); }
+.pl-det-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
+.pl-det-cab > div:first-child { flex: 1 1 360px; }
+.pl-det-cab .pl-acc { margin-top: 0; }
+.pl-pestanas { background: rgba(255,255,255,.14); max-width: 560px; }
+.pl-pestanas a { color: #DCE6F0; }
+.pl-pestanas a.activa { color: var(--azul); }
+.pl-resumen { display: grid; gap: 4px; }
+.rs-seccion + .rs-seccion { border-top: 1px solid var(--linea); padding-top: 14px; margin-top: 10px; }
+.rs-seccion h3 { font-size: 15px !important; margin: 0 0 10px !important; color: var(--azul); }
+.rs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 22px; margin: 0; }
+.rs-grid dt, .rs-item dt { font-size: 11.5px; font-weight: 700; color: var(--gris-medio); text-transform: none; }
+.rs-grid dd, .rs-item dd { margin: 2px 0 0; font-size: 14px; color: var(--negro, #1d2a36); overflow-wrap: anywhere; }
+.rs-ancho { grid-column: 1 / -1; }
+.rs-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.rs-item { margin: 0; background: var(--fondo-2); border-radius: 10px; padding: 10px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.rs-check dd { font-size: 13px; color: var(--gris); }
+.rs-ok { color: var(--ok); font-weight: 800; }
+@media (max-width: 620px) { .rs-item { grid-template-columns: 1fr; } }
+.pl-tipo .pl-cuenta-cab { flex-direction: column; gap: 6px; }

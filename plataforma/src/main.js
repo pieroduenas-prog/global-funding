@@ -11,6 +11,7 @@ import {
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
 } from './db.js';
 import { cambiosFicha, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
+import { htmlResumen } from './resumen.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -318,74 +319,138 @@ const numCuenta = (n) => `N° ${String(n).padStart(4, '0')}`;
 const fechaCorta = (v) => new Date(v).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const pctTxt = (v) => (v === '' || v == null ? '' : `${Number(v).toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`);
 
-async function vistaInicio(ruta) {
+// Datos comunes de la plataforma del cliente.
+async function datosPlataforma(subtitulo) {
   const u = await sesionActual();
-  if (!u) return vistaAcceso(ruta === '/ingresar' ? 'ingresar' : 'crear');
+  if (!u) return null;
   let ficha = null;
   try { ficha = await miFicha(); } catch (err) { aviso(err.message, 'error'); }
-  if (!ficha) { location.hash = '#/registro'; return; }
-  marco('<div class="plataforma"><p class="muted">Cargando…</p></div>', { subtitulo: 'Inicio', acciones: accionesUsuario(u) });
+  if (!ficha) { location.hash = '#/registro'; return null; }
+  marco('<div class="plataforma"><p class="muted">Cargando…</p></div>', { subtitulo, acciones: accionesUsuario(u) });
   document.body.classList.add('modo-plataforma');
   enlazarSalir();
   const [cuentas, invitaciones, acts] = await Promise.all([misCuentas().catch(() => []), misInvitaciones().catch(() => []), misActualizaciones().catch(() => [])]);
+  return { u, ficha, cuentas, invitaciones, acts };
+}
+
+// Aceptar una invitación de cotitular con el código del correo.
+async function aceptarInvitacion(cuentaId, alTerminar) {
+  const ok = await pedirCodigo({
+    titulo: 'Acepta la inversión con tu código',
+    texto: 'Al confirmar, aceptas ser cotitular de esta inversión y que se agregue como anexo a tu ficha de cliente.',
+    accion: () => aceptarCuenta(cuentaId),
+  });
+  if (ok) { aviso('Aceptaste la inversión'); alTerminar(); }
+}
+
+const tarjetaInvitacion = (i) => `
+  <section class="pl-card pl-invitacion">
+    <div><span class="eyebrow">Invitación</span>
+    <h2>${escapar(i.abierta_por || 'Otro cliente')} te agregó como cotitular</h2>
+    <p>${escapar(tipoCuenta(i))}${i.porcentaje != null ? ` · tu participación: ${pctTxt(i.porcentaje)}` : ''}. Para que la inversión quede activa, confirma tu participación con un código que te enviaremos a tu correo.</p></div>
+    <button class="btn btn-pri" data-aceptar="${escapar(i.cuenta_id)}">Aceptar con código</button>
+  </section>`;
+
+const listaTitulares = (c) => `<ul class="pl-titulares">${c.titulares.map((x) => `<li><span class="${x.aceptado_at ? 'ok' : 'pend'}">${x.aceptado_at ? '✓' : '…'}</span> ${escapar(x.nombre || x.email || '')}${c.tipo === 'mancomunada' && x.porcentaje != null ? ` <span class="muted">${pctTxt(x.porcentaje)}</span>` : ''}${x.aceptado_at ? '' : ' <span class="muted">· falta aceptar</span>'}</li>`).join('')}</ul>`;
+
+async function vistaInicio(ruta) {
+  const u = await sesionActual();
+  if (!u) return vistaAcceso(ruta === '/ingresar' ? 'ingresar' : 'crear');
+  const p = await datosPlataforma('Inicio');
+  if (!p) return;
+  try { sessionStorage.removeItem('gf_pestana_inv'); } catch { /* ignorar */ }
+  const { ficha, cuentas, invitaciones } = p;
   const [etq, tono] = ESTADO_FICHA_CLIENTE[ficha.estado] || [ficha.estado, 'info'];
   const nombre = ficha.datos?.nombres || '';
+  const mancomunadas = cuentas.filter((c) => c.tipo === 'mancomunada');
   $('.plataforma').innerHTML = `
     <section class="pl-hero">
       <div><span class="eyebrow">Tu plataforma</span><h1>Hola${nombre ? `, ${escapar(nombre)}` : ''}</h1>
-      <p>Desde aquí sigues tus registros de inversión y agregas inversiones mancomunadas. Pronto también verás el detalle de tus inversiones.</p></div>
+      <p>Elige un tipo de inversión para ver tus datos y tus inversiones.</p></div>
       <a class="btn btn-claro" href="#/cuentas/nueva">+ Inversión mancomunada</a>
     </section>
-    ${invitaciones.map((i) => `
-      <section class="pl-card pl-invitacion">
-        <div><span class="eyebrow">Invitación</span>
-        <h2>${escapar(i.abierta_por || 'Otro cliente')} te agregó como cotitular</h2>
-        <p>Inversión ${numCuenta(i.numero)} · ${escapar(tipoCuenta(i))}${i.porcentaje != null ? ` · tu participación: ${pctTxt(i.porcentaje)}` : ''}. Para que la inversión quede activa, confirma tu participación con un código que te enviaremos a tu correo.</p></div>
-        <button class="btn btn-pri" data-aceptar="${escapar(i.cuenta_id)}">Aceptar con código</button>
-      </section>`).join('')}
-    <div class="pl-grid">
-      <section class="pl-card">
-        <span class="eyebrow">Ficha de cliente</span>
-        <h2>${escapar(ficha.nombre_completo || 'Tu ficha')}</h2>
+    ${invitaciones.map(tarjetaInvitacion).join('')}
+    <h2 class="pl-titulo">Tipos de inversión</h2>
+    <div class="pl-cuentas pl-tipos">
+      <a class="pl-card pl-cuenta pl-tipo pl-tipo-ind" href="#/inversion/individual">
+        <div class="pl-cuenta-cab"><div><span class="eyebrow">Inversión individual</span><h3>${escapar(ficha.nombre_completo || 'Tu ficha')}</h3></div><span class="pill p-${tono}">${escapar(etq)}</span></div>
         <p class="muted">${escapar([ficha.tipo_documento, ficha.numero_documento].filter(Boolean).join(' '))}</p>
-        <p><span class="pill p-${tono}">${escapar(etq)}</span></p>
-        <div class="pl-acc">${ficha.estado === 'observada' ? '<a class="btn btn-pri" href="#/registro">Corregir mi ficha</a>' : '<a class="btn btn-sec" href="#/mis-datos">Actualizar mis datos</a>'}<button class="btn btn-sec" id="b-mi-pdf">Descargar mi ficha</button></div>
-        ${acts.length ? `<p class="pl-act">Actualizaste tus datos el ${fechaCorta(acts[0].created_at)}. <button class="btn btn-link en-linea" data-act="${escapar(acts[0].id)}">Descargar anexo</button></p>` : ''}
-      </section>
-      <section class="pl-card pl-proximo">
-        <span class="eyebrow">Mis inversiones</span>
-        <h2>Muy pronto</h2>
-        <p>Aquí verás el detalle de tus inversiones, individuales o mancomunadas.</p>
-      </section>
-    </div>
-    <h2 class="pl-titulo">Tus inversiones</h2>
-    <div class="pl-cuentas">
-      ${cuentas.map((c) => {
+        <p>Tus inversiones individuales, tu ficha de cliente para descargar y la opción de actualizar tus datos.</p>
+        <span class="pl-ver">${ficha.estado === 'observada' ? 'Corregir mi ficha' : 'Ver inversiones y ficha'} →</span>
+      </a>
+      ${mancomunadas.map((c) => {
         const [e, t] = ESTADOS_CUENTA[c.estado] || [c.estado, 'info'];
-        return `<article class="pl-card pl-cuenta">
-          <div class="pl-cuenta-cab"><div><span class="eyebrow">Inversión ${numCuenta(c.numero)}</span><h3>${escapar(tipoCuenta(c))}</h3></div><span class="pill p-${t}">${escapar(e)}</span></div>
-          <ul class="pl-titulares">${c.titulares.map((x) => `<li><span class="${x.aceptado_at ? 'ok' : 'pend'}">${x.aceptado_at ? '✓' : '…'}</span> ${escapar(x.nombre || x.email || '')}${c.tipo === 'mancomunada' && x.porcentaje != null ? ` <span class="muted">${pctTxt(x.porcentaje)}</span>` : ''}${x.aceptado_at ? '' : ' <span class="muted">· falta aceptar</span>'}</li>`).join('')}</ul>
-          ${c.datos?.tiene_apoderado === 'si' ? `<p class="muted">Apoderado: ${escapar(c.datos.apoderado_nombre || '')}</p>` : ''}
-          <button class="btn btn-link" data-anexo="${escapar(c.id)}">Descargar anexo (PDF)</button>
-        </article>`;
+        return `<a class="pl-card pl-cuenta pl-tipo" href="#/inversion/${escapar(c.id)}">
+          <div class="pl-cuenta-cab"><div><span class="eyebrow">Inversión mancomunada</span><h3>${escapar(tipoCuenta(c))}</h3></div><span class="pill p-${t}">${escapar(e)}</span></div>
+          ${listaTitulares(c)}
+          <span class="pl-ver">Ver datos e inversiones →</span>
+        </a>`;
       }).join('')}
       <a class="pl-card pl-nueva" href="#/cuentas/nueva"><span>+</span>Agregar inversión mancomunada<small>Con otra u otras personas, con o sin apoderado</small></a>
     </div>`;
-  $('#b-mi-pdf').onclick = async () => (await pdf()).descargarPDF(ficha.datos, { id: ficha.id, estado: etq });
+  $('.plataforma').onclick = (e) => {
+    const ac = e.target.closest('[data-aceptar]');
+    if (ac) aceptarInvitacion(ac.dataset.aceptar, () => vistaInicio('/'));
+  };
+}
+
+const proximamente = (tipo) => `<section class="pl-card pl-proximo pl-inv-lista">
+  <span class="eyebrow">Mis inversiones ${tipo}</span><h2>Muy pronto</h2>
+  <p>Aquí verás cada una de tus inversiones ${tipo}, con su monto, plazo y estado.</p></section>`;
+
+// Detalle de un tipo de inversión: la individual (ficha completa) o una mancomunada.
+async function vistaInversion(id) {
+  const p = await datosPlataforma(id === 'individual' ? 'Inversión individual' : 'Inversión mancomunada');
+  if (!p) return;
+  const { ficha, cuentas, invitaciones, acts } = p;
+  const pest = (sessionStorage.getItem('gf_pestana_inv') === 'inversiones') ? 'inversiones' : 'datos';
+  const volver = '<a class="pl-volver" href="#/">← Tipos de inversión</a>';
+  if (id === 'individual') {
+    if (ficha.estado === 'observada') { location.hash = '#/registro'; return; }
+    const [etq, tono] = ESTADO_FICHA_CLIENTE[ficha.estado] || [ficha.estado, 'info'];
+    const ind = cuentas.find((c) => c.inicial) || null;
+    $('.plataforma').innerHTML = `${volver}
+      <section class="pl-card pl-det-cab">
+        <div><span class="eyebrow">Inversión individual${ind ? ` ${numCuenta(ind.numero)}` : ''}</span>
+        <h2>${escapar(ficha.nombre_completo || '')}</h2>
+        <p class="muted">${escapar([ficha.tipo_documento, ficha.numero_documento].filter(Boolean).join(' '))} · <span class="pill p-${tono}">${escapar(etq)}</span></p>
+        ${acts.length ? `<p class="pl-act">Actualizaste tus datos el ${fechaCorta(acts[0].created_at)}. <button class="btn btn-link en-linea" data-act="${escapar(acts[0].id)}">Descargar anexo</button></p>` : ''}</div>
+        <div class="pl-acc"><a class="btn btn-pri" href="#/mis-datos">Actualizar mis datos</a><button class="btn btn-sec" id="b-mi-pdf">Descargar mi ficha</button></div>
+      </section>
+      ${proximamente('individuales')}`;
+    $('#b-mi-pdf').onclick = async () => (await pdf()).descargarPDF(ficha.datos, { id: ficha.id, estado: etq });
+  } else {
+    const c = cuentas.find((x) => x.id === id);
+    if (!c) { aviso('No encontramos esa inversión', 'error'); location.hash = '#/'; return; }
+    const [e, t] = ESTADOS_CUENTA[c.estado] || [c.estado, 'info'];
+    const inv = invitaciones.find((i) => i.cuenta_id === c.id);
+    $('.plataforma').innerHTML = `${volver}
+      ${inv ? tarjetaInvitacion(inv) : ''}
+      <section class="pl-card pl-det-cab">
+        <div><span class="eyebrow">Inversión ${numCuenta(c.numero)}</span>
+        <h2>${escapar(tipoCuenta(c))}</h2>
+        <p><span class="pill p-${t}">${escapar(e)}</span></p>
+        ${listaTitulares(c)}</div>
+        <div class="pl-acc"><button class="btn btn-sec" data-anexo>Descargar anexo (PDF)</button></div>
+      </section>
+      <nav class="pestanas pl-pestanas"><a href="#" data-pest="datos">Datos de la inversión</a><a href="#" data-pest="inversiones">Mis inversiones mancomunadas</a></nav>
+      <div data-panel="datos" class="pl-card pl-resumen">${htmlResumen(c.datos || {}, { grupo: 'cuenta', omitir: ['aceptacion'] })}</div>
+      <div data-panel="inversiones">${proximamente('mancomunadas')}</div>`;
+  }
+  const mostrar = (cual) => {
+    try { sessionStorage.setItem('gf_pestana_inv', cual); } catch { /* ignorar */ }
+    document.querySelectorAll('.pl-pestanas a').forEach((a) => a.classList.toggle('activa', a.dataset.pest === cual));
+    document.querySelectorAll('[data-panel]').forEach((d) => { d.hidden = d.dataset.panel !== cual; });
+  };
+  if (document.querySelector('.pl-pestanas')) mostrar(pest);
   $('.plataforma').onclick = async (e) => {
-    const a = e.target.closest('[data-anexo]');
-    if (a) { const c = cuentas.find((x) => x.id === a.dataset.anexo); return (await pdf()).descargarAnexoCuenta(c); }
+    const ps = e.target.closest('[data-pest]');
+    if (ps) { e.preventDefault(); return mostrar(ps.dataset.pest); }
+    if (e.target.closest('[data-anexo]')) return (await pdf()).descargarAnexoCuenta(cuentas.find((x) => x.id === id));
     const ap = e.target.closest('[data-act]');
     if (ap) return (await pdf()).descargarAnexoActualizacion({ ...acts.find((x) => x.id === ap.dataset.act), ficha });
     const ac = e.target.closest('[data-aceptar]');
-    if (ac) {
-      const ok = await pedirCodigo({
-        titulo: 'Acepta la inversión con tu código',
-        texto: 'Al confirmar, aceptas ser cotitular de esta inversión y que se agregue como anexo a tu ficha de cliente.',
-        accion: () => aceptarCuenta(ac.dataset.aceptar),
-      });
-      if (ok) { aviso('Aceptaste la inversión'); vistaInicio('/'); }
-    }
+    if (ac) aceptarInvitacion(ac.dataset.aceptar, () => vistaInversion(id));
   };
 }
 
@@ -489,7 +554,7 @@ function vistaDatosActualizados(act) {
       <div class="check" aria-hidden="true">✓</div>
       <h1>Actualizaste tus datos</h1>
       <p>Tu ficha de cliente ya tiene los datos nuevos. El cambio quedó registrado como anexo, con tu confirmación por código, fecha y hora. Nuestro equipo lo revisará y te escribirá si necesita algún sustento.</p>
-      <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-act-pdf">Descargar anexo (PDF)</button></div>
+      <div class="acciones"><a class="btn btn-pri" href="#/inversion/individual">Ver mi ficha</a><button class="btn btn-sec" id="b-act-pdf">Descargar anexo (PDF)</button></div>
     </div>`, { subtitulo: 'Actualizar mis datos' });
   $('#b-act-pdf').onclick = async () => (await pdf()).descargarAnexoActualizacion(act);
 }
@@ -778,6 +843,7 @@ function router() {
   else if (ruta === '/registro') vistaRegistro();
   else if (ruta === '/cuentas/nueva') vistaAbrirCuenta();
   else if (ruta === '/mis-datos') vistaActualizarDatos();
+  else if (ruta.startsWith('/inversion/')) vistaInversion(decodeURIComponent(ruta.slice('/inversion/'.length)));
   else vistaInicio(ruta);
 }
 // Textos legales en ventana emergente (sin salir de la ficha)
