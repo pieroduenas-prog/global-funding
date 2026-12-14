@@ -197,7 +197,7 @@ function vistaAcceso(modo = 'crear') {
     <div class="acceso">
       <div class="acceso-texto">
         <span class="eyebrow">Plataforma del inversionista</span>
-        <h1>${crear ? 'Regístrate como cliente en Global Funding' : 'Ingresa a tu plataforma'}</h1>
+        <h1>${crear ? 'Regístrate como cliente en Global Funding' : 'Inicia sesión en tu plataforma'}</h1>
         <ul class="acceso-pasos${crear ? '' : ' sin-num'}">${crear ? `
           <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña.</li>
           <li><strong>2.</strong> Llena tu ficha de cliente, que te registra para invertir de forma individual, y fírmala digitalmente.</li>
@@ -208,24 +208,22 @@ function vistaAcceso(modo = 'crear') {
         </ul>
       </div>
       <div class="tarjeta acceso-form">
-        <div class="pestanas" role="tablist">
-          <a href="#/crear-cuenta" class="${crear ? 'activa' : ''}" role="tab">Crear cuenta</a>
-          <a href="#/ingresar" class="${crear ? '' : 'activa'}" role="tab">Ingresar</a>
-        </div>
+        <h2 class="acceso-titulo">${crear ? 'Crea tu usuario' : 'Inicia sesión'}</h2>
         <form id="f-acceso" class="grid" novalidate>
           <div class="campo w12"><label class="label" for="em">Correo electrónico</label><input id="em" type="email" autocomplete="email" required value="${escapar(correoPrevio)}"></div>
           <div class="campo w12"><label class="label" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" required minlength="8">${crear ? '<div class="help">Mínimo 8 caracteres.</div>' : ''}</div>
           ${crear ? '<div class="campo w12"><label class="label" for="pw2">Repite tu contraseña</label><input id="pw2" type="password" autocomplete="new-password" required></div>' : ''}
-          <div class="w12"><button class="btn btn-pri ancho" id="b-acceso">${crear ? 'Crear cuenta' : 'Ingresar'}</button></div>
+          <div class="w12"><button class="btn btn-pri ancho" id="b-acceso">${crear ? 'Crear usuario y continuar' : 'Ingresar'}</button></div>
           ${crear ? '' : '<div class="w12 centro"><button type="button" class="btn btn-link" id="b-olvide">¿Olvidaste tu contraseña?</button></div>'}
         </form>
         <div id="acceso-msg"></div>
-        ${MODO_DEMO ? `<div class="invitado">
+        <p class="acceso-otro">${crear ? '¿Ya tienes usuario? <a href="#/ingresar">Inicia sesión</a>' : '¿Aún no eres cliente? <a href="#/registrate">Regístrate</a>'}</p>
+        ${MODO_DEMO && !crear ? `<div class="invitado">
           <button type="button" class="btn btn-sec ancho" data-invitado="0">Entrar sin registrarme</button>
           <p class="muted">Entrarás como <strong>${escapar(INVITADOS_DEMO[0].nombre)}</strong>, un cliente de ejemplo con su ficha ya enviada. Para probar una inversión mancomunada, agrega como cotitular a ${escapar(INVITADOS_DEMO[1].nombre)} (${escapar(INVITADOS_DEMO[1].documento)}, ${escapar(INVITADOS_DEMO[1].email)}) y luego <button type="button" class="btn btn-link en-linea" data-invitado="1">entra como él</button> para aceptarla.</p>
         </div>` : ''}
       </div>
-    </div>`, { subtitulo: 'Crea tu cuenta o ingresa' });
+    </div>`, { subtitulo: crear ? 'Registro de clientes' : 'Iniciar sesión' });
   document.body.classList.add('modo-flujo', 'modo-acceso');
   $('#f-acceso').onsubmit = async (e) => {
     e.preventDefault();
@@ -239,7 +237,7 @@ function vistaAcceso(modo = 'crear') {
         const r = await registrarse(email, pw);
         if (r.confirmar) {
           $('#f-acceso').hidden = true;
-          $('#acceso-msg').innerHTML = `<div class="aviso-ok"><strong>Revisa tu correo.</strong> Te enviamos un enlace a ${escapar(email)} para confirmar tu cuenta. Después, ingresa con tu contraseña.</div>`;
+          $('#acceso-msg').innerHTML = `<div class="aviso-ok"><strong>Revisa tu correo.</strong> Te enviamos un enlace a ${escapar(email)} para confirmar tu correo. Después, <a href="#/ingresar">inicia sesión</a> con tu contraseña para llenar tu ficha.</div>`;
           return;
         }
       } else await ingresar(email, pw);
@@ -272,7 +270,7 @@ function vistaNuevaClave() {
 // ---------------- Ficha de cliente (una sola vez) ----------------
 async function vistaRegistro() {
   const u = await sesionActual();
-  if (!u) { location.hash = '#/crear-cuenta'; return; }
+  if (!u) { location.hash = '#/registrate'; return; }
   const previa = await miFicha().catch(() => null);
   if (previa && previa.estado !== 'observada') { location.hash = '#/'; return; }
   vistaFlujo({
@@ -355,7 +353,7 @@ const listaTitulares = (c) => `<ul class="pl-titulares">${c.titulares.map((x) =>
 
 async function vistaInicio(ruta) {
   const u = await sesionActual();
-  if (!u) return vistaAcceso(ruta === '/ingresar' ? 'ingresar' : 'crear');
+  if (!u) return vistaAcceso(['/registrate', '/crear-cuenta'].includes(ruta) ? 'crear' : 'ingresar');
   const p = await datosPlataforma('Inicio');
   if (!p) return;
   try { sessionStorage.removeItem('gf_pestana_inv'); } catch { /* ignorar */ }

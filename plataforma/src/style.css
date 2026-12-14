@@ -559,3 +559,6 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .rs-ok { color: var(--ok); font-weight: 800; }
 @media (max-width: 620px) { .rs-item { grid-template-columns: 1fr; } }
 .pl-tipo .pl-cuenta-cab { flex-direction: column; gap: 6px; }
+.acceso-titulo { font-size: 20px; margin: 0; color: var(--azul); }
+.acceso-otro { margin: 14px 0 0; text-align: center; font-size: 13.5px; color: var(--gris-medio); }
+.acceso-otro a { color: var(--azul-2); font-weight: 700; }
