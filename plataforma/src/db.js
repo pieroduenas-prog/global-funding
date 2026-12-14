@@ -249,7 +249,6 @@ export async function entrarComoInvitado(i = 0) {
     const c = columnas(fichaEjemplo(i, inv));
     Object.assign(previa, c, { estado: 'enviada', email: inv.email, ejemplo: VERSION_EJEMPLO, updated_at: new Date().toISOString() });
     demo.escribir(fichas);
-    demo.escribir(demo.leer(LS_ACT).filter((a) => a.ficha_id !== previa.id), LS_ACT);
   }
 }
 
