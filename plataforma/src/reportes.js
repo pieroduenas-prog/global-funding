@@ -11,7 +11,7 @@ const REGIMEN = { gananciales: 'Sociedad de gananciales', separacion: 'Separaci�
 function direccion(d) {
   return d.pais_residencia === 'PE'
     ? [d.direccion, d.distrito, d.provincia, d.departamento].filter(Boolean).join(', ')
-    : [d.direccion, d.ciudad_extranjero, d.region_extranjero, d.codigo_postal].filter(Boolean).join(', ');
+    : [d.direccion_extranjero || d.direccion, d.ciudad_extranjero, d.region_extranjero, d.codigo_postal].filter(Boolean).join(', ');
 }
 
 export const COLUMNAS_CRS = ['Partícipe (R)', 'Fecha de nacimiento', 'País natal', 'Ciudad natal', 'Tipo Documento', 'N° Documento',
@@ -29,7 +29,7 @@ export function filasCRS(fichas) {
       nombreCompleto(d), fecha(d.fecha_nacimiento), pais(d.pais_nacimiento), d.ciudad_nacimiento,
       doc(d.tipo_documento, d.tipo_documento_otro), d.numero_documento,
       d.pais_nacimiento === 'PE' ? d.ruc || d.numero_documento : d.id_tributario_pais_natal,
-      c.banco, c.numero_cuenta, c.cci, d.email, d.celular || d.telefono_fijo, d.direccion,
+      c.banco, c.numero_cuenta, c.cci, d.email, d.celular || d.telefono_fijo, direccion(d),
       pais(d.pais_residencia), extranjero ? d.region_extranjero : d.departamento, extranjero ? d.ciudad_extranjero : d.provincia, extranjero ? '' : d.distrito,
       ['Perú', ...res.map((r) => pais(r.pais))].filter((v, i, a) => a.indexOf(v) === i).join(' / '),
       res.map((r) => r.nit || (r.motivo_sin_nit === 'A' ? 'País no emite NIT' : r.motivo_detalle || 'Sin NIT')).join(' / '),

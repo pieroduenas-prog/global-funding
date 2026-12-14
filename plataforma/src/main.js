@@ -4,7 +4,7 @@ import { crearFormulario } from './form.js';
 import { PANTALLAS, ETAPAS } from './flujo.js';
 import { TERMINOS, PRIVACIDAD, DECLARACION, DOCUMENTOS, htmlLegal } from './legal.js';
 import { nombreCompleto, validar } from './schema.js';
-import { MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma } from './db.js';
+import { MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma, enlacesArchivos } from './db.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -91,7 +91,7 @@ function vistaPublica() {
     boton.disabled = true; boton.textContent = 'Enviando…';
     try {
       const datos = structuredClone(form.datos);
-      const { id } = await enviarFicha(datos);
+      const { id } = await enviarFicha(datos, form.archivos);
       try { localStorage.removeItem(BORRADOR); } catch { /* ignorar */ }
       vistaEnviada(datos, id);
     } catch (err) {
@@ -183,7 +183,7 @@ function vistaEnviada(datos, id) {
       <div class="check" aria-hidden="true">✓</div>
       <h1>¡Gracias, ${escapar(datos.nombres || '')}!</h1>
       <p>Recibimos tu ficha de registro. Folio <strong>${escapar(id.slice(0, 8).toUpperCase())}</strong>.</p>
-      <p>Revisaremos tus datos y te enviaremos la ficha a <strong>${escapar(datos.email || 'tu correo')}</strong> para que la firmes digitalmente con Keynua. No necesitas imprimir nada.</p><p class="muted">Si lo deseas, puedes descargar una copia de tu ficha ahora.</p>
+      <p>Revisaremos tus datos y te enviaremos la ficha a <strong>${escapar(datos.email || 'tu correo')}</strong> para que la firmes digitalmente con Keynua. No necesitas imprimir nada.</p><p><strong>Antes de firmar, revisa con atención la ficha y sus anexos que recibirás.</strong> Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe.</p><p class="muted">Si lo deseas, puedes descargar una copia de tu ficha ahora.</p>
       <div class="acciones"><button class="btn btn-pri" id="b-pdf">Descargar copia en PDF</button>
       <a class="btn btn-sec" href="#/" id="b-nueva">Registrar otra ficha</a></div>
     </div>`);
@@ -279,7 +279,7 @@ async function vistaEditor(id) {
     </div></div>`, { subtitulo: 'Panel interno' });
 
   const form = crearFormulario($('#ficha'), { interno: true });
-  if (registro) form.cargar(registro.datos);
+  if (registro) form.cargar(await enlacesArchivos(structuredClone(registro.datos)));
   $('#estado').value = registro?.estado || 'borrador';
 
   $('#b-guardar').onclick = async (e) => {
@@ -291,7 +291,7 @@ async function vistaEditor(id) {
     } else form.limpiarErrores();
     e.target.disabled = true;
     try {
-      const r = await guardarFicha(id, form.datos, estado);
+      const r = await guardarFicha(id, form.datos, estado, form.archivos);
       aviso('Ficha guardada');
       if (!id) { location.hash = `#/admin/${r.id}`; return; }
       $('#tit').textContent = nombreCompleto(form.datos) || 'Ficha';
@@ -305,7 +305,7 @@ async function vistaEditor(id) {
     if (MODO_DEMO) { aviso('En modo demostración no se envía a Keynua. Se activa al conectar Supabase y las llaves de Keynua.', 'error'); return; }
     bf.disabled = true; bf.textContent = 'Enviando a Keynua…';
     try {
-      await guardarFicha(id, form.datos, $('#estado').value);
+      await guardarFicha(id, form.datos, $('#estado').value, form.archivos);
       const blob = await (await pdf()).pdfBlob(form.datos, { id, estado: 'Para firma' });
       const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
       await enviarAFirma(id, b64);

@@ -30,7 +30,7 @@ export const TERMINOS = {
     ['4. Veracidad de la información', [
       'Te comprometes a brindar información verdadera, completa y actualizada, y a comunicar cualquier cambio. La información que declares tiene carácter de declaración jurada.',
       'Global Funding utiliza esta información para cumplir sus obligaciones de debida diligencia, prevención del lavado de activos y del financiamiento del terrorismo, identificación de beneficiarios finales (D. Leg. N° 1372 y su reglamento) e intercambio de información financiera con fines tributarios (D.S. N° 256-2018-EF), entre otras.',
-      'Proporcionar información falsa o incompleta puede dar lugar al rechazo de tu registro o a la terminación de la relación, sin perjuicio de las responsabilidades legales que correspondan.',
+      'Proporcionar información falsa o incompleta puede dar lugar al rechazo de tu registro o a la terminación de la relación comercial, sin perjuicio de las responsabilidades legales que correspondan.',
     ]],
     ['5. Firma digital', [
       'Una vez enviada tu ficha, recibirás un correo para firmarla mediante un proveedor de firma electrónica. La firma electrónica tiene la misma validez que la firma manuscrita, conforme a la Ley N° 27269 y su reglamento.',
@@ -43,7 +43,7 @@ export const TERMINOS = {
       'No debes usar la Plataforma para fines ilícitos, suplantar la identidad de terceros, introducir código malicioso ni intentar acceder sin autorización a sus sistemas.',
     ]],
     ['8. Propiedad intelectual', [
-      'La marca Global Funding, sus logotipos, diseños, textos y demás contenidos de la Plataforma pertenecen a Global Funding o a sus licenciantes. No está permitido reproducirlos sin autorización previa y por escrito.',
+      'La marca Global Funding, sus logotipos, diseños, textos y demás contenido de la Plataforma pertenecen a Global Funding o a sus licenciantes. No está permitido reproducirlos sin autorización previa y por escrito.',
     ]],
     ['9. Responsabilidad', [
       'Global Funding adopta medidas razonables para que la Plataforma funcione de forma continua y segura, pero no garantiza que esté libre de interrupciones o errores. No será responsable por daños derivados de causas ajenas a su control o del uso indebido de la Plataforma por parte del usuario.',
@@ -93,7 +93,7 @@ export const PRIVACIDAD = {
       'Algunos de estos proveedores pueden almacenar datos fuera del Perú. En esos casos, Global Funding exigirá niveles de protección adecuados conforme a la normativa vigente.',
     ]],
     ['6. Plazo de conservación', [
-      'Conservaremos tus datos mientras dure la relación contigo y, luego, durante los plazos que exijan las normas tributarias y de prevención del lavado de activos, que pueden llegar a diez (10) años. Si tu registro no prospera, los conservaremos solo por el plazo legal aplicable.',
+      'Conservaremos tus datos mientras dure la relación contigo y, luego, durante el plazo que exijan las normas tributarias y de prevención del lavado de activos, que puede llegar a diez (10) años. Si tu registro no prospera, los conservaremos solo por el plazo legal aplicable.',
     ]],
     ['7. Seguridad', [
       'Aplicamos medidas técnicas, organizativas y legales para proteger tus datos, como cifrado en tránsito, control de acceso solo para personal autorizado y registro de actividad.',

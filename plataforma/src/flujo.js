@@ -47,7 +47,7 @@ export const PANTALLAS = [
   },
   {
     tipo: 'pregunta', etapa: 1, titulo: '¿Dónde vives?',
-    campos: ['pais_residencia', 'departamento', 'provincia', 'distrito', 'tipo_via', 'direccion', 'region_extranjero', 'ciudad_extranjero', 'codigo_postal', 'otra_residencia_fiscal'],
+    campos: ['note_no_domiciliado', 'pais_residencia', 'departamento', 'provincia', 'distrito', 'tipo_via', 'direccion', 'direccion_extranjero', 'region_extranjero', 'ciudad_extranjero', 'codigo_postal', 'direccion_contacto_peru', 'otra_residencia_fiscal'],
   },
   {
     tipo: 'pregunta', etapa: 1, titulo: '¿En qué otros países tienes residencia fiscal?',
@@ -99,7 +99,7 @@ export const PANTALLAS = [
   },
   {
     tipo: 'pregunta', etapa: 3, titulo: 'Domicilio y poder de tu apoderado',
-    campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral'],
+    campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
   },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuál es el objetivo principal de tu inversión?', campos: ['objetivo_inversion'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Por cuánto tiempo puedes mantener tu dinero invertido sin necesitarlo?', campos: ['perfil_horizonte'], ocultarEtiquetas: true },
@@ -110,13 +110,16 @@ export const PANTALLAS = [
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuánto piensas invertir?', campos: ['perfil_resultado', 'moneda_inversion', 'monto_pen', 'monto_usd'] },
   {
     tipo: 'pregunta', etapa: 3, titulo: '¿En qué cuentas te pagaremos?',
-    sub: 'Las cuentas deben estar a tu nombre. Ahí recibirás tu capital e intereses.',
+    sub: 'Las cuentas deben estar a tu nombre. Las usaremos para los pagos y devoluciones que correspondan a tus inversiones.',
     campos: ['cuentas_bancarias', 'note_eecc'],
   },
   {
     tipo: 'intro', etapa: 4, ilustracion: 'firma', foto: 'sala', fotoPos: '50% 85%', boton: 'Continuar',
     titulo: 'Último paso: revisa y firma.',
     texto: 'Confirma tus declaraciones y envía tu ficha. Te llegará por correo para firmarla digitalmente con Keynua, sin imprimir nada.',
+    puntos: [
+      { icono: 'documento', texto: 'Antes de firmar, revisa con atención la ficha y sus anexos que te enviaremos por correo' },
+    ],
   },
   {
     tipo: 'pregunta', etapa: 4, id: 'declaraciones', titulo: 'Declaraciones juradas',
@@ -124,6 +127,6 @@ export const PANTALLAS = [
   },
   {
     tipo: 'pregunta', etapa: 4, id: 'autorizaciones', titulo: 'Autorizaciones', final: true,
-    campos: ['autoriza_datos', 'autoriza_comercial', 'lugar_firma', 'fecha_firma'],
+    campos: ['autoriza_datos', 'autoriza_comercial', 'lugar_firma', 'fecha_firma', 'info_revision'],
   },
 ];

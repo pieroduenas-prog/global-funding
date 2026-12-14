@@ -83,3 +83,9 @@ Las llaves de Keynua solo viven en los secretos de Supabase; nunca en el navegad
 
 `#/terminos` y `#/privacidad` muestran **borradores** propios de Global Funding (`src/legal.js`) con datos entre corchetes
 ([RAZÓN SOCIAL], [RUC], [DOMICILIO], [CORREO DE CONTACTO], [URL]). Deben ser revisados por un abogado antes de usarse.
+
+## Adjuntos (copia del poder)
+
+La ficha permite adjuntar la copia del poder del apoderado (PDF o foto, máx. 5 MB). Los archivos se guardan en el bucket
+privado `documentos` de Supabase Storage: ejecuta `supabase/migrations/003_documentos.sql`. El cliente solo puede subir;
+el personal los ve desde el panel con un enlace temporal.

@@ -11,8 +11,49 @@ const supabase = MODO_DEMO ? null : createClient(URL, KEY);
 const TABLA = 'fichas_cliente';
 const LS = 'gf_fichas_demo';
 
+const BUCKET = 'documentos';
+
+// Quita datos temporales de los adjuntos (enlaces firmados, marcas de pendiente).
+function sinTemporales(d) {
+  for (const [k, v] of Object.entries(d)) {
+    if (v && typeof v === 'object' && !Array.isArray(v) && 'nombre' in v) {
+      const { url, pendiente, ...resto } = v;
+      d[k] = resto;
+    }
+  }
+  return d;
+}
+
+// Sube los archivos adjuntos (poder del apoderado, etc.) y deja en los datos su ruta en Storage.
+async function subirArchivos(id, datos, archivos) {
+  if (!archivos || !archivos.size) return datos;
+  for (const [campo, f] of archivos) {
+    const meta = { nombre: f.name, tamano: f.size, tipo: f.type };
+    if (MODO_DEMO) { datos[campo] = { ...meta, demo: true }; continue; }
+    const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5);
+    const ruta = `${id}/${campo}-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from(BUCKET).upload(ruta, f, { contentType: f.type || undefined, upsert: false });
+    if (error) throw new Error(`No se pudo subir ${f.name}: ${error.message}`);
+    datos[campo] = { ...meta, ruta };
+  }
+  archivos.clear();
+  return datos;
+}
+
+// Enlace temporal para ver un adjunto desde el panel interno.
+export async function enlacesArchivos(datos) {
+  if (MODO_DEMO || !datos) return datos;
+  for (const [k, v] of Object.entries(datos)) {
+    if (v && typeof v === 'object' && v.ruta) {
+      const { data } = await supabase.storage.from(BUCKET).createSignedUrl(v.ruta, 3600);
+      if (data?.signedUrl) datos[k] = { ...v, url: data.signedUrl };
+    }
+  }
+  return datos;
+}
+
 function columnas(datos) {
-  const d = limpiar(datos);
+  const d = sinTemporales(limpiar(datos));
   return {
     tipo_persona: 'natural',
     tipo_documento: d.tipo_documento || null,
@@ -29,8 +70,9 @@ const demo = {
 };
 
 // Envío público del cliente (solo inserta; el público no puede leer la tabla).
-export async function enviarFicha(datos) {
+export async function enviarFicha(datos, archivos) {
   const id = crypto.randomUUID();
+  await subirArchivos(id, datos, archivos);
   const fila = { id, estado: 'enviada', origen: 'web', ...columnas(datos) };
   if (MODO_DEMO) {
     const ahora = new Date().toISOString();
@@ -75,26 +117,28 @@ export async function obtenerFicha(id) {
 }
 
 // Crea o actualiza desde el panel interno.
-export async function guardarFicha(id, datos, estado) {
+export async function guardarFicha(id, datos, estado, archivos) {
+  const esNueva = !id;
+  id ||= crypto.randomUUID();
+  await subirArchivos(id, datos, archivos);
   const fila = { estado, ...columnas(datos) };
   if (MODO_DEMO) {
     const l = demo.leer();
     const ahora = new Date().toISOString();
-    const i = id ? l.findIndex((f) => f.id === id) : -1;
+    const i = l.findIndex((f) => f.id === id);
     if (i >= 0) l[i] = { ...l[i], ...fila, updated_at: ahora };
-    else { id = crypto.randomUUID(); l.unshift({ id, origen: 'interno', ...fila, created_at: ahora, updated_at: ahora }); }
+    else l.unshift({ id, origen: 'interno', ...fila, created_at: ahora, updated_at: ahora });
     demo.escribir(l);
     return { id };
   }
-  if (id) {
+  if (!esNueva) {
     const { error } = await supabase.from(TABLA).update(fila).eq('id', id);
     if (error) throw new Error(error.message);
     return { id };
   }
-  const nuevo = { id: crypto.randomUUID(), origen: 'interno', ...fila };
-  const { error } = await supabase.from(TABLA).insert(nuevo);
+  const { error } = await supabase.from(TABLA).insert({ id, origen: 'interno', ...fila });
   if (error) throw new Error(error.message);
-  return { id: nuevo.id };
+  return { id };
 }
 
 // Envía la ficha a firma electrónica con Keynua mediante la función de Supabase "keynua-enviar".

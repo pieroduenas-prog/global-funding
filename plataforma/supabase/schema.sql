@@ -153,3 +153,5 @@ where f.tipo_persona = 'natural' and f.datos->>'tipo_titularidad' = 'apoderado';
 
 revoke all on public.v_reporte_crs, public.v_reporte_ubo from anon;
 grant select on public.v_reporte_crs, public.v_reporte_ubo to authenticated;
+
+-- Adjuntos (bucket "documentos"): ejecutar también supabase/migrations/003_documentos.sql

@@ -1,7 +1,7 @@
 // Genera el PDF de la ficha con pdfmake, tipografía Manrope y la marca Global Funding.
 import pdfMake from 'pdfmake/build/pdfmake.js';
 import { SECCIONES, visible, nombreCompleto, PEP_CATEGORIAS } from './schema.js';
-import { etiqueta, PAISES, TIPOS_DOC } from './catalogos.js';
+import { etiqueta, PAISES, TIPOS_DOC, gentilicio } from './catalogos.js';
 import logoNegativo from './assets/logo-negativo.svg?raw';
 import fRegular from './assets/fonts/Manrope-Regular.ttf?url';
 import fSemi from './assets/fonts/Manrope-SemiBold.ttf?url';
@@ -47,6 +47,7 @@ function valorTexto(c, v, d) {
     case 'checks': return (v || []).map((x) => etiqueta(c.options, x)).join(', ');
     case 'date': return fmtFecha(v);
     case 'number': return fmtNum(v);
+    case 'file': return v && v.nombre ? `Adjunto: ${v.nombre}` : '';
     default: return String(v);
   }
 }
@@ -313,7 +314,7 @@ function firmaAnexo(d) {
 function domicilio(d) {
   return d.pais_residencia === 'PE'
     ? [d.direccion, d.distrito, d.provincia, d.departamento].filter(Boolean).join(', ')
-    : [d.direccion, d.ciudad_extranjero, d.region_extranjero, pais(d.pais_residencia)].filter(Boolean).join(', ');
+    : [d.direccion_extranjero || d.direccion, d.ciudad_extranjero, d.region_extranjero, pais(d.pais_residencia)].filter(Boolean).join(', ');
 }
 
 function anexos(d) {
@@ -324,7 +325,7 @@ function anexos(d) {
   const fuentes = (d.fuentes_fondos || []).map((f) => (f === 'Otros' && d.fuentes_fondos_otros ? `Otros (${d.fuentes_fondos_otros})` : f)).join(', ');
   out.push(
     tituloAnexo(1, 'Declaración jurada de origen y destino lícito de fondos'),
-    P(`Yo, ${nombre}, de nacionalidad ${pais(d.nacionalidad)}, identificado(a) con ${docTxt(d.tipo_documento, d.numero_documento, d.tipo_documento_otro)}, con domicilio en ${domicilio(d) || '—'}, declaro bajo juramento lo siguiente:`),
+    P(`Yo, ${nombre}, de nacionalidad ${gentilicio(d.nacionalidad, { fem: true }).toLowerCase() || '—'}, identificado(a) con ${docTxt(d.tipo_documento, d.numero_documento, d.tipo_documento_otro)}, con domicilio en ${domicilio(d) || '—'}, declaro bajo juramento lo siguiente:`),
     P(`1. Los fondos, valores y demás recursos que destino a mis inversiones con Global Funding provienen de actividades lícitas, principalmente de: ${fuentes || '—'}.`),
     P('2. Dichos recursos no provienen ni serán destinados a actividades vinculadas con el lavado de activos, el financiamiento del terrorismo, el tráfico ilícito de drogas, la corrupción, la minería ilegal, la evasión tributaria ni ningún otro delito previsto en la legislación peruana.'),
     P('3. No permitiré que terceros utilicen mi nombre o mis cuentas para canalizar recursos de origen ilícito, y las ganancias que obtenga no serán destinadas a financiar actividades ilícitas.'),
@@ -378,17 +379,17 @@ function anexos(d) {
   );
 
   // Anexo 4: FATCA
-  const otrasNac = (d.tiene_otras_nacionalidades === 'si' ? d.otras_nacionalidades || [] : []).map((n) => [pais(n.pais), n.tipo_documento, n.numero_documento]);
+  const otrasNac = (d.tiene_otras_nacionalidades === 'si' ? d.otras_nacionalidades || [] : []).map((n) => [gentilicio(n.pais) || '—', n.tipo_documento, n.numero_documento]);
   out.push(
     tituloAnexo(4, 'Formulario FATCA', 'Foreign Account Tax Compliance Act – Ley de cumplimiento tributario de cuentas extranjeras de los Estados Unidos.'),
     P('FATCA es una ley de los Estados Unidos vigente desde el 1 de julio de 2014, que busca que las "US Persons" cumplan sus obligaciones tributarias en ese país. Para ello, las entidades financieras deben identificar a sus clientes que califiquen como US Person.'),
     ...cuadro([
-      dato('Nacionalidad', pais(d.nacionalidad), 4),
+      dato('Nacionalidad', gentilicio(d.nacionalidad) || '—', 4),
       dato('¿Tiene otras nacionalidades?', siNo(d.tiene_otras_nacionalidades), 4),
       dato('¿Es US Person?', siNo(d.es_us_person), 4),
     ]),
   );
-  if (otrasNac.length) out.push(tablaSimple(['País', 'Tipo de documento', 'N° de documento'], otrasNac));
+  if (otrasNac.length) out.push(tablaSimple(['Nacionalidad', 'Tipo de documento', 'N° de documento'], otrasNac));
   if (d.es_us_person === 'si') out.push(...cuadro([dato('SSN / ITIN de EE. UU.', d.us_tin, 12)]));
   out.push(
     P('Si tiene una nacionalidad distinta a la peruana debe entregar adicionalmente el formulario IRS W-8BEN (si no es US Person) o el formulario IRS W-9 (si es US Person), disponibles en www.irs.gov.'),
@@ -407,7 +408,7 @@ function anexos(d) {
       dato('Fecha de nacimiento', fmtFecha(d.fecha_nacimiento), 4),
       dato('Documento de identidad', docTxt(d.tipo_documento, d.numero_documento, d.tipo_documento_otro), 4),
       dato('RUC', d.ruc, 4),
-      dato('Nacionalidad', pais(d.nacionalidad), 4),
+      dato('Nacionalidad', gentilicio(d.nacionalidad) || '—', 4),
       dato('País y ciudad de nacimiento', [pais(d.pais_nacimiento), d.ciudad_nacimiento].filter(Boolean).join(' – '), 6),
       dato('Residente en el Perú', siNo(d.residente_peru), 6),
       dato('Domicilio', domicilio(d), 12),

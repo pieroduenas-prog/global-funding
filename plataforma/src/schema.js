@@ -4,7 +4,7 @@
 // textarea, repeater, note. `w` = ancho en columnas (de 12). `showIf(d, fila)` controla la visibilidad.
 // `req` = obligatorio (booleano o función). Los campos con `crs` / `ubo` alimentan esos reportes.
 
-import { PAISES, DEPARTAMENTOS_PE, TIPOS_DOC, SI_NO, BANCOS, MONEDAS } from './catalogos.js';
+import { PAISES, NACIONALIDADES, DEPARTAMENTOS_PE, TIPOS_DOC, SI_NO, BANCOS, MONEDAS } from './catalogos.js';
 
 const esPeru = (v) => v === 'PE';
 const casado = (d) => ['casado', 'conviviente'].includes(d.estado_civil);
@@ -72,13 +72,13 @@ export const SECCIONES = [
       { id: 'pais_nacimiento', label: 'País de nacimiento', type: 'select', options: PAISES, w: 4, req: true, def: 'PE' },
       { id: 'ciudad_nacimiento', label: 'Ciudad de nacimiento', type: 'text', w: 4, req: true },
       { id: 'id_tributario_pais_natal', label: 'N° de identificación tributaria en su país de nacimiento', type: 'text', w: 4, req: true, showIf: (d) => d.pais_nacimiento && !esPeru(d.pais_nacimiento) },
-      { id: 'nacionalidad', label: 'Nacionalidad', type: 'select', options: PAISES, w: 4, req: true, def: 'PE' },
+      { id: 'nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 4, req: true, def: 'PE' },
       { id: 'tiene_otras_nacionalidades', label: '¿Tiene otra(s) nacionalidad(es)?', type: 'radio', options: SI_NO, w: 4, req: true },
       {
         id: 'otras_nacionalidades', label: 'Otras nacionalidades', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar nacionalidad',
         showIf: (d) => d.tiene_otras_nacionalidades === 'si',
         campos: [
-          { id: 'pais', label: 'País', type: 'select', options: PAISES, w: 4, req: true },
+          { id: 'pais', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 4, req: true },
           { id: 'tipo_documento', label: 'Tipo de documento', type: 'text', w: 4 },
           { id: 'numero_documento', label: 'N° de documento', type: 'text', w: 4 },
         ],
@@ -96,9 +96,19 @@ export const SECCIONES = [
       {
         id: 'residente_peru', label: '¿Es domiciliado o no domiciliado en el Perú?', type: 'radio', w: 12, req: true,
         options: [{ value: 'si', label: 'Domiciliado' }, { value: 'no', label: 'No domiciliado' }],
+        // Al cambiar la condición, ajusta el país de residencia para no dejar Perú en un no domiciliado.
+        alCambiar: (d) => {
+          if (d.residente_peru === 'no' && esPeru(d.pais_residencia)) { d.pais_residencia = ''; return ['pais_residencia']; }
+          if (d.residente_peru === 'si' && !d.pais_residencia) { d.pais_residencia = 'PE'; return ['pais_residencia']; }
+          return [];
+        },
         help: 'Según el art. 7 de la Ley del Impuesto a la Renta (D.S. N° 179-2004-EF), una persona natural es domiciliada cuando permanece en el Perú más de 183 días calendario dentro de un periodo cualquiera de 12 meses. Es no domiciliada si no supera ese plazo.',
       },
-      { id: 'pais_residencia', label: 'País de residencia', type: 'select', options: PAISES, w: 6, req: true, def: 'PE' },
+      {
+        id: 'pais_residencia', label: 'País de residencia', type: 'select', options: PAISES, w: 6, req: true, def: 'PE',
+        validar: (v, d) => (d.residente_peru === 'no' && esPeru(v) ? 'Si no eres domiciliado, indica tu país de residencia en el extranjero' : null),
+      },
+      { id: 'note_no_domiciliado', type: 'note', w: 12, text: 'Como no domiciliado, registra tu dirección en el país donde resides. Si también tienes una dirección en el Perú, puedes agregarla al final como dirección de contacto.', showIf: (d) => d.residente_peru === 'no' },
       { id: 'departamento', label: 'Departamento', type: 'select', options: DEPARTAMENTOS_PE, w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
       { id: 'provincia', label: 'Provincia', type: 'text', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
       { id: 'distrito', label: 'Distrito', type: 'text', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
@@ -106,10 +116,12 @@ export const SECCIONES = [
         id: 'tipo_via', label: 'Tipo de vía', type: 'select', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia),
         options: ['Avenida', 'Jirón', 'Calle', 'Pasaje', 'Malecón', 'Carretera', 'Prolongación', 'Otro'].map((v) => ({ value: v, label: v })),
       },
-      { id: 'direccion', label: 'Dirección (nombre de la vía, número, interior, urbanización)', type: 'text', w: 8, req: true },
+      { id: 'direccion', label: 'Dirección (nombre de la vía, número, interior, urbanización)', type: 'text', w: 8, req: true, showIf: (d) => esPeru(d.pais_residencia) },
+      { id: 'direccion_extranjero', label: 'Dirección (calle, número, departamento o apartamento)', type: 'text', w: 12, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
       { id: 'region_extranjero', label: 'Estado / provincia / región', type: 'text', w: 4, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
       { id: 'ciudad_extranjero', label: 'Ciudad', type: 'text', w: 4, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
-      { id: 'codigo_postal', label: 'Código postal (opcional)', type: 'text', w: 4 },
+      { id: 'codigo_postal', label: 'Código postal (opcional)', type: 'text', w: 4, showIf: (d) => !!d.pais_residencia },
+      { id: 'direccion_contacto_peru', label: 'Dirección de contacto en el Perú (opcional)', type: 'text', w: 8, showIf: (d) => d.residente_peru === 'no' },
     ],
   },
   {
@@ -121,7 +133,7 @@ export const SECCIONES = [
       { id: 'conyuge_tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
       { id: 'conyuge_numero_documento', label: 'N° de documento', type: 'text', w: 3, req: true },
       { id: 'conyuge_fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3 },
-      { id: 'conyuge_nacionalidad', label: 'Nacionalidad', type: 'select', options: PAISES, w: 3, def: 'PE' },
+      { id: 'conyuge_nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, def: 'PE' },
       {
         id: 'regimen_patrimonial', label: 'Régimen patrimonial', type: 'radio', w: 8, req: (d) => d.estado_civil === 'casado',
         options: [
@@ -250,14 +262,15 @@ export const SECCIONES = [
       { id: 'apoderado_tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
       { id: 'apoderado_numero_documento', label: 'N° de documento', type: 'text', w: 3, req: true },
       { id: 'apoderado_fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3 },
-      { id: 'apoderado_nacionalidad', label: 'Nacionalidad', type: 'select', options: PAISES, w: 3, def: 'PE' },
+      { id: 'apoderado_nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, def: 'PE' },
       { id: 'apoderado_pais_residencia', label: 'País de residencia', type: 'select', options: PAISES, w: 4, def: 'PE' },
       { id: 'apoderado_direccion', label: 'Domicilio', type: 'text', w: 8, req: true },
       { id: 'apoderado_celular', label: 'Celular', type: 'tel', w: 4, req: true },
       { id: 'apoderado_email', label: 'Correo electrónico', type: 'email', w: 8, req: true },
       { id: 'apoderado_partida', label: 'Partida registral del poder', type: 'text', w: 4, req: true },
       { id: 'apoderado_asiento', label: 'N° de asiento', type: 'text', w: 4 },
-      { id: 'apoderado_oficina_registral', label: 'Oficina registral', type: 'text', w: 4 },
+      { id: 'apoderado_oficina_registral', label: 'Oficina registral', type: 'text', w: 4, req: true },
+      { id: 'apoderado_poder_archivo', label: 'Copia del poder (opcional)', type: 'file', w: 12, accept: 'application/pdf,image/*', help: 'Adjunta el poder en PDF o una foto legible (máx. 5 MB).' },
     ],
   },
   {
@@ -460,6 +473,7 @@ export const SECCIONES = [
       },
       { id: 'lugar_firma', label: 'Lugar', type: 'text', w: 6, req: true, def: 'Lima' },
       { id: 'fecha_firma', label: 'Fecha', type: 'date', w: 6, req: true, def: () => new Date().toISOString().slice(0, 10) },
+      { id: 'info_revision', type: 'info', w: 12, titulo: 'Antes de firmar', text: 'Te enviaremos por correo tu ficha completa junto con sus anexos. Revísalos con atención antes de firmarlos. Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe y lo corregiremos.' },
     ],
   },
   {
@@ -558,6 +572,8 @@ export function validar(d, { interno = false } = {}) {
     else if (!vacio(valor)) {
       if (c.pattern && !c.pattern.test(String(valor).replace(/\s|-/g, ''))) errores.push({ ruta, msg: c.patternMsg });
       if (c.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor)) errores.push({ ruta, msg: 'Correo no válido' });
+      const extra = c.validar && c.validar(valor, d, fila);
+      if (extra) errores.push({ ruta, msg: extra });
     }
   };
   for (const s of SECCIONES) {

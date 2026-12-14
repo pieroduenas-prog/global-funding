@@ -374,3 +374,11 @@ body.modo-flujo .flujo { justify-content: center; }
 .dlg-x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border: none; border-radius: 50%; background: var(--fondo-2); color: var(--azul); font-size: 22px; line-height: 1; cursor: pointer; }
 .dlg-x:hover { background: var(--linea); }
 @media (max-width: 520px) { .dlg-legal { width: 100%; max-height: 92vh; margin-bottom: 0; border-radius: 18px 18px 0 0; } .dlg-pie .btn { width: 100%; } }
+
+/* Adjuntos */
+.archivo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.archivo-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.archivo-btn { cursor: pointer; }
+.archivo-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--fondo-2); border-radius: 8px; padding: 4px 4px 4px 10px; font-size: 13px; max-width: 100%; }
+.archivo-chip a, .archivo-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.archivo-chip .btn-quitar { width: 26px; height: 26px; font-size: 18px; }

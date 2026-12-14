@@ -37,6 +37,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
   const pantallasVisibles = () => pantEls.filter(pantallaVisible);
   const idsPantalla = (x) => x.campos.filter((c) => visible(c, datos)).map((c) => c.id);
   let registro = []; // { el, item, fila: () => obj|null, tipo: 'campo'|'seccion'|'computed' }
+  const archivos = new Map(); // id de campo → File pendiente de subir
 
   const notificar = () => {
     refrescar();
@@ -68,7 +69,16 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
 
   function control(c, obj, ruta) {
     const id = `f${++uid}`;
-    const set = (v) => { obj[c.id] = v; notificar(); };
+    const set = (v) => {
+      obj[c.id] = v;
+      // Un campo puede ajustar otros al cambiar (p. ej. país de residencia según domicilio).
+      const cambiados = c.alCambiar ? c.alCambiar(obj) || [] : [];
+      for (const cid of cambiados) {
+        const ctl = contenedor.querySelector(`[data-ruta="${CSS.escape(cid)}"] select, [data-ruta="${CSS.escape(cid)}"] input`);
+        if (ctl) ctl.value = obj[cid] ?? '';
+      }
+      notificar();
+    };
     const val = obj[c.id];
     switch (c.type) {
       case 'select': {
@@ -101,6 +111,31 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
               }),
               h('span', { text: o.label })))),
         };
+      }
+      case 'file': {
+        // El archivo se guarda en memoria y se sube al enviar o guardar la ficha.
+        if (obj[c.id]?.pendiente && !archivos.has(c.id)) delete obj[c.id];
+        const estado = h('div', { class: 'archivo-estado' });
+        const input = h('input', { id, type: 'file', accept: c.accept || null, class: 'archivo-input' });
+        const pintarEstado = () => {
+          const v = obj[c.id];
+          estado.replaceChildren();
+          if (!v || !v.nombre) return;
+          const nombre = v.url ? h('a', { href: v.url, target: '_blank', rel: 'noopener', text: v.nombre }) : h('span', { text: v.nombre });
+          estado.append(h('span', { class: 'archivo-chip' }, '📎 ', nombre,
+            h('button', { type: 'button', class: 'btn-quitar', 'aria-label': 'Quitar archivo', onclick: () => { archivos.delete(c.id); delete obj[c.id]; input.value = ''; pintarEstado(); notificar(); } }, '×')));
+        };
+        input.addEventListener('change', () => {
+          const f = input.files && input.files[0];
+          if (!f) return;
+          if (f.size > 5 * 1024 * 1024) { input.value = ''; estado.replaceChildren(h('span', { class: 'msg-error', text: 'El archivo supera 5 MB. Adjunta uno más liviano.' })); return; }
+          archivos.set(c.id, f);
+          obj[c.id] = { nombre: f.name, tamano: f.size, tipo: f.type, pendiente: true };
+          pintarEstado(); notificar();
+        });
+        const boton = h('label', { class: 'btn btn-sec btn-mini archivo-btn', for: id, text: 'Elegir archivo o tomar foto' });
+        pintarEstado();
+        return { input: h('div', { class: 'archivo' }, input, boton, estado), id: null };
       }
       case 'textarea':
         return { input: h('textarea', { id, rows: 3, oninput: (e) => { obj[c.id] = e.target.value; onCambio && onCambio(datos); } }, val || ''), id };
@@ -296,6 +331,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
   render();
   return {
     get datos() { return datos; },
+    get archivos() { return archivos; },
     cargar(d) { datos = { ...valoresIniciales(), ...structuredClone(d || {}) }; render(); },
     nuevo() { datos = valoresIniciales(); render(); },
     validar() {

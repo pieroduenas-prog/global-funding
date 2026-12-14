@@ -50,3 +50,32 @@ export function etiqueta(opciones, valor) {
   const o = (opciones || []).find((x) => x.value === valor);
   return o ? o.label : String(valor);
 }
+
+// Gentilicios (forma masculina) por código ISO. Se guardan los códigos de país (necesarios para UBO/CRS)
+// y se muestra el gentilicio. Países no listados: "Nacional de <país>".
+const GENTILICIOS = {
+  PE: 'Peruano', AR: 'Argentino', BO: 'Boliviano', BR: 'Brasileño', CL: 'Chileno', CO: 'Colombiano', EC: 'Ecuatoriano',
+  PY: 'Paraguayo', UY: 'Uruguayo', VE: 'Venezolano', MX: 'Mexicano', CR: 'Costarricense', PA: 'Panameño', SV: 'Salvadoreño',
+  GT: 'Guatemalteco', HN: 'Hondureño', NI: 'Nicaragüense', CU: 'Cubano', DO: 'Dominicano', PR: 'Puertorriqueño', HT: 'Haitiano',
+  JM: 'Jamaiquino', BZ: 'Beliceño', GY: 'Guyanés', SR: 'Surinamés', TT: 'Trinitense', BS: 'Bahameño', BB: 'Barbadense',
+  US: 'Estadounidense', CA: 'Canadiense', ES: 'Español', PT: 'Portugués', FR: 'Francés', IT: 'Italiano', DE: 'Alemán',
+  GB: 'Británico', IE: 'Irlandés', NL: 'Neerlandés', BE: 'Belga', LU: 'Luxemburgués', CH: 'Suizo', AT: 'Austriaco',
+  SE: 'Sueco', NO: 'Noruego', DK: 'Danés', FI: 'Finlandés', IS: 'Islandés', PL: 'Polaco', CZ: 'Checo', SK: 'Eslovaco',
+  HU: 'Húngaro', RO: 'Rumano', BG: 'Búlgaro', GR: 'Griego', HR: 'Croata', SI: 'Esloveno', RS: 'Serbio', UA: 'Ucraniano',
+  RU: 'Ruso', BY: 'Bielorruso', LT: 'Lituano', LV: 'Letón', EE: 'Estonio', MT: 'Maltés', CY: 'Chipriota', MC: 'Monegasco',
+  AD: 'Andorrano', TR: 'Turco', IL: 'Israelí', PS: 'Palestino', LB: 'Libanés', SY: 'Sirio', JO: 'Jordano', SA: 'Saudí',
+  AE: 'Emiratí', QA: 'Catarí', KW: 'Kuwaití', IR: 'Iraní', IQ: 'Iraquí', EG: 'Egipcio', MA: 'Marroquí', DZ: 'Argelino',
+  TN: 'Tunecino', ZA: 'Sudafricano', NG: 'Nigeriano', KE: 'Keniano', GH: 'Ghanés', AO: 'Angoleño', IN: 'Indio',
+  PK: 'Pakistaní', BD: 'Bangladesí', LK: 'Ceilanés', NP: 'Nepalí', CN: 'Chino', HK: 'Hongkonés', TW: 'Taiwanés',
+  JP: 'Japonés', KR: 'Surcoreano', KP: 'Norcoreano', PH: 'Filipino', VN: 'Vietnamita', TH: 'Tailandés', MY: 'Malasio',
+  SG: 'Singapurense', ID: 'Indonesio', AU: 'Australiano', NZ: 'Neozelandés',
+};
+const femenino = (m) => m.replace(/o$/, 'a').replace(/és$/, 'esa').replace(/án$/, 'ana').replace(/ín$/, 'ina').replace(/ón$/, 'ona');
+export function gentilicio(codigo, { fem = false } = {}) {
+  if (!codigo) return '';
+  const m = GENTILICIOS[codigo];
+  if (!m) return `Nacional de ${nombresPais.of(codigo) || codigo}`;
+  return fem ? femenino(m) : m;
+}
+export const NACIONALIDADES = PAISES.map((p) => ({ value: p.value, label: gentilicio(p.value) }))
+  .sort((a, b) => (a.value === 'PE' ? -1 : b.value === 'PE' ? 1 : a.label.localeCompare(b.label, 'es')));
