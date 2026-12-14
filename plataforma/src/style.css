@@ -417,7 +417,8 @@ body.modo-acceso .contenido { justify-content: center; }
 .acceso-texto .eyebrow { color: #8FB4D3; }
 .acceso-texto h1 { color: var(--blanco); font-size: clamp(26px, 3.6vw, 38px); margin: 8px 0 18px; line-height: 1.15; }
 .acceso-pasos { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; font-size: 15px; }
-.acceso-pasos strong { color: var(--blanco); margin-right: 6px; }
+.acceso-pasos li { display: grid; grid-template-columns: 1.4em 1fr; column-gap: 6px; }
+.acceso-pasos strong { color: var(--blanco); }
 .acceso-form { margin: 0; max-width: none; padding: 28px; box-shadow: 0 12px 40px rgba(5,20,35,.35); border: none; }
 .acceso-form .grid { gap: 14px; margin-top: 18px; }
 .acceso-form .help { font-size: 12px; color: var(--gris-medio); margin-top: 4px; }

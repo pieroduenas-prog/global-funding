@@ -194,10 +194,10 @@ function vistaAcceso(modo = 'crear') {
     <div class="acceso">
       <div class="acceso-texto">
         <span class="eyebrow">Plataforma del inversionista</span>
-        <h1>${crear ? 'Crea tu cuenta en Global Funding' : 'Ingresa a tu plataforma'}</h1>
+        <h1>${crear ? 'Regístrate como cliente en Global Funding' : 'Ingresa a tu plataforma'}</h1>
         <ul class="acceso-pasos">
           <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña.</li>
-          <li><strong>2.</strong> Llena una sola vez tu ficha de cliente y fírmala digitalmente.</li>
+          <li><strong>2.</strong> Llena tu ficha de cliente y fírmala digitalmente.</li>
           <li><strong>3.</strong> Abre tus cuentas, individuales o mancomunadas, cuando lo necesites.</li>
         </ul>
       </div>
