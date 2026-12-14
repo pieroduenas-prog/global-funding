@@ -1,6 +1,6 @@
 // Exporta las fichas a los formatos de los reportes CRS y UBO (mismas columnas que las plantillas de Excel).
 import { etiqueta, PAISES, TIPOS_DOC } from './catalogos.js';
-import { ESTADO_CIVIL, nombreCompleto } from './schema.js';
+import { ESTADO_CIVIL, nombreCompleto, tieneOtraResidencia } from './schema.js';
 
 const pais = (c) => etiqueta(PAISES, c);
 const doc = (t, otro) => (t === 'OTRO' ? otro || 'Otro' : etiqueta(TIPOS_DOC, t));
@@ -23,7 +23,7 @@ export const COLUMNAS_CRS = ['Partícipe (R)', 'Fecha de nacimiento', 'País nat
 export function filasCRS(fichas) {
   return fichas.map(({ datos: d }) => {
     const c = (d.cuentas_bancarias || [])[0] || {};
-    const res = d.otra_residencia_fiscal ? (d.residencias_fiscales || []) : [];
+    const res = tieneOtraResidencia(d) ? (d.residencias_fiscales || []) : [];
     const extranjero = d.pais_residencia !== 'PE';
     return [
       nombreCompleto(d), fecha(d.fecha_nacimiento), pais(d.pais_nacimiento), d.ciudad_nacimiento_ext || d.ciudad_nacimiento,

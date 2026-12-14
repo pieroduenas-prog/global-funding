@@ -407,10 +407,10 @@ export const SECCIONES = [
     titulo: 'Residencia fiscal (CRS) y FATCA',
     intro: 'Declaración jurada de residencia fiscal según el Decreto Supremo N° 256-2018-EF (intercambio automático de información financiera con SUNAT).',
     campos: [
-      { id: 'otra_residencia_fiscal', type: 'checkbox', w: 12, label: 'Soy residente fiscal en uno o más países distintos al Perú (por ejemplo, porque vivo allí o debo declarar impuestos allí como residente).' },
+      { id: 'otra_residencia_fiscal', type: 'radio', options: SI_NO, w: 12, req: true, alFinal: true, label: '¿Eres residente fiscal en algún país distinto al Perú?', help: 'Por ejemplo, porque vives allí o debes declarar impuestos allí como residente.' },
       {
         id: 'residencias_fiscales', label: 'Países de residencia fiscal distintos al Perú', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar país',
-        showIf: (d) => !!d.otra_residencia_fiscal,
+        showIf: (d) => tieneOtraResidencia(d),
         campos: [
           { id: 'pais', label: 'País de residencia fiscal', type: 'select', options: PAISES, w: 4, req: true },
           { id: 'nit', label: 'NIT / TIN (n° de identificación tributaria)', type: 'text', w: 4 },
@@ -574,6 +574,9 @@ export function calcularPerfil(d) {
   const perfil = puntos <= 8 ? 'Conservador' : puntos <= 12 ? 'Moderado' : 'Agresivo';
   return { puntos, perfil, texto: `${perfil} (${puntos} de ${max} puntos)` };
 }
+
+// Antes era una casilla (true); ahora es Sí / No.
+export function tieneOtraResidencia(d) { return d.otra_residencia_fiscal === 'si' || d.otra_residencia_fiscal === true; }
 
 export function conApoderado(d) { return d.tiene_apoderado === 'si'; }
 // Secciones de un grupo: 'cliente' (ficha de registro) o 'cuenta' (apertura de cuenta, anexo).

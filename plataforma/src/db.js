@@ -183,7 +183,7 @@ const INVITADOS = [
 ];
 export const INVITADOS_DEMO = INVITADOS.map(({ email, nombres, apellido_paterno, apellido_materno, numero_documento }) => ({ email, nombre: `${nombres} ${apellido_paterno} ${apellido_materno}`, documento: `DNI ${numero_documento}` }));
 // Fichas de ejemplo completas (todas las secciones llenas), para revisar la plataforma y "Actualizar mis datos".
-const VERSION_EJEMPLO = 2;
+const VERSION_EJEMPLO = 3;
 function fichaEjemplo(i, inv) {
   const comun = {
     tipo_documento: 'DNI', tiene_rut: 'no', pais_nacimiento: 'PE', ciudad_nacimiento: 'Lima', nacionalidad: 'PE',
@@ -207,13 +207,13 @@ function fichaEjemplo(i, inv) {
       tiene_casa_propia: 'si', tiene_otros_inmuebles: 'si',
       objetivo_inversion: 'crecimiento', perfil_horizonte: '3', perfil_experiencia: ['plazo_fijo', 'fondos_mutuos', 'bonos_acciones'],
       perfil_conocimiento: '3', perfil_porcentaje: '2',
-      otra_residencia_fiscal: true, residencias_fiscales: [{ pais: 'ES', nit: '51234567X' }],
+      otra_residencia_fiscal: 'si', residencias_fiscales: [{ pais: 'ES', nit: '51234567X' }],
       autoriza_comercial: true, fecha_firma: '2026-12-01',
     };
   }
   return {
     ...comun, ...inv,
-    tiene_ruc: 'no', fecha_nacimiento: '1985-09-30', tiene_otras_nacionalidades: 'no', estado_civil: 'soltero', celular: '987654321',
+    tiene_ruc: 'no', otra_residencia_fiscal: 'no', fecha_nacimiento: '1985-09-30', tiene_otras_nacionalidades: 'no', estado_civil: 'soltero', celular: '987654321',
     distrito: 'Miraflores', tipo_via: 'Avenida', direccion: 'José Pardo 610, of. 402', codigo_postal: '15074',
     situacion_laboral: 'independiente', grado_instruccion: 'Universitaria', ocupacion: 'Arquitecto', centro_trabajo: 'Estudio Gómez Arquitectos',
     cargo: 'Socio fundador', actividad_empresa: 'Arquitectura y construcción', tiempo_laborando: 'De 3 a 5 años',

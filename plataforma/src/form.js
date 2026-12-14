@@ -329,7 +329,9 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
         return sec.showIf || c.showIf ? { ...c, showIf: (d, f) => visible(sec, d) && visible(c, d, f) } : c;
       });
       // Obligatorios arriba y opcionales abajo (se mantiene el orden dentro de cada grupo).
-      campos.sort((a, b) => Number(esOpcional(a)) - Number(esOpcional(b)));
+      // Un campo con alFinal va después de todo (p. ej. la residencia fiscal, debajo del código postal).
+      const orden = (c) => (c.alFinal ? 2 : Number(esOpcional(c)));
+      campos.sort((a, b) => orden(a) - orden(b));
       const el = h('section', { class: `pantalla pregunta${p.ocultarEtiquetas ? ' sin-etiquetas' : ''}` },
         h('div', { class: 'pantalla-cuerpo' },
           h('span', { class: 'etapa', text: etapas[p.etapa] || '' }),
@@ -372,7 +374,12 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
   return {
     get datos() { return datos; },
     get archivos() { return archivos; },
-    cargar(d) { datos = { ...iniciales(), ...structuredClone(d || {}) }; render(); },
+    cargar(d) {
+      datos = { ...iniciales(), ...structuredClone(d || {}) };
+      // Fichas antiguas: la residencia fiscal adicional era una casilla; ahora es Sí / No.
+      if (typeof datos.otra_residencia_fiscal === 'boolean') datos.otra_residencia_fiscal = datos.otra_residencia_fiscal ? 'si' : 'no';
+      render();
+    },
     nuevo() { datos = iniciales(); render(); },
     validar() {
       const er = validar(datos, { interno, grupo });
