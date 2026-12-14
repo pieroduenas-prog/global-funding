@@ -1,5 +1,5 @@
 import './style.css';
-import logoNegativo from './assets/logo-negativo.svg?raw';
+import logoColor from './assets/logo-color.svg?raw';
 import { crearFormulario } from './form.js';
 import { PANTALLAS, ETAPAS, PANTALLAS_CUENTA, ETAPAS_CUENTA } from './flujo.js';
 import { TERMINOS, PRIVACIDAD, DECLARACION, DOCUMENTOS, htmlLegal } from './legal.js';
@@ -17,6 +17,9 @@ const BORRADOR = 'gf_ficha_borrador';
 // Interruptor temporal: en false se puede pasar entre hojas sin completar los obligatorios.
 // El envío final sigue validando toda la ficha. Cambiar a true para volver a bloquear cada hoja.
 const VALIDAR_POR_HOJA = false;
+// Interruptor temporal (pedido de Piero, dic. 2026): en true se puede enviar la ficha y abrir cuentas sin completar
+// los campos obligatorios, para revisar el flujo. Cambiar a false para volver a exigirlos al enviar.
+const SIN_RESTRICCIONES = true;
 const ESTADOS = [
   { value: 'borrador', label: 'Borrador' },
   { value: 'enviada', label: 'Enviada por el cliente' },
@@ -45,9 +48,9 @@ function marco(contenido, { subtitulo = 'Persona natural', acciones = '' } = {})
   app.innerHTML = `
     <header class="cabecera">
       <div class="cabecera-in">
-        <a href="#/" class="logo" aria-label="Global Funding">${logoNegativo}</a>
+        <a href="#/" class="logo" aria-label="Global Funding">${logoColor}</a>
         <div class="cabecera-tit">
-          <span class="eyebrow">Ficha de registro de cliente</span>
+          <span class="eyebrow">Plataforma del inversionista</span>
           <span class="sub">${escapar(subtitulo)}</span>
         </div>
         <div class="cabecera-acc">${acciones}</div>
@@ -87,7 +90,7 @@ function vistaFlujo(opts) {
     irA(form.paso + 1);
   };
   const enviar = async (boton) => {
-    const errores = validar(form.datos, { grupo });
+    const errores = SIN_RESTRICCIONES ? [] : validar(form.datos, { grupo });
     if (errores.length) {
       const i = form.pasoConError(errores);
       if (i >= 0 && i !== form.paso) form.irA(i);
@@ -216,7 +219,7 @@ function vistaAcceso(modo = 'crear') {
           <p class="muted">Entrarás como <strong>${escapar(INVITADOS_DEMO[0].nombre)}</strong>, un cliente de ejemplo con su ficha ya enviada. Para probar una cuenta mancomunada, agrega como cotitular a ${escapar(INVITADOS_DEMO[1].nombre)} (${escapar(INVITADOS_DEMO[1].documento)}, ${escapar(INVITADOS_DEMO[1].email)}) y luego <button type="button" class="btn btn-link en-linea" data-invitado="1">entra como él</button> para aceptarla.</p>
         </div>` : ''}
       </div>
-    </div>`, { subtitulo: 'Plataforma del inversionista' });
+    </div>`, { subtitulo: 'Crea tu cuenta o ingresa' });
   document.body.classList.add('modo-flujo', 'modo-acceso');
   $('#f-acceso').onsubmit = async (e) => {
     e.preventDefault();
@@ -252,7 +255,7 @@ function vistaAcceso(modo = 'crear') {
 function vistaNuevaClave() {
   marco(`<div class="tarjeta login"><h1>Crea una nueva contraseña</h1>
     <form id="f-clave" class="grid"><div class="campo w12"><label class="label" for="pw">Nueva contraseña</label><input id="pw" type="password" autocomplete="new-password" minlength="8" required></div>
-    <div class="w12"><button class="btn btn-pri ancho">Guardar contraseña</button></div></form></div>`, { subtitulo: 'Plataforma del inversionista' });
+    <div class="w12"><button class="btn btn-pri ancho">Guardar contraseña</button></div></form></div>`, { subtitulo: 'Nueva contraseña' });
   $('#f-clave').onsubmit = async (e) => {
     e.preventDefault();
     if ($('#pw').value.length < 8) return aviso('Mínimo 8 caracteres', 'error');
@@ -315,7 +318,7 @@ async function vistaInicio(ruta) {
   let ficha = null;
   try { ficha = await miFicha(); } catch (err) { aviso(err.message, 'error'); }
   if (!ficha) { location.hash = '#/registro'; return; }
-  marco('<div class="plataforma"><p class="muted">Cargando…</p></div>', { subtitulo: 'Plataforma del inversionista', acciones: accionesUsuario(u) });
+  marco('<div class="plataforma"><p class="muted">Cargando…</p></div>', { subtitulo: 'Inicio', acciones: accionesUsuario(u) });
   document.body.classList.add('modo-plataforma');
   enlazarSalir();
   const [cuentas, invitaciones] = await Promise.all([misCuentas().catch(() => []), misInvitaciones().catch(() => [])]);

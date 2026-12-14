@@ -479,3 +479,16 @@ body.modo-acceso .contenido { justify-content: center; }
 .invitado { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--linea); }
 .invitado p { font-size: 12.5px; margin: 10px 0 0; line-height: 1.45; }
 .btn-link.en-linea { padding: 0; font-size: inherit; vertical-align: baseline; text-decoration: underline; }
+
+/* ---------- Cabecera blanca con logo a color (igual que la página web) ---------- */
+.cabecera, body.modo-flujo .cabecera, body.modo-plataforma .cabecera {
+  background: #FFFFFF; color: var(--azul); backdrop-filter: none;
+  border-bottom: 1px solid var(--linea); box-shadow: 0 2px 14px rgba(15,45,72,.08);
+}
+.cabecera .cabecera-tit { border-left-color: var(--linea); }
+.cabecera .eyebrow { color: var(--azul); }
+.cabecera .sub, body.modo-flujo .cabecera .sub { color: var(--gris-medio); }
+.cabecera .usuario { color: var(--gris); }
+.cabecera .cabecera-acc .btn-link { color: var(--azul-2); }
+.logo svg { height: 44px; }
+body.modo-flujo .logo svg { height: 36px; }
