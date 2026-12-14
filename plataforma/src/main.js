@@ -7,7 +7,7 @@ import { nombreCompleto, validar } from './schema.js';
 import {
   MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma, enlacesArchivos,
   registrarse, recuperarClave, cambiarClave, alCambiarSesion, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
-  misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta,
+  misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
 } from './db.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
@@ -211,6 +211,10 @@ function vistaAcceso(modo = 'crear') {
           ${crear ? '' : '<div class="w12 centro"><button type="button" class="btn btn-link" id="b-olvide">¿Olvidaste tu contraseña?</button></div>'}
         </form>
         <div id="acceso-msg"></div>
+        ${MODO_DEMO ? `<div class="invitado">
+          <button type="button" class="btn btn-sec ancho" data-invitado="0">Entrar sin registrarme</button>
+          <p class="muted">Entrarás como <strong>${escapar(INVITADOS_DEMO[0].nombre)}</strong>, un cliente de ejemplo con su ficha ya enviada. Para probar una cuenta mancomunada, agrega como cotitular a ${escapar(INVITADOS_DEMO[1].nombre)} (${escapar(INVITADOS_DEMO[1].documento)}, ${escapar(INVITADOS_DEMO[1].email)}) y luego <button type="button" class="btn btn-link en-linea" data-invitado="1">entra como él</button> para aceptarla.</p>
+        </div>` : ''}
       </div>
     </div>`, { subtitulo: 'Plataforma del inversionista' });
   document.body.classList.add('modo-flujo', 'modo-acceso');
@@ -234,6 +238,9 @@ function vistaAcceso(modo = 'crear') {
     } catch (err) { aviso(err.message, 'error'); }
     b.disabled = false;
   };
+  document.querySelectorAll('[data-invitado]').forEach((b) => {
+    b.onclick = async () => { try { await entrarComoInvitado(Number(b.dataset.invitado)); location.hash = '#/'; router(); } catch (err) { aviso(err.message, 'error'); } };
+  });
   const bo = $('#b-olvide');
   if (bo) bo.onclick = async () => {
     const email = $('#em').value.trim().toLowerCase();

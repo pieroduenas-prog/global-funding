@@ -111,6 +111,28 @@ export async function miFicha() {
   return data;
 }
 
+// ---- Acceso de invitado (solo modo demostración) ----
+// Dos clientes de ejemplo, ya con su ficha enviada, para revisar la plataforma sin registrarse.
+const INVITADOS = [
+  { email: 'invitado@globalfunding.pe', nombres: 'Ana', apellido_paterno: 'Pérez', apellido_materno: 'Rojas', numero_documento: '12345678' },
+  { email: 'invitado2@globalfunding.pe', nombres: 'Luis', apellido_paterno: 'Gómez', apellido_materno: 'Díaz', numero_documento: '87654321' },
+];
+export const INVITADOS_DEMO = INVITADOS.map(({ email, nombres, apellido_paterno, apellido_materno, numero_documento }) => ({ email, nombre: `${nombres} ${apellido_paterno} ${apellido_materno}`, documento: `DNI ${numero_documento}` }));
+export async function entrarComoInvitado(i = 0) {
+  if (!MODO_DEMO) throw new Error('El acceso de invitado solo está disponible en modo demostración');
+  const inv = INVITADOS[i];
+  const us = demo.leer(LS_USU);
+  let u = us.find((x) => x.email === inv.email);
+  if (!u) { u = { id: crypto.randomUUID(), email: inv.email, password: crypto.randomUUID() }; demo.escribir([...us, u], LS_USU); }
+  demo.guardarSesion({ id: u.id, email: u.email });
+  if (!demo.leer().some((f) => f.user_id === u.id)) {
+    const { email, ...d } = inv;
+    const datos = { ...d, email, tipo_documento: 'DNI', nacionalidad: 'PE', pais_nacimiento: 'PE', residente_peru: 'si', pais_residencia: 'PE', celular: '999888777',
+      perfil_horizonte: '3', perfil_experiencia: ['plazo_fijo', 'fondos_mutuos'], perfil_conocimiento: '3', perfil_porcentaje: '3', objetivo_inversion: 'crecimiento' };
+    await enviarFicha(datos, new Map());
+  }
+}
+
 // ---- Cuenta de usuario (correo y contraseña) ----
 const enlaceRetorno = () => `${location.origin}${location.pathname}`;
 const traducir = (m) => ({
