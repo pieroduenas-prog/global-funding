@@ -26,7 +26,7 @@ export const PANTALLAS = [
   },
   {
     tipo: 'pregunta', etapa: 0, titulo: '¿Dónde y cuándo naciste?',
-    campos: ['fecha_nacimiento', 'pais_nacimiento', 'ciudad_nacimiento', 'id_tributario_pais_natal', 'nacionalidad', 'tiene_otras_nacionalidades', 'otras_nacionalidades'],
+    campos: ['fecha_nacimiento', 'pais_nacimiento', 'ciudad_nacimiento', 'ciudad_nacimiento_ext', 'id_tributario_pais_natal', 'nacionalidad', 'tiene_otras_nacionalidades', 'otras_nacionalidades'],
   },
   {
     tipo: 'pregunta', etapa: 0, titulo: '¿Cuál es tu estado civil?',
@@ -80,8 +80,9 @@ export const PANTALLAS = [
     campos: ['origen_fondos_lugar', 'origen_fondos_paises', 'fuentes_fondos', 'fuentes_fondos_otros'],
   },
   {
-    tipo: 'pregunta', etapa: 2, titulo: '¿Cuánto ganas al mes?',
-    campos: ['moneda_ingresos', 'ingreso_mensual', 'ingreso_mensual_soles'],
+    tipo: 'pregunta', etapa: 2, titulo: '¿Cuál es tu ingreso mensual bruto?',
+    sub: 'Elige el rango de tus ingresos de un mes típico, antes de impuestos y descuentos.',
+    campos: ['ingreso_rango'], ocultarEtiquetas: true,
   },
   {
     tipo: 'pregunta', etapa: 2, titulo: '¿Cuál es tu patrimonio total aproximado?',
@@ -103,15 +104,13 @@ export const PANTALLAS = [
   },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuál es el objetivo principal de tu inversión?', campos: ['objetivo_inversion'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Por cuánto tiempo puedes mantener tu dinero invertido sin necesitarlo?', campos: ['perfil_horizonte'], ocultarEtiquetas: true },
-  { tipo: 'pregunta', etapa: 3, titulo: 'Si el valor de tu inversión cayera 15 % en pocos meses, ¿qué harías?', campos: ['perfil_riesgo'], ocultarEtiquetas: true },
-  { tipo: 'pregunta', etapa: 3, titulo: '¿En qué tipo de instrumentos has invertido antes?', campos: ['perfil_experiencia'], ocultarEtiquetas: true },
+  { tipo: 'pregunta', etapa: 3, titulo: '¿En qué has invertido antes?', sub: 'Puedes marcar más de una opción.', campos: ['perfil_experiencia'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuántos años de experiencia tienes invirtiendo?', campos: ['perfil_conocimiento'], ocultarEtiquetas: true },
-  { tipo: 'pregunta', etapa: 3, titulo: '¿Qué parte de tu patrimonio representa esta inversión?', campos: ['perfil_porcentaje'], ocultarEtiquetas: true },
+  { tipo: 'pregunta', etapa: 3, titulo: '¿Qué parte de tu patrimonio quieres invertir?', campos: ['perfil_porcentaje'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuánto piensas invertir?', campos: ['perfil_resultado', 'moneda_inversion', 'monto_pen', 'monto_usd'] },
   {
     tipo: 'pregunta', etapa: 3, titulo: '¿En qué cuentas te pagaremos?',
-    sub: 'Las cuentas deben estar a tu nombre. Las usaremos para los pagos y devoluciones que correspondan a tus inversiones.',
-    campos: ['cuentas_bancarias', 'note_eecc'],
+    campos: ['info_cuentas_titular', 'cuentas_bancarias'],
   },
   {
     tipo: 'intro', etapa: 4, ilustracion: 'firma', foto: 'sala', fotoPos: '50% 85%', boton: 'Continuar',

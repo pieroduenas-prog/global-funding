@@ -4,6 +4,7 @@
 // textarea, repeater, note. `w` = ancho en columnas (de 12). `showIf(d, fila)` controla la visibilidad.
 // `req` = obligatorio (booleano o función). Los campos con `crs` / `ubo` alimentan esos reportes.
 
+import { provinciasDe, distritosDe } from './catalogos.js';
 import { PAISES, NACIONALIDADES, DEPARTAMENTOS_PE, TIPOS_DOC, SI_NO, BANCOS, MONEDAS } from './catalogos.js';
 
 const esPeru = (v) => v === 'PE';
@@ -33,7 +34,12 @@ export const ESTADO_CIVIL = [
   { value: 'viudo', label: 'Viudo(a)' },
 ];
 
-export const PERFIL_PREGUNTAS = ['perfil_horizonte', 'perfil_riesgo', 'perfil_experiencia', 'perfil_conocimiento', 'perfil_porcentaje'];
+export const PERFIL_PREGUNTAS = ['perfil_horizonte', 'perfil_experiencia', 'perfil_conocimiento', 'perfil_porcentaje'];
+// Puntaje de experiencia: el nivel más alto entre lo marcado.
+const PUNTOS_EXPERIENCIA = { solo_ahorro: 1, plazo_fijo: 2, fondos_mutuos: 2, factoring: 3, prestamos_garantia: 3, bonos_acciones: 3, derivados_extranjero: 4 };
+const puntosPregunta = (d, k) => (k === 'perfil_experiencia'
+  ? Math.max(0, ...(Array.isArray(d[k]) ? d[k] : []).map((x) => PUNTOS_EXPERIENCIA[x] || 0))
+  : Number(d[k] || 0));
 export const TIPO_CAMBIO = 3.4; // soles por dólar, para convertir ingresos en US$
 export function ingresoSoles(d) {
   if (d.ingreso_mensual === '' || d.ingreso_mensual == null) return null;
@@ -56,21 +62,22 @@ export const SECCIONES = [
     titulo: 'Datos personales del titular',
     campos: [
       { id: 'apellido_paterno', label: 'Apellido paterno', type: 'text', w: 4, req: true },
-      { id: 'apellido_materno', label: 'Apellido materno', type: 'text', w: 4 },
+      { id: 'apellido_materno', label: 'Apellido materno', type: 'text', w: 4, req: true },
       { id: 'nombres', label: 'Nombres', type: 'text', w: 4, req: true },
       { id: 'tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
       { id: 'tipo_documento_otro', label: 'Especifique el documento', type: 'text', w: 3, req: true, showIf: (d) => d.tipo_documento === 'OTRO' },
       { id: 'numero_documento', label: 'N° de documento', type: 'text', w: 3, req: true },
-      { id: 'tiene_ruc', label: '¿Cuenta con RUC?', type: 'radio', w: 6, options: [{ value: 'si', label: 'Sí tengo RUC' }, { value: 'no', label: 'No tengo RUC' }] },
+      { id: 'tiene_ruc', label: '¿Cuenta con RUC?', type: 'radio', w: 6, req: true, options: [{ value: 'si', label: 'Sí tengo RUC' }, { value: 'no', label: 'No tengo RUC' }] },
       { id: 'ruc', label: 'RUC', type: 'text', w: 6, req: true, showIf: (d) => d.tiene_ruc === 'si', pattern: /^\d{11}$/, patternMsg: 'El RUC tiene 11 dígitos' },
       {
-        id: 'tiene_rut', label: '¿Cuenta con RUT?', type: 'radio', w: 6, options: [{ value: 'si', label: 'Sí tengo RUT' }, { value: 'no', label: 'No tengo RUT' }],
+        id: 'tiene_rut', label: '¿Cuenta con RUT?', type: 'radio', w: 6, req: true, options: [{ value: 'si', label: 'Sí tengo RUT' }, { value: 'no', label: 'No tengo RUT' }],
         help: 'El RUT es el Registro Único de Titulares de CAVALI. Lo tiene si ha invertido antes en la Bolsa de Valores de Lima.',
       },
       { id: 'rut', label: 'RUT', type: 'text', w: 6, req: true, showIf: (d) => d.tiene_rut === 'si' },
       { id: 'fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3, req: true },
       { id: 'pais_nacimiento', label: 'País de nacimiento', type: 'select', options: PAISES, w: 4, req: true, def: 'PE' },
-      { id: 'ciudad_nacimiento', label: 'Ciudad de nacimiento', type: 'text', w: 4, req: true },
+      { id: 'ciudad_nacimiento', label: 'Ciudad (departamento) de nacimiento', type: 'select', options: DEPARTAMENTOS_PE, w: 4, req: true, showIf: (d) => !d.pais_nacimiento || esPeru(d.pais_nacimiento) },
+      { id: 'ciudad_nacimiento_ext', label: 'Ciudad de nacimiento', type: 'text', w: 4, req: true, showIf: (d) => d.pais_nacimiento && !esPeru(d.pais_nacimiento) },
       { id: 'id_tributario_pais_natal', label: 'N° de identificación tributaria en su país de nacimiento', type: 'text', w: 4, req: true, showIf: (d) => d.pais_nacimiento && !esPeru(d.pais_nacimiento) },
       { id: 'nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 4, req: true, def: 'PE' },
       { id: 'tiene_otras_nacionalidades', label: '¿Tiene otra(s) nacionalidad(es)?', type: 'radio', options: SI_NO, w: 4, req: true },
@@ -110,8 +117,8 @@ export const SECCIONES = [
       },
       { id: 'note_no_domiciliado', type: 'note', w: 12, text: 'Como no domiciliado, registra tu dirección en el país donde resides. Si también tienes una dirección en el Perú, puedes agregarla al final como dirección de contacto.', showIf: (d) => d.residente_peru === 'no' },
       { id: 'departamento', label: 'Departamento', type: 'select', options: DEPARTAMENTOS_PE, w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
-      { id: 'provincia', label: 'Provincia', type: 'text', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
-      { id: 'distrito', label: 'Distrito', type: 'text', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
+      { id: 'provincia', label: 'Provincia', type: 'select', options: (d) => provinciasDe(d.departamento), w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
+      { id: 'distrito', label: 'Distrito', type: 'select', options: (d) => distritosDe(d.departamento, d.provincia), w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia) },
       {
         id: 'tipo_via', label: 'Tipo de vía', type: 'select', w: 4, req: true, showIf: (d) => esPeru(d.pais_residencia),
         options: ['Avenida', 'Jirón', 'Calle', 'Pasaje', 'Malecón', 'Carretera', 'Prolongación', 'Otro'].map((v) => ({ value: v, label: v })),
@@ -120,8 +127,8 @@ export const SECCIONES = [
       { id: 'direccion_extranjero', label: 'Dirección (calle, número, departamento o apartamento)', type: 'text', w: 12, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
       { id: 'region_extranjero', label: 'Estado / provincia / región', type: 'text', w: 4, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
       { id: 'ciudad_extranjero', label: 'Ciudad', type: 'text', w: 4, req: true, showIf: (d) => d.pais_residencia && !esPeru(d.pais_residencia) },
-      { id: 'codigo_postal', label: 'Código postal (opcional)', type: 'text', w: 4, showIf: (d) => !!d.pais_residencia },
-      { id: 'direccion_contacto_peru', label: 'Dirección de contacto en el Perú (opcional)', type: 'text', w: 8, showIf: (d) => d.residente_peru === 'no' },
+      { id: 'codigo_postal', label: 'Código postal', type: 'text', w: 4, showIf: (d) => !!d.pais_residencia },
+      { id: 'direccion_contacto_peru', label: 'Dirección de contacto en el Perú', type: 'text', w: 8, showIf: (d) => d.residente_peru === 'no' },
     ],
   },
   {
@@ -132,8 +139,8 @@ export const SECCIONES = [
       { id: 'conyuge_nombre', label: 'Apellidos y nombres', type: 'text', w: 12, req: true },
       { id: 'conyuge_tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
       { id: 'conyuge_numero_documento', label: 'N° de documento', type: 'text', w: 3, req: true },
-      { id: 'conyuge_fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3 },
-      { id: 'conyuge_nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, def: 'PE' },
+      { id: 'conyuge_fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3, req: true },
+      { id: 'conyuge_nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, def: 'PE', req: true },
       {
         id: 'regimen_patrimonial', label: 'Régimen patrimonial', type: 'radio', w: 8, req: (d) => d.estado_civil === 'casado',
         options: [
@@ -196,25 +203,26 @@ export const SECCIONES = [
         ].map((v) => ({ value: v, label: v })),
       },
       { id: 'fuentes_fondos_otros', label: 'Especifique otras fuentes', type: 'text', w: 12, req: true, showIf: (d) => (d.fuentes_fondos || []).includes('Otros') },
-      { id: 'moneda_ingresos', label: 'Moneda en que recibe sus ingresos', type: 'radio', options: MONEDAS, w: 4, req: true, def: 'PEN' },
       {
-        id: 'ingreso_mensual', label: 'Ingreso mensual promedio', type: 'number', w: 4, req: true,
-        help: 'Sueldo u otros ingresos de un mes típico, en la moneda indicada.',
-      },
-      {
-        id: 'ingreso_mensual_soles', label: `Equivalente en soles (TC ${TIPO_CAMBIO})`, type: 'computed', w: 4,
-        showIf: (d) => d.moneda_ingresos === 'USD',
-        calc: (d) => (ingresoSoles(d) == null ? null : `S/ ${ingresoSoles(d).toLocaleString('es-PE', { maximumFractionDigits: 2 })}`),
-        vacio: 'Ingrese el monto',
+        id: 'ingreso_rango', label: 'Ingreso mensual bruto aproximado (en soles)', type: 'radio', w: 12, req: true,
+        help: `Total de tus ingresos de un mes típico antes de impuestos y descuentos (sueldo, honorarios, alquileres u otros). Si los recibes en dólares, conviértelos con TC ${TIPO_CAMBIO}.`,
+        options: [
+          { value: 'hasta_5k', label: 'Hasta S/ 5,000' },
+          { value: '5k_10k', label: 'De S/ 5,000 a S/ 10,000' },
+          { value: '10k_20k', label: 'De S/ 10,000 a S/ 20,000' },
+          { value: '20k_50k', label: 'De S/ 20,000 a S/ 50,000' },
+          { value: 'mas_50k', label: 'Más de S/ 50,000' },
+        ],
       },
       {
         id: 'patrimonio_rango', label: 'Patrimonio total estimado (en soles)', type: 'radio', w: 12, req: true,
         help: `Inmuebles, vehículos, ahorros, inversiones y otros activos, menos deudas. En sociedad de gananciales incluya los bienes propios y comunes. Si tiene bienes en dólares, conviértalos con TC ${TIPO_CAMBIO}.`,
         options: [
-          { value: 'hasta_350k', label: 'Hasta S/ 350 mil' },
-          { value: '350k_1_7m', label: 'Entre S/ 350 mil y S/ 1.7 millones' },
-          { value: '1_7m_3_4m', label: 'Entre S/ 1.7 y S/ 3.4 millones' },
-          { value: 'mas_3_4m', label: 'Más de S/ 3.4 millones' },
+          { value: 'hasta_100k', label: 'Hasta S/ 100 mil' },
+          { value: '100k_250k', label: 'De S/ 100 mil a S/ 250 mil' },
+          { value: '250k_500k', label: 'De S/ 250 mil a S/ 500 mil' },
+          { value: '500k_1m', label: 'De S/ 500 mil a S/ 1 millón' },
+          { value: 'mas_1m', label: 'Más de S/ 1 millón' },
         ],
       },
       { id: 'tiene_casa_propia', label: 'Casa propia', type: 'radio', options: SI_NO, w: 4, req: true },
@@ -261,16 +269,16 @@ export const SECCIONES = [
       { id: 'apoderado_nombre', label: 'Apellidos y nombres', type: 'text', w: 12, req: true },
       { id: 'apoderado_tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
       { id: 'apoderado_numero_documento', label: 'N° de documento', type: 'text', w: 3, req: true },
-      { id: 'apoderado_fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3 },
-      { id: 'apoderado_nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, def: 'PE' },
-      { id: 'apoderado_pais_residencia', label: 'País de residencia', type: 'select', options: PAISES, w: 4, def: 'PE' },
+      { id: 'apoderado_fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3, req: true },
+      { id: 'apoderado_nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, def: 'PE', req: true },
+      { id: 'apoderado_pais_residencia', label: 'País de residencia', type: 'select', options: PAISES, w: 4, def: 'PE', req: true },
       { id: 'apoderado_direccion', label: 'Domicilio', type: 'text', w: 8, req: true },
       { id: 'apoderado_celular', label: 'Celular', type: 'tel', w: 4, req: true },
       { id: 'apoderado_email', label: 'Correo electrónico', type: 'email', w: 8, req: true },
       { id: 'apoderado_partida', label: 'Partida registral del poder', type: 'text', w: 4, req: true },
       { id: 'apoderado_asiento', label: 'N° de asiento', type: 'text', w: 4 },
       { id: 'apoderado_oficina_registral', label: 'Oficina registral', type: 'text', w: 4, req: true },
-      { id: 'apoderado_poder_archivo', label: 'Copia del poder (opcional)', type: 'file', w: 12, accept: 'application/pdf,image/*', help: 'Adjunta el poder en PDF o una foto legible (máx. 5 MB).' },
+      { id: 'apoderado_poder_archivo', label: 'Copia del poder', type: 'file', w: 12, accept: 'application/pdf,image/*', help: 'Adjunta el poder en PDF o una foto legible (máx. 5 MB).' },
     ],
   },
   {
@@ -289,28 +297,22 @@ export const SECCIONES = [
       {
         id: 'perfil_horizonte', label: '¿Por cuánto tiempo puede mantener su dinero invertido sin necesitarlo?', type: 'radio', w: 12, req: true,
         options: [
-          { value: '1', label: 'Menos de 3 meses' },
-          { value: '2', label: 'De 3 a 6 meses' },
-          { value: '3', label: 'De 6 a 12 meses' },
-          { value: '4', label: 'Más de 12 meses' },
+          { value: '1', label: 'Hasta 3 meses' },
+          { value: '2', label: 'Hasta 12 meses' },
+          { value: '3', label: 'Hasta 3 años' },
+          { value: '4', label: 'Más de 3 años' },
         ],
       },
       {
-        id: 'perfil_riesgo', label: 'Si el valor de su inversión cayera 15 % en pocos meses, usted…', type: 'radio', w: 12, req: true,
+        id: 'perfil_experiencia', label: '¿En qué has invertido antes? Puedes marcar más de una opción.', type: 'checks', w: 12, req: true,
         options: [
-          { value: '1', label: 'Vendería toda mi inversión' },
-          { value: '2', label: 'Vendería una parte' },
-          { value: '3', label: 'Esperaría a que se recupere' },
-          { value: '4', label: 'Aprovecharía para invertir más' },
-        ],
-      },
-      {
-        id: 'perfil_experiencia', label: '¿En qué tipo de instrumentos ha invertido antes?', type: 'radio', w: 12, req: true,
-        options: [
-          { value: '1', label: 'Solo ahorros o depósitos a plazo' },
-          { value: '2', label: 'Fondos mutuos o de inversión' },
-          { value: '3', label: 'Bonos, acciones o instrumentos de corto plazo' },
-          { value: '4', label: 'Derivados, divisas o inversiones en el extranjero' },
+          { value: 'solo_ahorro', label: 'Solo ahorré, no invertí', exclusiva: true },
+          { value: 'plazo_fijo', label: 'Depósito a plazo fijo' },
+          { value: 'fondos_mutuos', label: 'Fondos mutuos o de inversión' },
+          { value: 'factoring', label: 'Factoring' },
+          { value: 'prestamos_garantia', label: 'Préstamos con garantía' },
+          { value: 'bonos_acciones', label: 'Bonos o acciones' },
+          { value: 'derivados_extranjero', label: 'Derivados, divisas o inversiones en el extranjero' },
         ],
       },
       {
@@ -323,7 +325,7 @@ export const SECCIONES = [
         ],
       },
       {
-        id: 'perfil_porcentaje', label: '¿Qué parte de su patrimonio representa esta inversión?', type: 'radio', w: 12, req: true,
+        id: 'perfil_porcentaje', label: '¿Qué parte de tu patrimonio quieres invertir?', type: 'radio', w: 12, req: true,
         options: [
           { value: '1', label: 'Más del 50 %' },
           { value: '2', label: 'Entre 25 % y 50 %' },
@@ -340,8 +342,9 @@ export const SECCIONES = [
   {
     id: 'cuentas',
     titulo: 'Cuentas bancarias del titular',
-    intro: 'Las cuentas son para el abono de capital e intereses y deben estar a nombre del titular.',
+    intro: 'Las cuentas deben estar a nombre del titular. Se usarán para los pagos y devoluciones que correspondan a sus inversiones.',
     campos: [
+      { id: 'info_cuentas_titular', type: 'info', w: 12, titulo: 'Las cuentas deben estar a tu nombre', text: 'No aceptamos cuentas de terceros, aunque sean de familiares. Las usaremos para los pagos y devoluciones de tus inversiones. Los estados de cuenta te llegarán solo a tu correo.' },
       {
         id: 'cuentas_bancarias', label: 'Cuentas bancarias', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar cuenta',
         campos: [
@@ -367,7 +370,7 @@ export const SECCIONES = [
     titulo: 'Residencia fiscal (CRS) y FATCA',
     intro: 'Declaración jurada de residencia fiscal según el Decreto Supremo N° 256-2018-EF (intercambio automático de información financiera con SUNAT).',
     campos: [
-      { id: 'otra_residencia_fiscal', type: 'checkbox', w: 12, label: 'Declaro que soy residente fiscal o tengo obligaciones tributarias en otro país distinto al Perú.' },
+      { id: 'otra_residencia_fiscal', type: 'checkbox', w: 12, label: 'Soy residente fiscal en uno o más países distintos al Perú (por ejemplo, porque vivo allí o debo declarar impuestos allí como residente).' },
       {
         id: 'residencias_fiscales', label: 'Países de residencia fiscal distintos al Perú', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar país',
         showIf: (d) => !!d.otra_residencia_fiscal,
@@ -523,11 +526,11 @@ export const SECCIONES = [
 
 // Puntaje y perfil de riesgo (4 preguntas de 1 a 4 puntos).
 export function calcularPerfil(d) {
-  const vals = PERFIL_PREGUNTAS.map((k) => Number(d[k] || 0));
+  const vals = PERFIL_PREGUNTAS.map((k) => puntosPregunta(d, k));
   if (vals.some((v) => !v)) return null;
   const puntos = vals.reduce((a, b) => a + b, 0);
   const max = PERFIL_PREGUNTAS.length * 4;
-  const perfil = puntos <= 10 ? 'Conservador' : puntos <= 15 ? 'Moderado' : 'Agresivo';
+  const perfil = puntos <= 8 ? 'Conservador' : puntos <= 12 ? 'Moderado' : 'Agresivo';
   return { puntos, perfil, texto: `${perfil} (${puntos} de ${max} puntos)` };
 }
 

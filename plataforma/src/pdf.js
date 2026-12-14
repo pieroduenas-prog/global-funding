@@ -43,7 +43,7 @@ function valorTexto(c, v, d) {
   if (c.type === 'computed') return (c.calc && c.calc(d)) || '';
   if (v == null || v === '') return '';
   switch (c.type) {
-    case 'select': case 'radio': return etiqueta(c.options, v);
+    case 'select': case 'radio': return etiqueta(typeof c.options === 'function' ? c.options(d) : c.options, v) || String(v);
     case 'checks': return (v || []).map((x) => etiqueta(c.options, x)).join(', ');
     case 'date': return fmtFecha(v);
     case 'number': return fmtNum(v);
@@ -409,7 +409,7 @@ function anexos(d) {
       dato('Documento de identidad', docTxt(d.tipo_documento, d.numero_documento, d.tipo_documento_otro), 4),
       dato('RUC', d.ruc, 4),
       dato('Nacionalidad', gentilicio(d.nacionalidad) || '—', 4),
-      dato('País y ciudad de nacimiento', [pais(d.pais_nacimiento), d.ciudad_nacimiento].filter(Boolean).join(' – '), 6),
+      dato('País y ciudad de nacimiento', [pais(d.pais_nacimiento), d.ciudad_nacimiento_ext || d.ciudad_nacimiento].filter(Boolean).join(' – '), 6),
       dato('Residente en el Perú', siNo(d.residente_peru), 6),
       dato('Domicilio', domicilio(d), 12),
       dato('¿Su única residencia fiscal es el Perú?', (d.otra_residencia_fiscal ? 'No' : 'Sí'), 12),

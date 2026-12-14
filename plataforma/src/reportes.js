@@ -26,7 +26,7 @@ export function filasCRS(fichas) {
     const res = d.otra_residencia_fiscal ? (d.residencias_fiscales || []) : [];
     const extranjero = d.pais_residencia !== 'PE';
     return [
-      nombreCompleto(d), fecha(d.fecha_nacimiento), pais(d.pais_nacimiento), d.ciudad_nacimiento,
+      nombreCompleto(d), fecha(d.fecha_nacimiento), pais(d.pais_nacimiento), d.ciudad_nacimiento_ext || d.ciudad_nacimiento,
       doc(d.tipo_documento, d.tipo_documento_otro), d.numero_documento,
       d.pais_nacimiento === 'PE' ? d.ruc || d.numero_documento : d.id_tributario_pais_natal,
       c.banco, c.numero_cuenta, c.cci, d.email, d.celular || d.telefono_fijo, direccion(d),

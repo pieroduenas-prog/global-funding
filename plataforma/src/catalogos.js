@@ -79,3 +79,14 @@ export function gentilicio(codigo, { fem = false } = {}) {
 }
 export const NACIONALIDADES = PAISES.map((p) => ({ value: p.value, label: gentilicio(p.value) }))
   .sort((a, b) => (a.value === 'PE' ? -1 : b.value === 'PE' ? 1 : a.label.localeCompare(b.label, 'es')));
+
+// Ubigeo (INEI): provincias y distritos por departamento.
+import UBIGEO from './ubigeo.json';
+const claveDep = (dep) => String(dep || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+const opcion = (v) => ({ value: v, label: v });
+export function provinciasDe(dep) {
+  return Object.keys(UBIGEO[claveDep(dep)] || {}).sort((a, b) => a.localeCompare(b, 'es')).map(opcion);
+}
+export function distritosDe(dep, prov) {
+  return ((UBIGEO[claveDep(dep)] || {})[prov] || []).map(opcion);
+}

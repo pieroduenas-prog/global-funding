@@ -7,6 +7,11 @@ const INDICE = {};
 for (const sec of SECCIONES) for (const c of sec.campos) INDICE[c.id] = { campo: c, seccion: sec };
 
 let uid = 0;
+// Un campo es opcional si nunca es obligatorio (req ausente o falso). Los que dependen de otras respuestas no cuentan.
+const SIN_ENTRADA = ['note', 'info', 'computed', 'checkbox', 'repeater'];
+const quitarOpcionalDelTexto = /\s*\((opcional)\)\s*$/i;
+const INTERNOS = new Set(SECCIONES.filter((x) => x.interno).flatMap((x) => x.campos.map((c) => c.id)));
+function esOpcional(c) { return !SIN_ENTRADA.includes(c.type) && !c.req && !INTERNOS.has(c.id) && !quitarOpcionalDelTexto.test(c.label || ''); }
 const h = (tag, attrs = {}, ...hijos) => {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -50,6 +55,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
       const ok = visible(r.item, datos, fila);
       r.el.hidden = !ok;
       if (r.tipo === 'campo' && r.reqMark) r.reqMark.hidden = !esRequerido(r.item, datos, fila);
+      if (r.actualizar && ok) r.actualizar();
       if (r.tipo === 'computed') {
         const t = r.item.calc ? r.item.calc(datos) : null;
         r.valor.textContent = t || r.item.vacio || '—';
@@ -82,10 +88,21 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
     const val = obj[c.id];
     switch (c.type) {
       case 'select': {
-        const s = h('select', { id, onchange: (e) => set(e.target.value) },
-          h('option', { value: '', text: 'Seleccione…' }),
-          c.options.map((o) => h('option', { value: o.value, text: o.label, selected: o.value === val })));
-        return { input: s, id };
+        const s = h('select', { id, onchange: (e) => set(e.target.value) });
+        // Las opciones pueden depender de otros datos (p. ej. provincias del departamento elegido).
+        let clave = null;
+        const pintarOpciones = () => {
+          const opts = typeof c.options === 'function' ? c.options(datos, obj) : c.options;
+          const k = opts.map((o) => o.value).join('|');
+          if (k === clave) return;
+          clave = k;
+          const actual = obj[c.id];
+          s.replaceChildren(h('option', { value: '', text: opts.length ? 'Seleccione…' : 'Elija primero la opción anterior' }),
+            ...opts.map((o) => h('option', { value: o.value, text: o.label, selected: o.value === actual })));
+          if (actual && !opts.some((o) => o.value === actual)) { obj[c.id] = ''; s.value = ''; }
+        };
+        pintarOpciones();
+        return { input: s, id, actualizar: typeof c.options === 'function' ? pintarOpciones : null };
       }
       case 'radio': {
         const name = `r${uid}`;
@@ -98,19 +115,36 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
       }
       case 'checks': {
         const actual = () => (Array.isArray(obj[c.id]) ? obj[c.id] : []);
-        return {
-          input: h('div', { class: 'opciones' },
-            c.options.map((o) => h('label', { class: 'opcion' },
-              h('input', {
+        // Una opción "exclusiva" (p. ej. "Solo ahorré, no invertí") desmarca y bloquea las demás.
+        const exclusivas = c.options.filter((o) => o.exclusiva).map((o) => o.value);
+        const cajas = [];
+        const sincronizar = () => {
+          const a = actual();
+          const bloqueo = a.some((x) => exclusivas.includes(x));
+          for (const cb of cajas) {
+            cb.checked = a.includes(cb.value);
+            cb.disabled = bloqueo && !exclusivas.includes(cb.value);
+            cb.closest('.opcion').classList.toggle('deshabilitada', cb.disabled);
+          }
+        };
+        const grupo = h('div', { class: 'opciones' },
+          c.options.map((o) => h('label', { class: `opcion${o.exclusiva ? ' opcion-exclusiva' : ''}` },
+            (() => {
+              const cb = h('input', {
                 type: 'checkbox', value: o.value, checked: actual().includes(o.value),
                 onchange: (e) => {
-                  const a = actual().filter((x) => x !== o.value);
-                  if (e.target.checked) a.push(o.value);
+                  let a = actual().filter((x) => x !== o.value);
+                  if (e.target.checked) a = o.exclusiva ? [o.value] : [...a.filter((x) => !exclusivas.includes(x)), o.value];
                   set(c.options.map((x) => x.value).filter((x) => a.includes(x)));
+                  sincronizar();
                 },
-              }),
-              h('span', { text: o.label })))),
-        };
+              });
+              cajas.push(cb);
+              return cb;
+            })(),
+            h('span', { text: o.label }))));
+        sincronizar();
+        return { input: grupo };
       }
       case 'file': {
         // El archivo se guarda en memoria y se sube al enviar o guardar la ficha.
@@ -190,12 +224,13 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
       registro.push({ el, item: c, fila: filaFn, tipo: 'campo', reqMark, grupo });
       return el;
     }
-    const { input, id } = control(c, obj, ruta);
+    const { input, id, actualizar } = control(c, obj, ruta);
     const reqMark = h('span', { class: 'req', text: ' *' });
-    const lbl = id ? h('label', { class: 'label', for: id }, c.label, reqMark) : h('span', { class: 'label' }, c.label, reqMark);
+    const opcional = esOpcional(c) ? h('span', { class: 'opcional', text: ' (opcional)' }) : null;
+    const lbl = id ? h('label', { class: 'label', for: id }, c.label, reqMark, opcional) : h('span', { class: 'label' }, c.label, reqMark, opcional);
     const el = h('div', { class: `campo w${c.w || 12}`, 'data-ruta': ruta },
       lbl, input, c.help ? h('div', { class: 'ayuda', text: c.help }) : null, h('div', { class: 'msg-error' }));
-    registro.push({ el, item: c, fila: filaFn, tipo: 'campo', reqMark, grupo });
+    registro.push({ el, item: c, fila: filaFn, tipo: 'campo', reqMark, grupo, actualizar });
     return el;
   }
 
@@ -290,6 +325,8 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
         const { campo: c, seccion: sec } = ix;
         return sec.showIf || c.showIf ? { ...c, showIf: (d, f) => visible(sec, d) && visible(c, d, f) } : c;
       });
+      // Obligatorios arriba y opcionales abajo (se mantiene el orden dentro de cada grupo).
+      campos.sort((a, b) => Number(esOpcional(a)) - Number(esOpcional(b)));
       const el = h('section', { class: `pantalla pregunta${p.ocultarEtiquetas ? ' sin-etiquetas' : ''}` },
         h('div', { class: 'pantalla-cuerpo' },
           h('span', { class: 'etapa', text: etapas[p.etapa] || '' }),

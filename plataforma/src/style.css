@@ -382,3 +382,10 @@ body.modo-flujo .flujo { justify-content: center; }
 .archivo-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--fondo-2); border-radius: 8px; padding: 4px 4px 4px 10px; font-size: 13px; max-width: 100%; }
 .archivo-chip a, .archivo-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .archivo-chip .btn-quitar { width: 26px; height: 26px; font-size: 18px; }
+
+.label .opcional { font-weight: 500; color: var(--gris-medio); }
+.opcion.deshabilitada { opacity: .45; cursor: not-allowed; }
+.opcion-exclusiva { border-style: dashed; }
+/* Preguntas únicas con muchas opciones: dos columnas para que entren en la pantalla */
+body.modo-flujo .pantalla.sin-etiquetas .opciones:has(> :nth-child(6)) { grid-template-columns: 1fr 1fr; max-width: none; }
+@media (max-width: 520px) { body.modo-flujo .pantalla.sin-etiquetas .opciones:has(> :nth-child(6)) { grid-template-columns: 1fr; } }
