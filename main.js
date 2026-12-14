@@ -5,7 +5,7 @@ const URL_REGISTRO = "https://pieroduenas-prog.github.io/gf-ficha-registro/";
 
 document.querySelectorAll("[data-registro]").forEach((a) => {
   // "crear" abre la pestaña Crear cuenta; "ingresar", la pestaña Ingresar de la plataforma
-  a.href = URL_REGISTRO + (a.dataset.registro === "ingresar" ? "#/ingresar" : "#/crear-cuenta");
+  a.href = URL_REGISTRO + (a.dataset.registro === "ingresar" ? "#/ingresar" : "#/registrate");
   a.rel = "noopener";
 });
 
