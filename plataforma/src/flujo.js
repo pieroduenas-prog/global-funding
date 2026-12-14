@@ -1,3 +1,4 @@
+import { soloAhorro } from './schema.js';
 // Flujo del formulario público: una pantalla por pregunta, con pantallas de introducción por etapa.
 // Cada pantalla de tipo 'pregunta' lista ids de campos definidos en schema.js.
 // Una pantalla se salta sola si su showIf es falso o si ninguno de sus campos aplica.
@@ -96,7 +97,8 @@ export const PANTALLAS = [
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuál es el objetivo principal de tu inversión?', campos: ['objetivo_inversion'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Por cuánto tiempo puedes mantener tu dinero invertido sin necesitarlo?', campos: ['perfil_horizonte'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿En qué has invertido antes?', sub: 'Puedes marcar más de una opción.', campos: ['perfil_experiencia'], ocultarEtiquetas: true },
-  { tipo: 'pregunta', etapa: 3, titulo: '¿Cuántos años de experiencia tienes invirtiendo?', campos: ['perfil_conocimiento'], ocultarEtiquetas: true },
+  // Si marcó "Solo ahorré, no invertí", la respuesta es "Ninguna" y esta pantalla se salta.
+  { tipo: 'pregunta', etapa: 3, titulo: '¿Cuántos años de experiencia tienes invirtiendo?', campos: ['perfil_conocimiento'], ocultarEtiquetas: true, showIf: (d) => !soloAhorro(d) },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Qué parte de tu patrimonio quieres invertir?', campos: ['perfil_porcentaje', 'perfil_resultado'] },
   {
     tipo: 'intro', etapa: 4, ilustracion: 'firma', foto: 'sala', fotoPos: '50% 85%', boton: 'Continuar',

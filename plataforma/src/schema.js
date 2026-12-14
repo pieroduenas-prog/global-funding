@@ -34,6 +34,7 @@ export const ESTADO_CIVIL = [
   { value: 'viudo', label: 'Viudo(a)' },
 ];
 
+export const soloAhorro = (d) => Array.isArray(d.perfil_experiencia) && d.perfil_experiencia.includes('solo_ahorro');
 export const PERFIL_PREGUNTAS = ['perfil_horizonte', 'perfil_experiencia', 'perfil_conocimiento', 'perfil_porcentaje'];
 // Puntaje de experiencia: el nivel más alto entre lo marcado.
 const PUNTOS_EXPERIENCIA = { solo_ahorro: 1, plazo_fijo: 2, fondos_mutuos: 2, factoring: 3, prestamos_garantia: 3, bonos_acciones: 3, derivados_extranjero: 4 };
@@ -322,6 +323,8 @@ export const SECCIONES = [
       },
       {
         id: 'perfil_experiencia', label: '¿En qué has invertido antes? Puedes marcar más de una opción.', type: 'checks', w: 12, req: true,
+        // Si solo ahorró, su experiencia invirtiendo es "Ninguna" (la pregunta de años se salta).
+        alCambiar: (d) => { if (soloAhorro(d)) { d.perfil_conocimiento = '1'; return ['perfil_conocimiento']; } return []; },
         options: [
           { value: 'solo_ahorro', label: 'Solo ahorré, no invertí', exclusiva: true },
           { value: 'plazo_fijo', label: 'Depósito a plazo fijo' },

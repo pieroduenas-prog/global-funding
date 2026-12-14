@@ -82,6 +82,8 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
       // Un campo puede ajustar otros al cambiar (p. ej. país de residencia según domicilio).
       const cambiados = c.alCambiar ? c.alCambiar(obj) || [] : [];
       for (const cid of cambiados) {
+        const radios = contenedor.querySelectorAll(`[data-ruta="${CSS.escape(cid)}"] input[type=radio]`);
+        if (radios.length) { radios.forEach((r) => { r.checked = r.value === obj[cid]; }); continue; }
         const ctl = contenedor.querySelector(`[data-ruta="${CSS.escape(cid)}"] select, [data-ruta="${CSS.escape(cid)}"] input`);
         if (ctl) ctl.value = obj[cid] ?? '';
       }
