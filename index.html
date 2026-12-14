@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=40">
+  <link rel="stylesheet" href="./styles.css?v=41">
 <script>
   // Al cargar o recargar, la página siempre abre en el inicio
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -73,10 +73,21 @@
             <span>Celular <b>*</b></span>
             <input name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ingresar celular" required>
           </label>
-          <label class="field">
-            <span>DNI <b>*</b></span>
-            <input name="numero_documento" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Ingresar DNI" required>
-          </label>
+          <div class="lead-form__doc">
+            <label class="field">
+              <span>Tipo de documento <b>*</b></span>
+              <select name="tipo_documento" required>
+                <option value="DNI" selected>DNI</option>
+                <option value="CE">Carné de extranjería</option>
+                <option value="PAS">Pasaporte</option>
+                <option value="PTP">PTP / CPP</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Número de documento <b>*</b></span>
+              <input name="numero_documento" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Ingresar número" required>
+            </label>
+          </div>
           <label class="field">
             <span>Correo electrónico (opcional)</span>
             <input name="email" type="email" autocomplete="email" placeholder="Ingresar correo">
@@ -318,6 +329,6 @@
 
 <script src="./legal.js?v=37"></script>
 <script src="./config.js?v=39"></script>
-<script src="./main.js?v=40"></script>
+<script src="./main.js?v=41"></script>
 </body>
 </html>

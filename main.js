@@ -47,7 +47,11 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     const errores = [];
     if (valor("nombre").length < 3) errores.push(["nombre", "Ingrese sus nombres y apellidos."]);
     if (!/^\+?\d{9,15}$/.test(valor("celular").replace(/[\s-]/g, ""))) errores.push(["celular", "Ingrese un celular válido (9 dígitos)."]);
-    if (!/^\d{8}$/.test(valor("numero_documento"))) errores.push(["numero_documento", "El DNI tiene 8 dígitos."]);
+    if (valor("tipo_documento") === "DNI") {
+      if (!/^\d{8}$/.test(valor("numero_documento"))) errores.push(["numero_documento", "El DNI tiene 8 dígitos."]);
+    } else if (!/^[A-Za-z0-9]{6,15}$/.test(valor("numero_documento"))) {
+      errores.push(["numero_documento", "Revise el número de documento."]);
+    }
     if (valor("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor("email"))) errores.push(["email", "Revise el correo electrónico."]);
     return errores;
   };
@@ -62,6 +66,12 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
 
   form.addEventListener("input", () => { actualizar(); limpiar(); });
   form.addEventListener("change", (e) => {
+    if (e.target.name === "tipo_documento") {
+      const dni = e.target.value === "DNI";
+      const num = campo("numero_documento");
+      num.maxLength = dni ? 8 : 15;
+      num.inputMode = dni ? "numeric" : "text";
+    }
     if (e.target.name === "moneda") pintarMontos(e.target.value);
     actualizar();
   });
@@ -89,7 +99,7 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     if (validar1().length) { irA(1); btnSig.click(); return; }
     const prospecto = {
       nombre: valor("nombre"),
-      tipo_documento: "DNI",
+      tipo_documento: valor("tipo_documento"),
       numero_documento: valor("numero_documento"),
       celular: valor("celular"),
       email: valor("email").toLowerCase() || null,

@@ -530,3 +530,8 @@ html { scroll-padding-top: var(--hdr, 73px); }
   #cita-montos .opcion span { font-size: .9rem; padding: 10px 12px; }
 }
 .opcion input:checked + span { border-color: var(--azul); background: #D6E4F2; box-shadow: inset 0 0 0 1px var(--azul); }
+
+/* v41: tipo y número de documento en una fila */
+.lead-form__doc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; }
+.lead-form__doc input, .lead-form__doc select { height: 44px; }
+@media (max-width: 479px) { .lead-form__doc { grid-template-columns: 1fr; } }
