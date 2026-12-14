@@ -4,7 +4,7 @@
 -- El cliente cambia sus datos desde la plataforma y confirma con un código enviado a su correo (como las cuentas).
 -- La ficha queda con los datos nuevos y cada actualización se guarda como anexo: datos anteriores, datos nuevos,
 -- lista de cambios y constancia del código. El equipo la revisa ("por_revisar" → "revisada" u "observada").
--- Documento, nombres y correo no se cambian desde aquí (se piden al equipo con sustento).
+-- Documento, nombres, correo y datos de nacimiento no se cambian desde aquí (se piden al equipo con sustento).
 
 create table if not exists public.fichas_actualizaciones (
   id uuid primary key default gen_random_uuid(),
@@ -42,6 +42,8 @@ declare
   v_campos text[];
   v_id uuid;
   k text;
+  v_fijos text[] := array['tipo_documento', 'tipo_documento_otro', 'numero_documento', 'nombres', 'apellido_paterno',
+                            'apellido_materno', 'fecha_nacimiento', 'pais_nacimiento', 'ciudad_nacimiento', 'ciudad_nacimiento_ext'];
 begin
   if auth.uid() is null then raise exception 'Inicia sesión para actualizar tus datos'; end if;
   select * into f from public.fichas_cliente where user_id = auth.uid() for update;
@@ -50,10 +52,10 @@ begin
   if public.codigo_verificado_reciente() is null then raise exception 'Confirma la actualización con el código enviado a tu correo'; end if;
 
   -- Los datos que identifican al cliente se conservan siempre.
-  v_nuevos := coalesce(p_datos, '{}'::jsonb) - array['tipo_documento', 'tipo_documento_otro', 'numero_documento', 'nombres',
-                                                      'apellido_paterno', 'apellido_materno', 'email'];
-  foreach k in array array['tipo_documento', 'tipo_documento_otro', 'numero_documento', 'nombres', 'apellido_paterno', 'apellido_materno'] loop
-    if f.datos ? k then v_nuevos := v_nuevos || jsonb_build_object(k, f.datos->k); end if;
+  -- Si alguno estaba vacío, el cliente puede completarlo; si ya tenía valor, se conserva.
+  v_nuevos := coalesce(p_datos, '{}'::jsonb) - 'email';
+  foreach k in array v_fijos loop
+    if coalesce(f.datos->>k, '') <> '' then v_nuevos := v_nuevos || jsonb_build_object(k, f.datos->k); end if;
   end loop;
   v_nuevos := v_nuevos || jsonb_build_object('email', f.email);
 

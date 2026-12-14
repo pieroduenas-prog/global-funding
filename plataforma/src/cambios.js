@@ -3,7 +3,10 @@ import { seccionesDe, visible, limpiar, calcularPerfil } from './schema.js';
 import { etiqueta } from './catalogos.js';
 
 // Datos que identifican al cliente: no se cambian desde la plataforma (se piden al equipo, con sustento).
-export const BLOQUEADOS = ['tipo_documento', 'tipo_documento_otro', 'numero_documento', 'nombres', 'apellido_paterno', 'apellido_materno', 'email'];
+export const BLOQUEADOS = [
+  'tipo_documento', 'tipo_documento_otro', 'numero_documento', 'nombres', 'apellido_paterno', 'apellido_materno', 'email',
+  'fecha_nacimiento', 'pais_nacimiento', 'ciudad_nacimiento', 'ciudad_nacimiento_ext',
+];
 
 // Datos del acto de firma de la ficha: no cambian con una actualización.
 export const DE_LA_FIRMA = ['lugar_firma', 'fecha_firma'];
@@ -26,6 +29,8 @@ export function textoValor(c, v, d) {
   }
 }
 
+// Un dato bloqueado solo se puede completar si estaba vacío.
+export const lleno = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
 const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 // Lista de cambios [{ id, label, antes, despues }] en el orden de la ficha.
@@ -35,7 +40,7 @@ export function cambiosFicha(antesBruto, despuesBruto) {
   for (const s of seccionesDe('cliente')) {
     if (s.interno) continue;
     for (const c of s.campos) {
-      if (c.type === 'note' || c.type === 'info' || BLOQUEADOS.includes(c.id) || DE_LA_FIRMA.includes(c.id)) continue;
+      if (c.type === 'note' || c.type === 'info' || DE_LA_FIRMA.includes(c.id) || (BLOQUEADOS.includes(c.id) && lleno(antesBruto?.[c.id]))) continue;
       const tA = visible(s, antes) && visible(c, antes) ? textoValor(c, antes[c.id], antes) : '';
       const tD = visible(s, despues) && visible(c, despues) ? textoValor(c, despues[c.id], despues) : '';
       if (c.type === 'computed' ? tA !== tD : (!igual(antes[c.id], despues[c.id]) && tA !== tD)) {

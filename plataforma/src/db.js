@@ -1,6 +1,7 @@
 // Capa de datos: Supabase si hay variables de entorno; si no, modo demostración en el navegador.
 import { createClient } from '@supabase/supabase-js';
 import { limpiar, nombreCompleto } from './schema.js';
+import { BLOQUEADOS } from './cambios.js';
 
 // Prioridad: variables de entorno del build (Vercel/Netlify) y, si no hay, el archivo config.js del sitio.
 const CFG = (typeof window !== 'undefined' && window.GF_CONFIG) || {};
@@ -113,7 +114,7 @@ export async function miFicha() {
 
 // ---- Actualización de datos (anexo de la ficha, confirmado con código) ----
 const LS_ACT = 'gf_demo_actualizaciones';
-const CLAVES_FIJAS = ['tipo_documento', 'tipo_documento_otro', 'numero_documento', 'nombres', 'apellido_paterno', 'apellido_materno'];
+const CLAVES_FIJAS = BLOQUEADOS.filter((k) => k !== 'email');
 export async function actualizarMisDatos(datos, cambios, archivos) {
   const f = await miFicha();
   if (!f) throw new Error('Primero envía tu ficha de cliente');
@@ -123,7 +124,7 @@ export async function actualizarMisDatos(datos, cambios, archivos) {
     const u = demo.sesion();
     if (f.estado === 'observada') throw new Error('Tu ficha está observada: corrígela desde "Corregir mi ficha"');
     if (!demo.codigoReciente()) throw new Error('Confirma la actualización con el código enviado a tu correo');
-    for (const k of CLAVES_FIJAS) { if (k in f.datos) nuevos[k] = f.datos[k]; else delete nuevos[k]; }
+    for (const k of CLAVES_FIJAS) { const v = f.datos[k]; if (v != null && v !== '') nuevos[k] = v; }
     nuevos.email = f.email;
     const claves = [...new Set([...Object.keys(nuevos), ...Object.keys(f.datos)])];
     const campos = claves.filter((k) => JSON.stringify(nuevos[k] ?? null) !== JSON.stringify(f.datos[k] ?? null)).sort();
@@ -190,7 +191,7 @@ export async function entrarComoInvitado(i = 0) {
   demo.guardarSesion({ id: u.id, email: u.email });
   if (!demo.leer().some((f) => f.user_id === u.id)) {
     const { email, ...d } = inv;
-    const datos = { ...d, email, tipo_documento: 'DNI', nacionalidad: 'PE', pais_nacimiento: 'PE', residente_peru: 'si', pais_residencia: 'PE', celular: '999888777',
+    const datos = { ...d, email, tipo_documento: 'DNI', nacionalidad: 'PE', pais_nacimiento: 'PE', residente_peru: 'si', pais_residencia: 'PE', celular: '999888777', fecha_nacimiento: i ? '1985-09-30' : '1988-05-12', ciudad_nacimiento: 'Lima',
       perfil_horizonte: '3', perfil_experiencia: ['plazo_fijo', 'fondos_mutuos'], perfil_conocimiento: '3', perfil_porcentaje: '3', objetivo_inversion: 'crecimiento' };
     await enviarFicha(datos, new Map());
   }

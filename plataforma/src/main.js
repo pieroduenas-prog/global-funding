@@ -10,7 +10,7 @@ import {
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion,
 } from './db.js';
-import { cambiosFicha, BLOQUEADOS, DE_LA_FIRMA } from './cambios.js';
+import { cambiosFicha, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -442,7 +442,7 @@ async function vistaActualizarDatos() {
     pantallas, etapas: ETAPAS, grupo: 'cliente',
     claveBorrador: `gf_actualizacion_borrador_${u.id}`, subtitulo: 'Actualizar mis datos', acciones: accionesUsuario(u),
     textoEnviar: 'Guardar con código',
-    inicial: (borrador) => ({ ...ficha.datos, ...(borrador || {}), ...Object.fromEntries(BLOQUEADOS.filter((k) => k in ficha.datos).map((k) => [k, ficha.datos[k]])), email: ficha.email }),
+    inicial: (borrador) => ({ ...ficha.datos, ...(borrador || {}), ...Object.fromEntries(BLOQUEADOS.filter((k) => lleno(ficha.datos[k])).map((k) => [k, ficha.datos[k]])), email: ficha.email }),
     alEnviar: async (f) => {
       const datos = structuredClone(f.datos);
       for (const k of DE_LA_FIRMA) { if (k in ficha.datos) datos[k] = ficha.datos[k]; else delete datos[k]; }
@@ -460,18 +460,23 @@ async function vistaActualizarDatos() {
       return true;
     },
   });
-  // Documento y nombres no se cambian aquí.
-  const nota = 'Para cambiar tu documento o tu nombre, escríbenos a inversionista@globalfunding.com.pe';
+  // Datos de identidad y de nacimiento: no se cambian aquí (se piden al equipo, con sustento).
+  const nota = 'Tu documento, nombre y datos de nacimiento no se cambian desde aquí. Si hay un error, escríbenos a inversionista@globalfunding.com.pe';
+  const grids = new Set();
   for (const k of BLOQUEADOS) {
-    document.querySelectorAll(`#ficha [data-ruta="${k}"] input, #ficha [data-ruta="${k}"] select`).forEach((el) => {
-      if (el.tagName === 'SELECT') el.disabled = true; else el.readOnly = true;
-      el.title = k === 'email' ? 'Es el correo de tu usuario' : nota;
+    const cont = document.querySelector(`#ficha [data-ruta="${k}"]`);
+    if (!cont || (k !== 'email' && !lleno(ficha.datos[k]))) continue; // si estaba vacío, puede completarlo
+    cont.classList.add('bloqueado');
+    cont.querySelectorAll('input, select, textarea, button').forEach((el) => {
+      if (el.tagName === 'INPUT' && !['checkbox', 'radio'].includes(el.type)) el.readOnly = true; else el.disabled = true;
+      el.tabIndex = -1;
+      el.title = k === 'email' ? 'Es el correo de tu usuario' : 'Dato que no se cambia desde la plataforma';
     });
+    grids.add(cont.parentElement);
   }
+  grids.forEach((g) => g.insertAdjacentHTML('beforeend', `<p class="w12 help-bloqueado">🔒 ${escapar(nota)}.</p>`));
   // Lugar y fecha son de la firma original de la ficha.
   for (const k of DE_LA_FIRMA) { const el = document.querySelector(`#ficha [data-ruta="${k}"]`); if (el) el.hidden = true; }
-  const p = document.querySelector('#ficha [data-ruta="numero_documento"]');
-  if (p && !p.parentElement.querySelector('.help-bloqueado')) p.parentElement.insertAdjacentHTML('beforeend', `<p class="w12 help-bloqueado">🔒 ${escapar(nota)}.</p>`);
   return form;
 }
 
