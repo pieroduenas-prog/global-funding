@@ -90,7 +90,7 @@ function demoCuentaInicial(f) {
   const datos = { ...datosCuentaDeFicha(f.datos), tipo_titularidad: 'individual' };
   const previa = cuentas.find((c) => c.ficha_id === f.id && c.inicial);
   if (previa) {
-    if (['por_revisar', 'observada'].includes(previa.estado)) { previa.datos = datos; demo.escribir(cuentas, LS_CUE); }
+    previa.datos = datos; demo.escribir(cuentas, LS_CUE); // la ficha (corregida o actualizada) manda
     return;
   }
   cuentas.push({
@@ -131,7 +131,7 @@ export async function enviarFicha(datos, archivos) {
 export async function miFicha() {
   const u = await sesionActual();
   if (!u) return null;
-  if (MODO_DEMO) return demo.leer().find((f) => f.user_id === u.id) || null;
+  if (MODO_DEMO) { refrescarEjemplo(u); return demo.leer().find((f) => f.user_id === u.id) || null; }
   const { data, error } = await supabase.from(TABLA).select('*').eq('user_id', u.id).maybeSingle();
   if (error) throw new Error(error.message);
   return data;
@@ -160,6 +160,7 @@ export async function actualizarMisDatos(datos, cambios, archivos) {
     const i = l.findIndex((x) => x.id === f.id);
     l[i] = { ...l[i], datos: nuevos, updated_at: act.created_at };
     demo.escribir(l);
+    demoCuentaInicial(l[i]);
     return { id: act.id, campos };
   }
   const { data, error } = await supabase.rpc('actualizar_mis_datos', { p_datos: nuevos, p_cambios: cambios });
@@ -216,7 +217,7 @@ const INVITADOS = [
 ];
 export const INVITADOS_DEMO = INVITADOS.map(({ email, nombres, apellido_paterno, apellido_materno, numero_documento }) => ({ email, nombre: `${nombres} ${apellido_paterno} ${apellido_materno}`, documento: `DNI ${numero_documento}` }));
 // Fichas de ejemplo completas (todas las secciones llenas), para revisar la plataforma y "Actualizar mis datos".
-const VERSION_EJEMPLO = 4;
+const VERSION_EJEMPLO = 5;
 function fichaEjemplo(i, inv) {
   const comun = {
     tipo_documento: 'DNI', tiene_rut: 'no', pais_nacimiento: 'PE', ciudad_nacimiento: 'Lima', nacionalidad: 'PE',
@@ -244,6 +245,10 @@ function fichaEjemplo(i, inv) {
       otra_residencia_fiscal: 'si', residencias_fiscales: [{ pais: 'ES', nit: '51234567X' }],
       autoriza_comercial: true, fecha_firma: '2026-12-01',
       moneda_inversion: ['PEN', 'USD'], monto_pen: 50000, monto_usd: 15000,
+      tiene_apoderado: 'si', apoderado_nombre: 'Rojas Salinas Jorge Luis', apoderado_tipo_documento: 'DNI', apoderado_numero_documento: '09876543',
+      apoderado_fecha_nacimiento: '1960-08-21', apoderado_nacionalidad: 'PE', apoderado_pais_residencia: 'PE',
+      apoderado_direccion: 'Av. Pardo 610, dpto. 302, Miraflores, Lima', apoderado_celular: '998112233', apoderado_email: 'jorge.rojas@ejemplo.pe',
+      apoderado_partida: '14567890', apoderado_asiento: 'C00003', apoderado_oficina_registral: 'Lima',
       cuentas_bancarias: [
         { banco: 'BCP - Banco de Crédito del Perú', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '193-12345678-0-12', cci: '00219311234567801256' },
         { banco: 'BCP - Banco de Crédito del Perú', moneda: 'USD', tipo_cuenta: 'ahorros', numero_cuenta: '193-87654321-1-13', cci: '00219318765432111357' },
@@ -272,18 +277,24 @@ export async function entrarComoInvitado(i = 0) {
   let u = us.find((x) => x.email === inv.email);
   if (!u) { u = { id: crypto.randomUUID(), email: inv.email, password: crypto.randomUUID() }; demo.escribir([...us, u], LS_USU); }
   demo.guardarSesion({ id: u.id, email: u.email });
-  const fichas = demo.leer();
-  const previa = fichas.find((f) => f.user_id === u.id);
+  const previa = demo.leer().find((f) => f.user_id === u.id);
   if (!previa) {
     await enviarFicha(fichaEjemplo(i, inv), new Map());
     const l = demo.leer(); const f = l.find((x) => x.user_id === u.id); f.ejemplo = VERSION_EJEMPLO; demo.escribir(l);
-  } else if (previa.ejemplo !== VERSION_EJEMPLO) {
-    // Las fichas de ejemplo antiguas (incompletas) se reemplazan por la versión completa.
-    const c = columnas(fichaEjemplo(i, inv));
-    Object.assign(previa, c, { estado: 'enviada', email: inv.email, ejemplo: VERSION_EJEMPLO, updated_at: new Date().toISOString() });
-    demo.escribir(fichas);
-    demoCuentaInicial(previa);
-  }
+  } else refrescarEjemplo(u);
+}
+
+// Las fichas de ejemplo antiguas (incompletas) se reemplazan por la versión completa, también si la sesión ya estaba abierta.
+function refrescarEjemplo(u) {
+  const i = INVITADOS.findIndex((x) => x.email === u.email);
+  if (i < 0) return;
+  const fichas = demo.leer();
+  const previa = fichas.find((f) => f.user_id === u.id);
+  if (!previa || previa.ejemplo === VERSION_EJEMPLO) return;
+  const inv = INVITADOS[i];
+  Object.assign(previa, columnas(fichaEjemplo(i, inv)), { estado: 'enviada', email: inv.email, ejemplo: VERSION_EJEMPLO, updated_at: new Date().toISOString() });
+  demo.escribir(fichas);
+  demoCuentaInicial(previa);
 }
 
 // ---- Cuenta de usuario (correo y contraseña) ----

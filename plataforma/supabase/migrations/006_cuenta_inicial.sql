@@ -32,9 +32,8 @@ begin
     values (v_cuenta, 0, 'titular', coalesce(new.tipo_documento, ''), coalesce(new.numero_documento, ''), new.nombre_completo, new.email, 100,
             new.user_id, new.id, now(), jsonb_build_object('metodo', 'ficha_cliente', 'email', new.email, 'ficha_id', new.id));
   else
-    -- Si el cliente corrige su ficha (o actualiza sus datos), la cuenta inicial aún no activada toma los datos nuevos.
-    update public.cuentas set datos = public.datos_cuenta_de_ficha(new.datos)
-     where id = v_cuenta and estado in ('por_revisar', 'observada');
+    -- Si el cliente corrige su ficha o actualiza sus datos (con código y anexo), la inversión individual toma los datos nuevos.
+    update public.cuentas set datos = public.datos_cuenta_de_ficha(new.datos) where id = v_cuenta;
   end if;
   return new;
 end $$;

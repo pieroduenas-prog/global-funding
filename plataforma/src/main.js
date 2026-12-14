@@ -502,8 +502,8 @@ async function vistaActualizarDatos() {
   if (!ficha) { location.hash = '#/registro'; return; }
   if (ficha.estado === 'observada') { location.hash = '#/registro'; return; }
   // Sin la pantalla de correo y términos (ya aceptados) ni las de introducción.
-  // Los datos de la cuenta (apoderado, inversión, cuentas bancarias) no se cambian aquí.
-  const pantallas = PANTALLAS.filter((p) => p.tipo === 'pregunta' && p.id !== 'correo' && !p.cuenta);
+  // Incluye los datos de la inversión individual (apoderado, moneda y cuentas bancarias): se copian a su registro.
+  const pantallas = PANTALLAS.filter((p) => p.tipo === 'pregunta' && p.id !== 'correo');
   const form = vistaFlujo({
     pantallas, etapas: ETAPAS, grupo: 'cliente',
     claveBorrador: `gf_actualizacion_borrador_${u.id}`, subtitulo: 'Actualizar mis datos', acciones: accionesUsuario(u),
