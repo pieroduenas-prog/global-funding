@@ -14,7 +14,7 @@ create table if not exists public.prospectos (
   celular text not null,
   email text,                           -- opcional en el formulario de la web
   moneda text check (moneda in ('PEN', 'USD')),
-  monto_rango text,                     -- p. ej. PEN_35K_50K, USD_30K_60K (ver RANGOS en main.js)
+  monto_rango text,                     -- p. ej. PEN_MENOS_35K, USD_30K_60K (ver RANGOS en main.js)
   acepta_terminos boolean not null,
   acepta_declaracion boolean not null,  -- Declaración de conocimiento (declaracion.html)
   origen text not null default 'web',
