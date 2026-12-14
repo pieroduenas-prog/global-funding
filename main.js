@@ -243,7 +243,7 @@ document.getElementById("year").textContent = new Date().getFullYear();
   const fmt = (n) => n.toLocaleString("en-US");
   const animar = (el) => {
     const fin = Number(el.dataset.contar);
-    const dur = 1600;
+    const dur = 1200;
     const t0 = performance.now();
     const paso = (t) => {
       const k = Math.min(1, (t - t0) / dur);
