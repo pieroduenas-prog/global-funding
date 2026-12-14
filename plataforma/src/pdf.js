@@ -41,6 +41,7 @@ const fmtNum = (v) => (v === '' || v == null ? '' : Number(v).toLocaleString('es
 
 function valorTexto(c, v, d) {
   if (c.type === 'computed') return (c.calc && c.calc(d)) || '';
+  if ((v == null || v === '') && c.porDefecto) v = c.porDefecto(d);
   if (v == null || v === '') return '';
   switch (c.type) {
     case 'select': case 'radio': return etiqueta(typeof c.options === 'function' ? c.options(d) : c.options, v) || String(v);

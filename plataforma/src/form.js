@@ -240,6 +240,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
     const reqMark = h('span', { class: 'req', text: ' *' });
     const el = h('div', { class: 'campo w12 repetidor', 'data-ruta': ruta },
       h('span', { class: 'label' }, c.label, reqMark),
+      c.help ? h('div', { class: 'ayuda', text: c.help }) : null,
       filasEl,
       h('button', {
         type: 'button', class: 'btn btn-sec btn-mini',

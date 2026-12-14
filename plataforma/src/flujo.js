@@ -93,7 +93,11 @@ export const PANTALLAS = [
     titulo: 'Ahora, hablemos de tu inversión.',
     texto: 'Unas preguntas rápidas para conocer tu perfil como inversionista y a dónde enviaremos tus pagos.',
   },
-  { tipo: 'pregunta', etapa: 3, titulo: '¿Cómo será la titularidad de tu inversión?', campos: ['tipo_titularidad', 'tipo_mancomunada', 'cotitulares'], ocultarEtiquetas: true },
+  { tipo: 'pregunta', etapa: 3, titulo: '¿Cómo será la titularidad de tu inversión?', campos: ['tipo_titularidad'], ocultarEtiquetas: true },
+  {
+    tipo: 'pregunta', etapa: 3, titulo: '¿Con quién compartes la inversión?',
+    campos: ['tipo_mancomunada', 'porcentaje_titular', 'reparto_participacion', 'cotitulares'],
+  },
   {
     tipo: 'pregunta', etapa: 3, titulo: 'Datos de tu apoderado',
     campos: ['apoderado_nombre', 'apoderado_tipo_documento', 'apoderado_numero_documento', 'apoderado_fecha_nacimiento', 'apoderado_nacionalidad', 'apoderado_celular', 'apoderado_email'],

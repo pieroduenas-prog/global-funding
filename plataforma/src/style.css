@@ -223,7 +223,7 @@ kbd { font: inherit; font-weight: 700; color: var(--gris); background: var(--fon
 .pantalla .opcion { min-height: 56px; padding: 12px 16px; border-radius: 12px; font-size: 15px; transition: border-color .15s, background .15s; }
 .pantalla .opcion:hover { border-color: var(--azul-2); }
 .pantalla .opcion input { width: 18px; height: 18px; }
-.pantalla.sin-etiquetas .grid > .campo > .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pantalla.sin-etiquetas .pantalla-cuerpo > .grid > .campo > .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .pantalla.sin-etiquetas .opciones { grid-template-columns: 1fr; max-width: 560px; }
 .pantalla .opcion-larga { min-height: 0; padding: 4px 0; border-radius: 0; font-size: 14px; }
 .pantalla .declaracion { gap: 2px; }
@@ -389,3 +389,10 @@ body.modo-flujo .flujo { justify-content: center; }
 /* Preguntas únicas con muchas opciones: dos columnas para que entren en la pantalla */
 body.modo-flujo .pantalla.sin-etiquetas .opciones:has(> :nth-child(6)) { grid-template-columns: 1fr 1fr; max-width: none; }
 @media (max-width: 520px) { body.modo-flujo .pantalla.sin-etiquetas .opciones:has(> :nth-child(6)) { grid-template-columns: 1fr; } }
+/* Repetidores compactos dentro del flujo */
+body.modo-flujo .pantalla .fila { position: relative; padding: 12px 14px; }
+body.modo-flujo .pantalla .fila-cab { position: absolute; top: 6px; right: 8px; margin: 0; gap: 6px; }
+body.modo-flujo .pantalla .fila-cab > span { display: none; }
+body.modo-flujo .pantalla .fila .grid { gap: 8px 12px; margin-top: 0; }
+body.modo-flujo .pantalla .fila .grid > .campo:first-child { padding-right: 34px; }
+body.modo-flujo .pantalla .repetidor { gap: 6px; }

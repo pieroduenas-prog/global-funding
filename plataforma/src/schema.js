@@ -250,13 +250,31 @@ export const SECCIONES = [
         ],
       },
       {
-        id: 'cotitulares', label: 'Cotitulares (cada uno debe llenar su propia ficha)', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar cotitular',
+        id: 'porcentaje_titular', label: 'Tu % de participación', type: 'number', w: 4,
+        showIf: (d) => d.tipo_titularidad === 'mancomunada',
+        req: (d) => participacion(d).alguno, porDefecto: pctPorDefecto,
+        help: 'Si nadie indica un porcentaje, se entiende que todos participan en partes iguales.',
+        validar: (v, d) => { const p = participacion(d); return p.alguno && Math.abs(p.suma - 100) > 0.01 ? `Los porcentajes deben sumar 100 % (hoy suman ${p.suma} %)` : null; },
+      },
+      {
+        id: 'reparto_participacion', label: 'Reparto de la participación', type: 'computed', w: 8,
+        showIf: (d) => d.tipo_titularidad === 'mancomunada',
+        calc: (d) => { const p = participacion(d); return p.alguno ? `Suma de porcentajes: ${p.suma} %` : `Partes iguales: ${p.igual.toLocaleString('es-PE')} % cada uno (${p.n} titulares)`; },
+      },
+      {
+        id: 'cotitulares', label: 'Demás titulares', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar otro titular',
+        help: 'Cada titular recibirá por correo su propia ficha para completarla y firmarla.',
         showIf: (d) => d.tipo_titularidad === 'mancomunada',
         campos: [
-          { id: 'nombre', label: 'Apellidos y nombres', type: 'text', w: 5, req: true },
-          { id: 'tipo_documento', label: 'Tipo doc.', type: 'select', options: TIPOS_DOC, w: 2, req: true },
+          { id: 'nombre', label: 'Apellidos y nombres', type: 'text', w: 6, req: true },
+          { id: 'tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
           { id: 'numero_documento', label: 'N° de documento', type: 'text', w: 3, req: true },
-          { id: 'porcentaje', label: '% participación', type: 'number', w: 2 },
+          { id: 'fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date', w: 3, req: true },
+          { id: 'nacionalidad', label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, req: true, def: 'PE' },
+          { id: 'relacion', label: 'Relación contigo', type: 'select', w: 3, req: true, options: ['Cónyuge o conviviente', 'Hijo(a)', 'Padre o madre', 'Hermano(a)', 'Otro familiar', 'Socio(a)', 'Otra'].map((v) => ({ value: v, label: v })) },
+          { id: 'porcentaje', label: '% de participación', type: 'number', w: 3, req: (d) => participacion(d).alguno, porDefecto: pctPorDefecto },
+          { id: 'email', label: 'Correo electrónico', type: 'email', w: 6, req: true },
+          { id: 'celular', label: 'Celular', type: 'tel', w: 6, req: true },
         ],
       },
     ],
@@ -534,6 +552,19 @@ export function calcularPerfil(d) {
   return { puntos, perfil, texto: `${perfil} (${puntos} de ${max} puntos)` };
 }
 
+// Participación en cuentas mancomunadas: si nadie indica %, se asumen partes iguales (art. 970 del Código Civil).
+const pctLleno = (v) => v !== '' && v != null;
+export function participacion(d) {
+  const cot = Array.isArray(d.cotitulares) ? d.cotitulares : [];
+  const n = cot.length + 1;
+  const valores = [d.porcentaje_titular, ...cot.map((c) => c.porcentaje)];
+  const alguno = valores.some(pctLleno);
+  const suma = valores.reduce((a, v) => a + (pctLleno(v) ? Number(v) : 0), 0);
+  return { n, alguno, suma: Math.round(suma * 100) / 100, igual: Math.round((100 / n) * 100) / 100 };
+}
+// En el PDF, un % vacío se muestra como la parte igual que le corresponde.
+function pctPorDefecto(d) { const p = participacion(d); return p.alguno ? null : p.igual; }
+
 export function visible(item, d, fila) {
   return !item.showIf || !!item.showIf(d, fila || {});
 }
@@ -608,6 +639,14 @@ export function limpiar(d) {
     for (const c of s.campos) {
       if (c.type === 'note' || c.type === 'info' || c.type === 'computed') continue;
       if (visible(c, d) && d[c.id] !== undefined) out[c.id] = limpiarCampo(c, d[c.id]);
+    }
+  }
+  if (d.tipo_titularidad === 'mancomunada') {
+    const pa = participacion(d);
+    if (!pa.alguno) {
+      out.participacion_partes_iguales = true;
+      out.porcentaje_titular = pa.igual;
+      out.cotitulares = (out.cotitulares || []).map((c) => ({ ...c, porcentaje: pa.igual }));
     }
   }
   const p = calcularPerfil(d);
