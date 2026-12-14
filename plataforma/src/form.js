@@ -195,7 +195,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
 
   function campo(c, obj, ruta, filaFn, grupo = null) {
     if (c.type === 'info') {
-      const el = h('div', { class: `info w${c.w || 12}` },
+      const el = h('div', { class: `info w${c.w || 12}`, 'data-ruta': ruta },
         h('span', { class: 'info-icono', 'aria-hidden': 'true', text: 'i' }),
         h('div', {}, h('strong', { text: c.titulo || '' }), h('div', { class: 'nota-cuerpo', text: c.text })));
       registro.push({ el, item: c, fila: filaFn, tipo: 'nota', grupo });

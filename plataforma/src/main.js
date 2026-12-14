@@ -476,7 +476,8 @@ async function vistaActualizarDatos() {
   }
   grids.forEach((g) => g.insertAdjacentHTML('beforeend', `<p class="w12 help-bloqueado">🔒 ${escapar(nota)}.</p>`));
   // Lugar y fecha son de la firma original de la ficha.
-  for (const k of DE_LA_FIRMA) { const el = document.querySelector(`#ficha [data-ruta="${k}"]`); if (el) el.hidden = true; }
+  // (se ocultan por CSS con la clase modo-actualizar, junto con el aviso "Antes de firmar").
+  document.body.classList.add('modo-actualizar');
   return form;
 }
 
@@ -724,7 +725,7 @@ async function vistaEditor(id) {
 
 // ---------------- Router ----------------
 function router() {
-  document.body.classList.remove('modo-flujo', 'modo-acceso', 'modo-plataforma');
+  document.body.classList.remove('modo-flujo', 'modo-acceso', 'modo-plataforma', 'modo-actualizar');
   const ruta = location.hash.replace(/^#/, '') || '/';
   window.scrollTo(0, 0);
   if (ruta.startsWith('/admin')) vistaAdmin(ruta);

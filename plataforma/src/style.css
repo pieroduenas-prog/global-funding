@@ -527,3 +527,4 @@ body.modo-plataforma .pie { flex: none; padding: 0 16px 12px; letter-spacing: .0
 #ficha input[readonly], #ficha select:disabled { background: var(--fondo-2, #EEF2F6); color: var(--gris-medio); cursor: not-allowed; }
 #ficha .bloqueado .label::after { content: ' 🔒'; font-size: 11px; }
 #ficha .bloqueado select, #ficha .bloqueado input { pointer-events: none; }
+body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #ficha [data-ruta="fecha_firma"], body.modo-actualizar #ficha [data-ruta="info_revision"] { display: none !important; }

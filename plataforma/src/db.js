@@ -182,6 +182,48 @@ const INVITADOS = [
   { email: 'invitado2@globalfunding.pe', nombres: 'Luis', apellido_paterno: 'Gómez', apellido_materno: 'Díaz', numero_documento: '87654321' },
 ];
 export const INVITADOS_DEMO = INVITADOS.map(({ email, nombres, apellido_paterno, apellido_materno, numero_documento }) => ({ email, nombre: `${nombres} ${apellido_paterno} ${apellido_materno}`, documento: `DNI ${numero_documento}` }));
+// Fichas de ejemplo completas (todas las secciones llenas), para revisar la plataforma y "Actualizar mis datos".
+const VERSION_EJEMPLO = 2;
+function fichaEjemplo(i, inv) {
+  const comun = {
+    tipo_documento: 'DNI', tiene_rut: 'no', pais_nacimiento: 'PE', ciudad_nacimiento: 'Lima', nacionalidad: 'PE',
+    residente_peru: 'si', pais_residencia: 'PE', departamento: 'Lima', provincia: 'Lima',
+    origen_fondos_lugar: 'peru', tiene_automovil: 'si', es_us_person: 'no', es_pep: 'no', conyuge_es_pep: 'no', familiar_es_pep: 'no',
+    acepta_terminos: true, acepta_privacidad: true, acepta_declaracion: true, dj_veracidad: true, dj_origen_licito: true,
+    dj_residencia_fiscal: true, dj_beneficiario_final: true, autoriza_datos: true, autoriza_cuentas: true, lugar_firma: 'Lima',
+  };
+  if (i === 0) {
+    return {
+      ...comun, ...inv,
+      tiene_ruc: 'si', ruc: '10123456781', fecha_nacimiento: '1988-05-12',
+      tiene_otras_nacionalidades: 'si', otras_nacionalidades: [{ pais: 'ES', tipo_documento: 'DNI español', numero_documento: '51234567X' }],
+      estado_civil: 'casado', celular: '999888777', telefono_fijo: '014401234',
+      distrito: 'San Isidro', tipo_via: 'Calle', direccion: 'Los Laureles 345, dpto. 801', codigo_postal: '15073',
+      conyuge_nombre: 'Mendoza Vega Carlos Alberto', conyuge_tipo_documento: 'DNI', conyuge_numero_documento: '41234567',
+      conyuge_fecha_nacimiento: '1986-11-03', conyuge_nacionalidad: 'PE', regimen_patrimonial: 'separacion', fecha_matrimonio: '2015-02-14',
+      situacion_laboral: 'dependiente', grado_instruccion: 'Postgrado', ocupacion: 'Economista', centro_trabajo: 'Banco Andino S.A.',
+      ruc_empleador: '20100047218', cargo: 'Gerente de Finanzas', actividad_empresa: 'Banca y servicios financieros', tiempo_laborando: 'Más de 5 años',
+      fuentes_fondos: ['Remuneraciones', 'Ahorros', 'Utilidades / dividendos'], ingreso_rango: '20k_50k', patrimonio_rango: '500k_1m',
+      tiene_casa_propia: 'si', tiene_otros_inmuebles: 'si',
+      objetivo_inversion: 'crecimiento', perfil_horizonte: '3', perfil_experiencia: ['plazo_fijo', 'fondos_mutuos', 'bonos_acciones'],
+      perfil_conocimiento: '3', perfil_porcentaje: '2',
+      otra_residencia_fiscal: true, residencias_fiscales: [{ pais: 'ES', nit: '51234567X' }],
+      autoriza_comercial: true, fecha_firma: '2026-12-01',
+    };
+  }
+  return {
+    ...comun, ...inv,
+    tiene_ruc: 'no', fecha_nacimiento: '1985-09-30', tiene_otras_nacionalidades: 'no', estado_civil: 'soltero', celular: '987654321',
+    distrito: 'Miraflores', tipo_via: 'Avenida', direccion: 'José Pardo 610, of. 402', codigo_postal: '15074',
+    situacion_laboral: 'independiente', grado_instruccion: 'Universitaria', ocupacion: 'Arquitecto', centro_trabajo: 'Estudio Gómez Arquitectos',
+    cargo: 'Socio fundador', actividad_empresa: 'Arquitectura y construcción', tiempo_laborando: 'De 3 a 5 años',
+    fuentes_fondos: ['Ahorros', 'Venta de inmuebles u otros activos'], ingreso_rango: '10k_20k', patrimonio_rango: '250k_500k',
+    tiene_casa_propia: 'si', tiene_otros_inmuebles: 'no',
+    objetivo_inversion: 'ingresos', perfil_horizonte: '2', perfil_experiencia: ['plazo_fijo'], perfil_conocimiento: '2', perfil_porcentaje: '2',
+    fecha_firma: '2026-12-02',
+  };
+}
+
 export async function entrarComoInvitado(i = 0) {
   if (!MODO_DEMO) throw new Error('El acceso de invitado solo está disponible en modo demostración');
   const inv = INVITADOS[i];
@@ -189,11 +231,17 @@ export async function entrarComoInvitado(i = 0) {
   let u = us.find((x) => x.email === inv.email);
   if (!u) { u = { id: crypto.randomUUID(), email: inv.email, password: crypto.randomUUID() }; demo.escribir([...us, u], LS_USU); }
   demo.guardarSesion({ id: u.id, email: u.email });
-  if (!demo.leer().some((f) => f.user_id === u.id)) {
-    const { email, ...d } = inv;
-    const datos = { ...d, email, tipo_documento: 'DNI', nacionalidad: 'PE', pais_nacimiento: 'PE', residente_peru: 'si', pais_residencia: 'PE', celular: '999888777', fecha_nacimiento: i ? '1985-09-30' : '1988-05-12', ciudad_nacimiento: 'Lima',
-      perfil_horizonte: '3', perfil_experiencia: ['plazo_fijo', 'fondos_mutuos'], perfil_conocimiento: '3', perfil_porcentaje: '3', objetivo_inversion: 'crecimiento' };
-    await enviarFicha(datos, new Map());
+  const fichas = demo.leer();
+  const previa = fichas.find((f) => f.user_id === u.id);
+  if (!previa) {
+    await enviarFicha(fichaEjemplo(i, inv), new Map());
+    const l = demo.leer(); const f = l.find((x) => x.user_id === u.id); f.ejemplo = VERSION_EJEMPLO; demo.escribir(l);
+  } else if (previa.ejemplo !== VERSION_EJEMPLO) {
+    // Las fichas de ejemplo antiguas (incompletas) se reemplazan por la versión completa.
+    const c = columnas(fichaEjemplo(i, inv));
+    Object.assign(previa, c, { estado: 'enviada', email: inv.email, ejemplo: VERSION_EJEMPLO, updated_at: new Date().toISOString() });
+    demo.escribir(fichas);
+    demo.escribir(demo.leer(LS_ACT).filter((a) => a.ficha_id !== previa.id), LS_ACT);
   }
 }
 
