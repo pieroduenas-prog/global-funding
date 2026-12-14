@@ -32,7 +32,7 @@ window.GF_LEGAL = {
     [
      "Te comprometes a brindar información verdadera, completa y actualizada, y a comunicar cualquier cambio. La información que declares tiene carácter de declaración jurada.",
      "Global Funding utiliza esta información para cumplir sus obligaciones de debida diligencia, prevención del lavado de activos y del financiamiento del terrorismo, identificación de beneficiarios finales (D. Leg. N° 1372 y su reglamento) e intercambio de información financiera con fines tributarios (D.S. N° 256-2018-EF), entre otras.",
-     "Proporcionar información falsa o incompleta puede dar lugar al rechazo de tu registro o a la terminación de la relación, sin perjuicio de las responsabilidades legales que correspondan."
+     "Proporcionar información falsa o incompleta puede dar lugar al rechazo de tu registro o a la terminación de la relación comercial, sin perjuicio de las responsabilidades legales que correspondan."
     ]
    ],
    [
@@ -57,7 +57,7 @@ window.GF_LEGAL = {
    [
     "8. Propiedad intelectual",
     [
-     "La marca Global Funding, sus logotipos, diseños, textos y demás contenidos de la Plataforma pertenecen a Global Funding o a sus licenciantes. No está permitido reproducirlos sin autorización previa y por escrito."
+     "La marca Global Funding, sus logotipos, diseños, textos y demás contenido de la Plataforma pertenecen a Global Funding o a sus licenciantes. No está permitido reproducirlos sin autorización previa y por escrito."
     ]
    ],
    [
@@ -136,7 +136,7 @@ window.GF_LEGAL = {
    [
     "6. Plazo de conservación",
     [
-     "Conservaremos tus datos mientras dure la relación contigo y, luego, durante los plazos que exijan las normas tributarias y de prevención del lavado de activos, que pueden llegar a diez (10) años. Si tu registro no prospera, los conservaremos solo por el plazo legal aplicable."
+     "Conservaremos tus datos mientras dure la relación contigo y, luego, durante el plazo que exijan las normas tributarias y de prevención del lavado de activos, que puede llegar a diez (10) años. Si tu registro no prospera, los conservaremos solo por el plazo legal aplicable."
     ]
    ],
    [
