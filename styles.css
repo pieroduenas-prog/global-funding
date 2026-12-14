@@ -535,3 +535,6 @@ html { scroll-padding-top: var(--hdr, 73px); }
 .lead-form__doc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; }
 .lead-form__doc input, .lead-form__doc select { height: 44px; }
 @media (max-width: 479px) { .lead-form__doc { grid-template-columns: 1fr; } }
+
+/* v42: números animados de las cifras (ancho fijo para que no salten) */
+.cifras b { font-weight: inherit; font-variant-numeric: tabular-nums; }

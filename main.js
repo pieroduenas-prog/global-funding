@@ -234,3 +234,31 @@ document.getElementById("year").textContent = new Date().getFullYear();
     history.replaceState(null, '', location.pathname + location.search);
   });
 })();
+
+// Cifras del Grupo Global: cuentan de 0 al valor al entrar en pantalla
+(() => {
+  const nums = document.querySelectorAll("[data-contar]");
+  if (!nums.length || !("IntersectionObserver" in window)) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const fmt = (n) => n.toLocaleString("en-US");
+  const animar = (el) => {
+    const fin = Number(el.dataset.contar);
+    const dur = 1600;
+    const t0 = performance.now();
+    const paso = (t) => {
+      const k = Math.min(1, (t - t0) / dur);
+      el.textContent = fmt(Math.round(fin * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  };
+  nums.forEach((el) => { el.textContent = "0"; });
+  const io = new IntersectionObserver((entradas) => {
+    entradas.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      animar(e.target);
+    });
+  }, { threshold: 0.6 });
+  nums.forEach((el) => io.observe(el));
+})();
