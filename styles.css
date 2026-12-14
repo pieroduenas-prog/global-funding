@@ -538,3 +538,8 @@ html { scroll-padding-top: var(--hdr, 73px); }
 
 /* v42: números animados de las cifras (ancho fijo para que no salten) */
 .cifras b { font-weight: inherit; font-variant-numeric: tabular-nums; }
+
+/* v44: botones Regístrate / Iniciar sesión en el inicio */
+.hero__acceso { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
+.btn--borde-claro { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.85); }
+.btn--borde-claro:hover { background: rgba(255,255,255,.12); transform: translateY(-1px); }

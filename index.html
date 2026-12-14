@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=42">
+  <link rel="stylesheet" href="./styles.css?v=44">
 <script>
   // Al cargar o recargar, la página siempre abre en el inicio
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -55,7 +55,10 @@
           <li>Gestora de fondos de inversión privados del Grupo Global</li>
           <li>Inversión respaldada en activos financieros reales</li>
         </ul>
-        <a class="btn btn--light btn--lg hero__registro" data-registro href="https://pieroduenas-prog.github.io/gf-ficha-registro/">Registrarme como cliente <span aria-hidden="true">→</span></a>
+        <div class="hero__acceso">
+          <a class="btn btn--light btn--lg" data-registro="crear" href="https://pieroduenas-prog.github.io/gf-ficha-registro/#/crear-cuenta">Regístrate</a>
+          <a class="btn btn--lg btn--borde-claro" data-registro="ingresar" href="https://pieroduenas-prog.github.io/gf-ficha-registro/#/ingresar">Iniciar sesión</a>
+        </div>
       </div>
       <form class="lead-form" id="cita" novalidate>
         <h2 class="lead-form__title">Agende una reunión</h2>
@@ -279,7 +282,8 @@
       <a href="#grupo">Grupo Global</a>
       <a href="#nosotros">Global Funding</a>
       <a href="#inicio">Agendar reunión</a>
-      <a data-registro href="#">Ficha de registro</a>
+      <a data-registro="crear" href="#">Regístrate</a>
+      <a data-registro="ingresar" href="#">Iniciar sesión</a>
     </nav>
   </div>
   <div class="wrap footer__legal">
@@ -303,6 +307,6 @@
 
 <script src="./legal.js?v=37"></script>
 <script src="./config.js?v=39"></script>
-<script src="./main.js?v=43"></script>
+<script src="./main.js?v=44"></script>
 </body>
 </html>
