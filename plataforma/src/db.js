@@ -163,6 +163,14 @@ export async function listarActualizaciones() {
   return data;
 }
 
+// Panel interno: actualizaciones de una ficha, de la más antigua a la más reciente.
+export async function actualizacionesDeFicha(fichaId) {
+  if (MODO_DEMO) return demo.leer(LS_ACT).filter((a) => a.ficha_id === fichaId).sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const { data, error } = await supabase.from('fichas_actualizaciones').select('*').eq('ficha_id', fichaId).order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 export async function cambiarEstadoActualizacion(id, estado) {
   if (MODO_DEMO) {
     const l = demo.leer(LS_ACT);

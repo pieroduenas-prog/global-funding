@@ -350,7 +350,7 @@ function nombreArchivo(d) {
 
 export async function descargarPDF(d, opts) {
   const def = await construirDefinicion(d, opts);
-  pdfMake.createPdf(def).download(nombreArchivo(d));
+  pdfMake.createPdf(def).download(opts?.sufijo ? nombreArchivo(d).replace(/\.pdf$/, `_${opts.sufijo}.pdf`) : nombreArchivo(d));
 }
 
 export async function pdfBlob(d, opts) {

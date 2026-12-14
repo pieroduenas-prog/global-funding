@@ -3,12 +3,12 @@ import logoColor from './assets/logo-color.svg?raw';
 import { crearFormulario } from './form.js';
 import { PANTALLAS, ETAPAS, PANTALLAS_CUENTA, ETAPAS_CUENTA } from './flujo.js';
 import { TERMINOS, PRIVACIDAD, DECLARACION, DOCUMENTOS, htmlLegal } from './legal.js';
-import { nombreCompleto, validar } from './schema.js';
+import { nombreCompleto, validar, seccionesDe } from './schema.js';
 import {
   MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma, enlacesArchivos,
   registrarse, recuperarClave, cambiarClave, alCambiarSesion, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
-  actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion,
+  actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
 } from './db.js';
 import { cambiosFicha, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
@@ -673,6 +673,7 @@ async function vistaEditor(id) {
         <label class="estado-sel">Estado <select id="estado">${ESTADOS.map((e) => `<option value="${e.value}">${e.label}</option>`).join('')}</select></label>
       </div>
     </div>
+    <section id="versiones" class="versiones" hidden></section>
     <form id="ficha" novalidate></form>
     <div class="barra"><div class="barra-in">
       <button type="button" class="btn btn-sec" id="b-pdf">Descargar PDF</button>
@@ -682,6 +683,7 @@ async function vistaEditor(id) {
 
   const form = crearFormulario($('#ficha'), { interno: true });
   if (registro) form.cargar(await enlacesArchivos(structuredClone(registro.datos)));
+  if (registro) pintarVersiones(registro);
   $('#estado').value = registro?.estado || 'borrador';
 
   $('#b-guardar').onclick = async (e) => {
@@ -720,6 +722,44 @@ async function vistaEditor(id) {
     const incompletos = validar(form.datos, { interno: false }).length;
     if (incompletos) aviso(`El PDF sale con ${incompletos} campo(s) pendientes`, 'error');
     (await pdf()).descargarPDF(form.datos, { id, interno: true, estado: etqEstado($('#estado').value) });
+  };
+}
+
+// Historial de versiones de la ficha: la original y una por cada actualización del cliente.
+async function pintarVersiones(registro) {
+  let acts = [];
+  try { acts = await actualizacionesDeFicha(registro.id); } catch (err) { aviso(err.message, 'error'); }
+  const caja = $('#versiones');
+  if (!caja || !acts.length) return;
+  const fh = (v) => new Date(v).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+  const versiones = [
+    { n: 1, fecha: registro.created_at, datos: acts[0].datos_anteriores, detalle: 'Ficha original' },
+    ...acts.map((a, i) => ({ n: i + 2, fecha: a.created_at, datos: a.datos_nuevos, act: a,
+      detalle: (a.cambios || []).map((c) => c.label).join(', ') || `${(a.campos || []).length} dato(s)` })),
+  ];
+  caja.hidden = false;
+  caja.innerHTML = `<h2>Historial de versiones</h2>
+    <p class="muted">El cliente actualizó sus datos ${acts.length === 1 ? '1 vez' : `${acts.length} veces`}. Puedes descargar la ficha completa tal como quedó en cada versión y el anexo con los cambios.</p>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Versión</th><th>Fecha</th><th>Cambios</th><th></th></tr></thead><tbody>
+    ${versiones.slice().reverse().map((v) => `<tr>
+      <td><strong>Versión ${v.n}</strong>${v.n === versiones.length ? ' <span class="pill p-ok">Vigente</span>' : ''}</td>
+      <td>${fh(v.fecha)}</td>
+      <td>${escapar(v.detalle)}</td>
+      <td class="der"><button class="btn btn-link" data-ver="${v.n}">Ficha completa (PDF)</button>${v.act ? `<button class="btn btn-link" data-ver-anexo="${v.n}">Anexo de cambios</button>` : ''}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+  caja.onclick = async (e) => {
+    const b = e.target.closest('[data-ver], [data-ver-anexo]'); if (!b) return;
+    const v = versiones.find((x) => String(x.n) === (b.dataset.ver || b.dataset.verAnexo));
+    const p = await pdf();
+    if (b.dataset.ver) {
+      // Los datos internos (código de cliente, UBO, etc.) son los de hoy: el cliente no los cambia.
+      const internos = Object.fromEntries(seccionesDe('cliente').filter((x) => x.interno).flatMap((x) => x.campos)
+        .filter((c) => c.id in (registro.datos || {})).map((c) => [c.id, registro.datos[c.id]]));
+      const d = { ...v.datos, ...internos };
+      p.descargarPDF(d, { id: registro.id, interno: true, estado: `Versión ${v.n} · ${fh(v.fecha)}`, sufijo: `v${v.n}` });
+    } else {
+      p.descargarAnexoActualizacion({ ...v.act, ficha: registro }, { interno: true });
+    }
   };
 }
 

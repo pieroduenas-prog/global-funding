@@ -528,3 +528,7 @@ body.modo-plataforma .pie { flex: none; padding: 0 16px 12px; letter-spacing: .0
 #ficha .bloqueado .label::after { content: ' 🔒'; font-size: 11px; }
 #ficha .bloqueado select, #ficha .bloqueado input { pointer-events: none; }
 body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #ficha [data-ruta="fecha_firma"], body.modo-actualizar #ficha [data-ruta="info_revision"] { display: none !important; }
+.versiones { background: var(--blanco); border-radius: 14px; padding: 20px 24px; margin-bottom: 16px; border: 1px solid var(--linea); }
+.versiones h2 { font-size: 18px; margin: 0 0 4px; }
+.versiones .tabla td.der .btn-link { margin-left: 8px; }
+.versiones .tabla td:nth-child(2) { white-space: nowrap; }
