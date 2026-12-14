@@ -492,3 +492,21 @@ body.modo-acceso .contenido { justify-content: center; }
 .cabecera .cabecera-acc .btn-link { color: var(--azul-2); }
 .logo svg { height: 44px; }
 body.modo-flujo .logo svg { height: 36px; }
+
+/* Plataforma: todo entra en pantalla y el pie se ve sin hacer scroll */
+body.modo-plataforma #app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body.modo-plataforma .cabecera-in { padding: 10px 16px; }
+body.modo-plataforma .demo { padding: 5px 16px; font-size: 12px; }
+body.modo-plataforma .contenido { flex: 1; width: 100%; padding: 18px 16px 14px; }
+body.modo-plataforma .pie { flex: none; padding: 0 16px 12px; letter-spacing: .04em; }
+.plataforma { gap: 14px; }
+.pl-hero { padding: 0; }
+.pl-hero h1 { font-size: clamp(24px, 3vw, 30px); margin: 2px 0 4px; }
+.pl-hero p { font-size: 15px; max-width: 760px; }
+.pl-card { padding: 16px 20px; }
+.pl-grid { gap: 14px; }
+.pl-acc { margin-top: 8px; }
+.pl-titulo { margin: 4px 0 -4px; font-size: 18px; }
+.pl-cuentas { gap: 14px; }
+.pl-titulares { margin: 10px 0 4px; }
+.pl-nueva { min-height: 120px; }
