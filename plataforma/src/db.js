@@ -111,6 +111,69 @@ export async function miFicha() {
   return data;
 }
 
+// ---- Actualización de datos (anexo de la ficha, confirmado con código) ----
+const LS_ACT = 'gf_demo_actualizaciones';
+const CLAVES_FIJAS = ['tipo_documento', 'tipo_documento_otro', 'numero_documento', 'nombres', 'apellido_paterno', 'apellido_materno'];
+export async function actualizarMisDatos(datos, cambios, archivos) {
+  const f = await miFicha();
+  if (!f) throw new Error('Primero envía tu ficha de cliente');
+  await subirArchivos(f.id, datos, archivos);
+  const nuevos = sinTemporales(limpiar(datos, { grupo: 'cliente' }));
+  if (MODO_DEMO) {
+    const u = demo.sesion();
+    if (f.estado === 'observada') throw new Error('Tu ficha está observada: corrígela desde "Corregir mi ficha"');
+    if (!demo.codigoReciente()) throw new Error('Confirma la actualización con el código enviado a tu correo');
+    for (const k of CLAVES_FIJAS) { if (k in f.datos) nuevos[k] = f.datos[k]; else delete nuevos[k]; }
+    nuevos.email = f.email;
+    const claves = [...new Set([...Object.keys(nuevos), ...Object.keys(f.datos)])];
+    const campos = claves.filter((k) => JSON.stringify(nuevos[k] ?? null) !== JSON.stringify(f.datos[k] ?? null)).sort();
+    if (!campos.length) throw new Error('No cambiaste ningún dato');
+    const act = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ficha_id: f.id, user_id: u.id, datos_anteriores: f.datos, datos_nuevos: nuevos, campos, cambios, constancia: demo.constancia(), estado: 'por_revisar' };
+    demo.escribir([act, ...demo.leer(LS_ACT)], LS_ACT);
+    const l = demo.leer();
+    const i = l.findIndex((x) => x.id === f.id);
+    l[i] = { ...l[i], datos: nuevos, updated_at: act.created_at };
+    demo.escribir(l);
+    return { id: act.id, campos };
+  }
+  const { data, error } = await supabase.rpc('actualizar_mis_datos', { p_datos: nuevos, p_cambios: cambios });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function misActualizaciones() {
+  const u = await sesionActual();
+  if (!u) return [];
+  if (MODO_DEMO) return demo.leer(LS_ACT).filter((a) => a.user_id === u.id);
+  const { data, error } = await supabase.from('fichas_actualizaciones').select('*').eq('user_id', u.id).order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// Panel interno: todas las actualizaciones, con el nombre del cliente.
+export async function listarActualizaciones() {
+  if (MODO_DEMO) {
+    const fichas = demo.leer();
+    return demo.leer(LS_ACT).map((a) => { const f = fichas.find((x) => x.id === a.ficha_id); return { ...a, ficha: f && { nombre_completo: f.nombre_completo, tipo_documento: f.tipo_documento, numero_documento: f.numero_documento, email: f.email } }; });
+  }
+  const { data, error } = await supabase.from('fichas_actualizaciones')
+    .select('*, ficha:fichas_cliente(nombre_completo, tipo_documento, numero_documento, email)').order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function cambiarEstadoActualizacion(id, estado) {
+  if (MODO_DEMO) {
+    const l = demo.leer(LS_ACT);
+    const a = l.find((x) => x.id === id); if (a) { a.estado = estado; a.revisado_at = new Date().toISOString(); }
+    demo.escribir(l, LS_ACT);
+    return;
+  }
+  const u = await sesionActual();
+  const { error } = await supabase.from('fichas_actualizaciones').update({ estado, revisado_at: new Date().toISOString(), revisado_por: u?.id }).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
 // ---- Acceso de invitado (solo modo demostración) ----
 // Dos clientes de ejemplo, ya con su ficha enviada, para revisar la plataforma sin registrarse.
 const INVITADOS = [

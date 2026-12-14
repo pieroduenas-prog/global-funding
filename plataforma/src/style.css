@@ -511,3 +511,17 @@ body.modo-plataforma .pie { flex: none; padding: 0 16px 12px; letter-spacing: .0
 .pl-cuentas { gap: 14px; }
 .pl-titulares { margin: 10px 0 4px; }
 .pl-nueva { min-height: 120px; }
+
+/* Acceso: el lado izquierdo no se mueve al cambiar entre Crear cuenta e Ingresar */
+@media (min-width: 821px) {
+  .acceso { align-items: start; min-height: 640px; }
+  .acceso-texto { padding-top: 150px; }
+}
+
+/* Actualización de datos */
+.pl-act { font-size: 13px !important; margin-top: 10px !important; }
+.btn-link.en-linea { padding: 0; font-size: inherit; }
+.lista-cambios { margin: 0 0 12px; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+.acceso-pasos.sin-num strong { color: #8FB4D3; }
+.help-bloqueado { font-size: 12.5px; color: var(--gris-medio); margin: 2px 0 0; }
+#ficha input[readonly], #ficha select:disabled { background: var(--fondo-2, #EEF2F6); color: var(--gris-medio); cursor: not-allowed; }

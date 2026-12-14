@@ -8,7 +8,9 @@ import {
   MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma, enlacesArchivos,
   registrarse, recuperarClave, cambiarClave, alCambiarSesion, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
+  actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion,
 } from './db.js';
+import { cambiosFicha, BLOQUEADOS, DE_LA_FIRMA } from './cambios.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -195,10 +197,13 @@ function vistaAcceso(modo = 'crear') {
       <div class="acceso-texto">
         <span class="eyebrow">Plataforma del inversionista</span>
         <h1>${crear ? 'Regístrate como cliente en Global Funding' : 'Ingresa a tu plataforma'}</h1>
-        <ul class="acceso-pasos">
+        <ul class="acceso-pasos${crear ? '' : ' sin-num'}">${crear ? `
           <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña.</li>
           <li><strong>2.</strong> Llena tu ficha de cliente y fírmala digitalmente.</li>
-          <li><strong>3.</strong> Abre tus cuentas, individuales o mancomunadas, cuando lo necesites.</li>
+          <li><strong>3.</strong> Abre tus cuentas, individuales o mancomunadas, cuando lo necesites.</li>` : `
+          <li><strong>✓</strong> Sigue el estado de tu ficha y de tus cuentas.</li>
+          <li><strong>✓</strong> Abre nuevas cuentas o acepta las que compartes.</li>
+          <li><strong>✓</strong> Actualiza tus datos cuando cambien.</li>`}
         </ul>
       </div>
       <div class="tarjeta acceso-form">
@@ -310,6 +315,7 @@ const ESTADOS_CUENTA = {
 const FORMA = { Y: 'conjunta (Y)', O: 'indistinta (O)' };
 const tipoCuenta = (c) => (c.tipo === 'mancomunada' ? `Mancomunada ${FORMA[c.forma] || ''}` : 'Individual');
 const numCuenta = (n) => `N° ${String(n).padStart(4, '0')}`;
+const fechaCorta = (v) => new Date(v).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const pctTxt = (v) => (v === '' || v == null ? '' : `${Number(v).toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`);
 
 async function vistaInicio(ruta) {
@@ -321,7 +327,7 @@ async function vistaInicio(ruta) {
   marco('<div class="plataforma"><p class="muted">Cargando…</p></div>', { subtitulo: 'Inicio', acciones: accionesUsuario(u) });
   document.body.classList.add('modo-plataforma');
   enlazarSalir();
-  const [cuentas, invitaciones] = await Promise.all([misCuentas().catch(() => []), misInvitaciones().catch(() => [])]);
+  const [cuentas, invitaciones, acts] = await Promise.all([misCuentas().catch(() => []), misInvitaciones().catch(() => []), misActualizaciones().catch(() => [])]);
   const [etq, tono] = ESTADO_FICHA_CLIENTE[ficha.estado] || [ficha.estado, 'info'];
   const nombre = ficha.datos?.nombres || '';
   $('.plataforma').innerHTML = `
@@ -343,7 +349,8 @@ async function vistaInicio(ruta) {
         <h2>${escapar(ficha.nombre_completo || 'Tu ficha')}</h2>
         <p class="muted">${escapar([ficha.tipo_documento, ficha.numero_documento].filter(Boolean).join(' '))}</p>
         <p><span class="pill p-${tono}">${escapar(etq)}</span></p>
-        <div class="pl-acc">${ficha.estado === 'observada' ? '<a class="btn btn-pri" href="#/registro">Corregir mi ficha</a>' : ''}<button class="btn btn-sec" id="b-mi-pdf">Descargar mi ficha</button></div>
+        <div class="pl-acc">${ficha.estado === 'observada' ? '<a class="btn btn-pri" href="#/registro">Corregir mi ficha</a>' : '<a class="btn btn-sec" href="#/mis-datos">Actualizar mis datos</a>'}<button class="btn btn-sec" id="b-mi-pdf">Descargar mi ficha</button></div>
+        ${acts.length ? `<p class="pl-act">Actualizaste tus datos el ${fechaCorta(acts[0].created_at)}. <button class="btn btn-link en-linea" data-act="${escapar(acts[0].id)}">Descargar anexo</button></p>` : ''}
       </section>
       <section class="pl-card pl-proximo">
         <span class="eyebrow">Mis inversiones</span>
@@ -368,6 +375,8 @@ async function vistaInicio(ruta) {
   $('.plataforma').onclick = async (e) => {
     const a = e.target.closest('[data-anexo]');
     if (a) { const c = cuentas.find((x) => x.id === a.dataset.anexo); return (await pdf()).descargarAnexoCuenta(c); }
+    const ap = e.target.closest('[data-act]');
+    if (ap) return (await pdf()).descargarAnexoActualizacion({ ...acts.find((x) => x.id === ap.dataset.act), ficha });
     const ac = e.target.closest('[data-aceptar]');
     if (ac) {
       const ok = await pedirCodigo({
@@ -381,12 +390,12 @@ async function vistaInicio(ruta) {
 }
 
 // Diálogo para confirmar con el código de 6 dígitos enviado al correo. Devuelve true si la acción se completó.
-function pedirCodigo({ titulo, texto, accion }) {
+function pedirCodigo({ titulo, texto, accion, detalle = '' }) {
   return new Promise((resolver) => {
     const dlg = document.createElement('dialog');
     dlg.className = 'dlg-legal dlg-codigo';
     dlg.innerHTML = `<div class="dlg-cuerpo">
-      <h2>${escapar(titulo)}</h2><p>${escapar(texto)}</p>
+      <h2>${escapar(titulo)}</h2><p>${escapar(texto)}</p>${detalle}
       <p id="cod-estado" class="muted">Enviando el código a tu correo…</p>
       <input id="cod" class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Código de 6 dígitos">
       <p class="cod-error" id="cod-error" hidden></p>
@@ -418,6 +427,64 @@ function pedirCodigo({ titulo, texto, accion }) {
     $('#cod', dlg).focus();
     enviar();
   });
+}
+
+// ---------------- Actualización de datos (anexo de la ficha, con código) ----------------
+async function vistaActualizarDatos() {
+  const u = await sesionActual();
+  if (!u) { location.hash = '#/ingresar'; return; }
+  const ficha = await miFicha().catch(() => null);
+  if (!ficha) { location.hash = '#/registro'; return; }
+  if (ficha.estado === 'observada') { location.hash = '#/registro'; return; }
+  // Sin la pantalla de correo y términos (ya aceptados) ni las de introducción.
+  const pantallas = PANTALLAS.filter((p) => p.tipo === 'pregunta' && p.id !== 'correo');
+  const form = vistaFlujo({
+    pantallas, etapas: ETAPAS, grupo: 'cliente',
+    claveBorrador: `gf_actualizacion_borrador_${u.id}`, subtitulo: 'Actualizar mis datos', acciones: accionesUsuario(u),
+    textoEnviar: 'Guardar con código',
+    inicial: (borrador) => ({ ...ficha.datos, ...(borrador || {}), ...Object.fromEntries(BLOQUEADOS.filter((k) => k in ficha.datos).map((k) => [k, ficha.datos[k]])), email: ficha.email }),
+    alEnviar: async (f) => {
+      const datos = structuredClone(f.datos);
+      for (const k of DE_LA_FIRMA) { if (k in ficha.datos) datos[k] = ficha.datos[k]; else delete datos[k]; }
+      const cambios = cambiosFicha(ficha.datos, datos);
+      if (!cambios.length) { aviso('No cambiaste ningún dato', 'error'); return false; }
+      let r;
+      const ok = await pedirCodigo({
+        titulo: 'Confirma la actualización de tus datos',
+        texto: `Al confirmar, los datos nuevos reemplazan a los anteriores en tu ficha de cliente y el cambio queda como anexo. Cambiaste ${cambios.length === 1 ? '1 dato' : `${cambios.length} datos`}:`,
+        detalle: `<ul class="lista-cambios">${cambios.slice(0, 6).map((c) => `<li><strong>${escapar(c.label)}</strong>: ${escapar(c.despues || '(vacío)')}</li>`).join('')}${cambios.length > 6 ? `<li class="muted">y ${cambios.length - 6} más</li>` : ''}</ul>`,
+        accion: async () => { r = await actualizarMisDatos(datos, cambios, f.archivos); },
+      });
+      if (!ok) return false;
+      vistaDatosActualizados({ id: r.id, created_at: new Date().toISOString(), cambios, datos_nuevos: datos, constancia: { email: ficha.email, aceptado_at: new Date().toISOString() }, ficha });
+      return true;
+    },
+  });
+  // Documento y nombres no se cambian aquí.
+  const nota = 'Para cambiar tu documento o tu nombre, escríbenos a inversionista@globalfunding.com.pe';
+  for (const k of BLOQUEADOS) {
+    document.querySelectorAll(`#ficha [data-ruta="${k}"] input, #ficha [data-ruta="${k}"] select`).forEach((el) => {
+      if (el.tagName === 'SELECT') el.disabled = true; else el.readOnly = true;
+      el.title = k === 'email' ? 'Es el correo de tu usuario' : nota;
+    });
+  }
+  // Lugar y fecha son de la firma original de la ficha.
+  for (const k of DE_LA_FIRMA) { const el = document.querySelector(`#ficha [data-ruta="${k}"]`); if (el) el.hidden = true; }
+  const p = document.querySelector('#ficha [data-ruta="numero_documento"]');
+  if (p && !p.parentElement.querySelector('.help-bloqueado')) p.parentElement.insertAdjacentHTML('beforeend', `<p class="w12 help-bloqueado">🔒 ${escapar(nota)}.</p>`);
+  return form;
+}
+
+function vistaDatosActualizados(act) {
+  document.body.classList.remove('modo-flujo'); document.body.classList.add('modo-plataforma');
+  marco(`
+    <div class="tarjeta exito">
+      <div class="check" aria-hidden="true">✓</div>
+      <h1>Actualizaste tus datos</h1>
+      <p>Tu ficha de cliente ya tiene los datos nuevos. El cambio quedó registrado como anexo, con tu confirmación por código, fecha y hora. Nuestro equipo lo revisará y te escribirá si necesita algún sustento.</p>
+      <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-act-pdf">Descargar anexo (PDF)</button></div>
+    </div>`, { subtitulo: 'Actualizar mis datos' });
+  $('#b-act-pdf').onclick = async () => (await pdf()).descargarAnexoActualizacion(act);
 }
 
 // ---------------- Apertura de cuenta ----------------
@@ -469,11 +536,39 @@ async function vistaAdmin(ruta) {
   }
   const [, , id] = ruta.split('/');
   if (id === 'cuentas') return vistaCuentasAdmin(usuario);
+  if (id === 'actualizaciones') return vistaActualizacionesAdmin(usuario);
   if (id) return vistaEditor(id === 'nueva' ? null : id);
   return vistaLista(usuario);
 }
 
-const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Cuentas</a></nav>`;
+const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Cuentas</a><a href="#/admin/actualizaciones" class="${activa === 'actualizaciones' ? 'activa' : ''}">Actualizaciones</a></nav>`;
+
+const ESTADOS_ACT = { por_revisar: 'Por revisar', revisada: 'Revisada', observada: 'Observada' };
+async function vistaActualizacionesAdmin(usuario) {
+  marco(`${pestanasAdmin('actualizaciones')}
+    <div class="lista-cab"><h1>Actualizaciones de datos</h1></div>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cliente</th><th>Cambios</th><th>Estado</th><th>Fecha</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>`,
+  { subtitulo: 'Panel interno', acciones: `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}` });
+  enlazarSalir();
+  let acts = [];
+  try { acts = await listarActualizaciones(); } catch (err) { aviso(err.message, 'error'); }
+  $('#filas').innerHTML = acts.length ? acts.map((a) => `
+    <tr>
+      <td><a href="#/admin/${escapar(a.ficha_id)}"><strong>${escapar(a.ficha?.nombre_completo || '')}</strong></a><div class="muted">${escapar([a.ficha?.tipo_documento, a.ficha?.numero_documento].filter(Boolean).join(' '))}</div></td>
+      <td>${(a.cambios || []).map((c) => `<div><strong>${escapar(c.label)}</strong> <span class="muted">${escapar(c.antes || '(vacío)')} → </span>${escapar(c.despues || '(vacío)')}</div>`).join('')}</td>
+      <td><select data-estado="${escapar(a.id)}">${Object.entries(ESTADOS_ACT).map(([v, l]) => `<option value="${v}" ${v === a.estado ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td>${new Date(a.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
+      <td class="der"><button class="btn btn-link" data-act="${escapar(a.id)}">Anexo PDF</button></td>
+    </tr>`).join('') : '<tr><td colspan="5" class="muted">Aún no hay actualizaciones.</td></tr>';
+  $('#filas').onchange = async (e) => {
+    const sel = e.target.closest('[data-estado]'); if (!sel) return;
+    try { await cambiarEstadoActualizacion(sel.dataset.estado, sel.value); aviso('Estado actualizado'); } catch (err) { aviso(err.message, 'error'); }
+  };
+  $('#filas').onclick = async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    (await pdf()).descargarAnexoActualizacion(acts.find((x) => x.id === b.dataset.act), { interno: true });
+  };
+}
 
 async function vistaCuentasAdmin(usuario) {
   marco(`${pestanasAdmin('cuentas')}
@@ -634,6 +729,7 @@ function router() {
   else if (ruta === '/nueva-clave') vistaNuevaClave();
   else if (ruta === '/registro') vistaRegistro();
   else if (ruta === '/cuentas/nueva') vistaAbrirCuenta();
+  else if (ruta === '/mis-datos') vistaActualizarDatos();
   else vistaInicio(ruta);
 }
 // Textos legales en ventana emergente (sin salir de la ficha)

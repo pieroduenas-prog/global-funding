@@ -299,6 +299,50 @@ export async function descargarAnexoCuenta(c, opts) {
   pdfMake.createPdf(def).download(`GF_Anexo_Cuenta_${String(c.numero).padStart(4, '0')}.pdf`);
 }
 
+// ---------------- Anexo de actualización de datos ----------------
+export async function construirAnexoActualizacion(a, { interno = false } = {}) {
+  await cargarFuentes();
+  const f = a.ficha || {};
+  const d = a.datos_nuevos || {};
+  const contenido = [
+    {
+      text: 'Anexo a la ficha de registro de cliente. El cliente actualizó los datos indicados desde la plataforma del inversionista, conforme a la autorización otorgada en dicha ficha, y confirmó la actualización mediante un código de verificación enviado a su correo electrónico registrado. Los demás datos de la ficha se mantienen sin cambios.',
+      fontSize: 7.5, color: C.grisMedio, margin: [0, 2, 0, 8], lineHeight: 1.2,
+    },
+    encabezadoSeccion(1, 'Datos actualizados'),
+    {
+      table: {
+        headerRows: 1, widths: ['28%', '36%', '36%'],
+        body: [
+          ['Dato', 'Antes', 'Ahora'].map((t) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3] })),
+          ...(a.cambios || []).map((c, i) => [c.label, c.antes || '—', c.despues || '—'].map((v, j) => ({
+            text: v, fontSize: j ? 8 : 7.5, bold: j === 0, color: j === 1 ? C.grisMedio : '#1B2430', margin: [3, 3, 3, 3], fillColor: i % 2 ? C.fondo2 : C.fondo,
+          }))),
+        ],
+      },
+      layout: 'noBorders', margin: [0, 0, 0, 8],
+    },
+    encabezadoSeccion(2, 'Confirmación'),
+    {
+      text: `Confirmado con el código enviado a ${a.constancia?.email || f.email || 'su correo'} el ${fmtFechaHora(a.constancia?.aceptado_at || a.created_at)}, como manifestación de voluntad expresa por medio electrónico. No requiere firma manuscrita ni nueva firma de la ficha.`,
+      fontSize: 8, color: C.gris, lineHeight: 1.25,
+    },
+  ];
+  const estados = { por_revisar: 'Por revisar', revisada: 'Revisada', observada: 'Observada' };
+  return marcoDoc({
+    titulo: 'ANEXO · ACTUALIZACIÓN DE DATOS', sub: 'FICHA DE REGISTRO DE CLIENTE',
+    linea: `Actualizado el ${fmtFechaHora(a.created_at)}${interno && a.estado ? `  ·  ${estados[a.estado] || a.estado}` : ''}`,
+    nombre: f.nombre_completo || nombreCompleto(d), doc: `${f.tipo_documento || d.tipo_documento || ''} ${f.numero_documento || d.numero_documento || ''}`.trim(),
+    info: { title: 'Anexo de actualización de datos', subject: 'Actualización de datos del cliente' },
+    contenido,
+  });
+}
+
+export async function descargarAnexoActualizacion(a, opts) {
+  const def = await construirAnexoActualizacion(a, opts);
+  pdfMake.createPdf(def).download(`GF_Anexo_Actualizacion_${String(a.created_at || '').slice(0, 10)}.pdf`);
+}
+
 function nombreArchivo(d) {
   const base = (nombreCompleto(d) || 'cliente').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_');
   return `GF_Ficha_Registro_${base}.pdf`;
