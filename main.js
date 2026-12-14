@@ -8,57 +8,93 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
   a.rel = "noopener";
 });
 
-// Formulario "Agenda una cita informativa": guarda el prospecto en Supabase (tabla prospectos).
+// Formulario "Agende una reunión" (2 pasos): guarda el prospecto en Supabase (tabla prospectos).
 (() => {
   const form = document.getElementById("cita");
   if (!form) return;
   const ok = document.getElementById("cita-ok");
+  const slides = form.querySelectorAll(".lead-form__slide");
+  const pasoTxt = document.getElementById("cita-paso");
+  const btnSig = form.querySelector("[data-siguiente]");
+  const btnAtras = form.querySelector("[data-atras]");
   const btn = form.querySelector("button[type=submit]");
+  const error1 = form.querySelector("[data-error='1']");
   const error = document.getElementById("cita-error");
+  const montos = document.getElementById("cita-montos");
   const campo = (n) => form.elements[n];
+  const valor = (n) => { const c = campo(n); return c ? (c.value || "").trim() : ""; };
   const cfg = window.GF_CONFIG || {};
   const conectado = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey);
 
-  const validar = () => {
-    const tipo = campo("tipo_documento").value;
-    const num = campo("numero_documento").value.trim();
-    const cel = campo("celular").value.replace(/[\s-]/g, "");
-    const mail = campo("email").value.trim();
+  // Rangos de monto por moneda (valores que se guardan en prospectos.monto_rango).
+  const RANGOS = {
+    PEN: [["PEN_35K_50K", "S/ 35,000 a S/ 50,000"], ["PEN_50K_100K", "S/ 50,000 a S/ 100,000"], ["PEN_100K_200K", "S/ 100,000 a S/ 200,000"], ["PEN_MAS_200K", "Más de S/ 200,000"]],
+    USD: [["USD_10K_15K", "US$ 10,000 a US$ 15,000"], ["USD_15K_30K", "US$ 15,000 a US$ 30,000"], ["USD_30K_60K", "US$ 30,000 a US$ 60,000"], ["USD_MAS_60K", "Más de US$ 60,000"]],
+  };
+  const pintarMontos = (moneda) => {
+    montos.innerHTML = RANGOS[moneda].map(([v, t], k) =>
+      `<label class="opcion"><input type="radio" name="monto_rango" value="${v}"${k ? "" : " required"}><span>${t}</span></label>`).join("");
+  };
+
+  const irA = (n) => {
+    slides.forEach((s) => { s.hidden = s.dataset.paso !== String(n); });
+    pasoTxt.textContent = n;
+    const primero = form.querySelector(`[data-paso="${n}"] input`);
+    if (primero) primero.focus({ preventScroll: true });
+  };
+
+  const validar1 = () => {
     const errores = [];
-    if (campo("nombre").value.trim().length < 3) errores.push(["nombre", "Ingresa tus nombres y apellidos."]);
-    if (tipo === "DNI" ? !/^\d{8}$/.test(num) : num.length < 6) errores.push(["numero_documento", tipo === "DNI" ? "El DNI tiene 8 dígitos." : "Revisa el número de documento."]);
-    if (!/^\+?\d{9,15}$/.test(cel)) errores.push(["celular", "Ingresa un celular válido (9 dígitos)."]);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) errores.push(["email", "Ingresa un correo válido."]);
+    if (valor("nombre").length < 3) errores.push(["nombre", "Ingrese sus nombres y apellidos."]);
+    if (!/^\+?\d{9,15}$/.test(valor("celular").replace(/[\s-]/g, ""))) errores.push(["celular", "Ingrese un celular válido (9 dígitos)."]);
+    if (!/^\d{8}$/.test(valor("numero_documento"))) errores.push(["numero_documento", "El DNI tiene 8 dígitos."]);
+    if (valor("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor("email"))) errores.push(["email", "Revise el correo electrónico."]);
     return errores;
   };
-  const completo = () =>
-    ["nombre", "numero_documento", "celular", "email"].every((n) => campo(n).value.trim()) &&
+  const completo1 = () => ["nombre", "celular", "numero_documento"].every((n) => valor(n));
+  const completo2 = () => Boolean(form.querySelector("[name=moneda]:checked") && form.querySelector("[name=monto_rango]:checked")) &&
     campo("acepta_terminos").checked && campo("acepta_declaracion").checked;
-  const mostrarError = (msg) => { error.textContent = msg; error.hidden = false; };
-
-  form.addEventListener("input", () => {
-    btn.disabled = !completo();
-    error.hidden = true;
+  const actualizar = () => { btnSig.disabled = !completo1(); btn.disabled = !completo2(); };
+  const limpiar = () => {
+    error1.hidden = true; error.hidden = true;
     form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
-  });
-  form.addEventListener("change", () => { btn.disabled = !completo(); });
+  };
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!completo() || btn.dataset.enviando) return;
-    const errores = validar();
+  form.addEventListener("input", () => { actualizar(); limpiar(); });
+  form.addEventListener("change", (e) => {
+    if (e.target.name === "moneda") pintarMontos(e.target.value);
+    actualizar();
+  });
+  // Enter en el paso 1 avanza al paso 2
+  form.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.closest("[data-paso='1']")) { e.preventDefault(); if (!btnSig.disabled) btnSig.click(); }
+  });
+
+  btnSig.addEventListener("click", () => {
+    const errores = validar1();
     if (errores.length) {
       errores.forEach(([n]) => campo(n).setAttribute("aria-invalid", "true"));
-      mostrarError(errores.map(([, m]) => m).join(" "));
+      error1.textContent = errores.map(([, m]) => m).join(" ");
+      error1.hidden = false;
       campo(errores[0][0]).focus();
       return;
     }
+    irA(2);
+  });
+  btnAtras.addEventListener("click", () => irA(1));
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!completo2() || btn.dataset.enviando) return;
+    if (validar1().length) { irA(1); btnSig.click(); return; }
     const prospecto = {
-      nombre: campo("nombre").value.trim(),
-      tipo_documento: campo("tipo_documento").value,
-      numero_documento: campo("numero_documento").value.trim(),
-      celular: campo("celular").value.trim(),
-      email: campo("email").value.trim(),
+      nombre: valor("nombre"),
+      tipo_documento: "DNI",
+      numero_documento: valor("numero_documento"),
+      celular: valor("celular"),
+      email: valor("email").toLowerCase() || null,
+      moneda: form.querySelector("[name=moneda]:checked").value,
+      monto_rango: form.querySelector("[name=monto_rango]:checked").value,
       acepta_terminos: true,
       acepta_declaracion: true,
       origen: "web",
@@ -66,7 +102,8 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     };
     if (!conectado) {
       console.warn("[Global Funding] Supabase no está configurado en config.js: el prospecto no se guardó.", prospecto);
-      mostrarError("Por ahora no pudimos registrar tu solicitud. Inténtalo más tarde.");
+      error.textContent = "Por ahora no pudimos registrar su solicitud. Inténtelo más tarde.";
+      error.hidden = false;
       return;
     }
     btn.dataset.enviando = "1";
@@ -93,7 +130,7 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
           tipo_documento: prospecto.tipo_documento,
           numero_documento: prospecto.numero_documento,
           celular: prospecto.celular,
-          email: prospecto.email,
+          ...(prospecto.email ? { email: prospecto.email } : {}),
         }));
       } catch { /* sin almacenamiento */ }
       form.hidden = true;
@@ -101,7 +138,8 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
       ok.focus();
     } catch (err) {
       console.error("[Global Funding] No se pudo guardar el prospecto:", err);
-      mostrarError("No pudimos enviar tus datos. Revisa tu conexión e inténtalo de nuevo.");
+      error.textContent = "No pudimos enviar sus datos. Revise su conexión e inténtelo de nuevo.";
+      error.hidden = false;
       btn.disabled = false;
     } finally {
       delete btn.dataset.enviando;

@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=36">
+  <link rel="stylesheet" href="./styles.css?v=39">
 <script>
   // Al cargar o recargar, la página siempre abre en el inicio
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -52,57 +52,74 @@
     <div class="wrap hero__in">
       <div class="hero__text">
         <h1 class="titulo-logo"><img src="./assets/simbolo-negativo.svg" alt="" width="440" height="463">GLOBAL FUNDING</h1>
-        <p class="lead">Global Funding es la gestora de fondos de inversión privados del Grupo Global. Administramos fondos de inversión privados que invierten en activos financieros reales, con un equipo especializado y el respaldo del Grupo Global. Las oportunidades de inversión que gestionamos se ofrecen exclusivamente de forma privada.</p>
+        <ul class="hero__bullets">
+          <li>Gestora de fondos de inversión privados del Grupo Global</li>
+          <li>Inversión respaldada en activos financieros reales</li>
+        </ul>
         <a class="btn btn--light btn--lg hero__registro" data-registro href="https://pieroduenas-prog.github.io/gf-ficha-registro/">Registrarme como cliente <span aria-hidden="true">→</span></a>
       </div>
       <form class="lead-form" id="cita" novalidate>
-        <h2 class="lead-form__title">Agenda una cita informativa</h2>
-        <p class="lead-form__sub">Déjanos tus datos y un asesor te contactará.</p>
-        <label class="field">
-          <span>Nombres y apellidos <b>*</b></span>
-          <input name="nombre" autocomplete="name" placeholder="Ingresar nombres y apellidos" required>
-        </label>
-        <div class="lead-form__row">
+        <h2 class="lead-form__title">Agende una reunión</h2>
+        <p class="lead-form__sub">Déjenos sus datos y un asesor le contactará para coordinar la reunión.</p>
+        <p class="lead-form__paso" aria-live="polite">Paso <b id="cita-paso">1</b> de 2</p>
+
+        <fieldset class="lead-form__slide" data-paso="1">
+          <legend class="sr-only">Sus datos</legend>
           <label class="field">
-            <span>Tipo de documento <b>*</b></span>
-            <select name="tipo_documento" required>
-              <option value="DNI">DNI</option>
-              <option value="CE">Carné de extranjería</option>
-              <option value="PAS">Pasaporte</option>
-              <option value="PTP">PTP / CPP</option>
-            </select>
+            <span>Nombres y apellidos <b>*</b></span>
+            <input name="nombre" autocomplete="name" placeholder="Ingresar nombres y apellidos" required>
           </label>
-          <label class="field">
-            <span>Número de documento <b>*</b></span>
-            <input name="numero_documento" inputmode="numeric" autocomplete="off" placeholder="Ingresar número" required>
-          </label>
-        </div>
-        <div class="lead-form__row">
           <label class="field">
             <span>Celular <b>*</b></span>
             <input name="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ingresar celular" required>
           </label>
           <label class="field">
-            <span>Correo electrónico <b>*</b></span>
-            <input name="email" type="email" autocomplete="email" placeholder="Ingresar correo" required>
+            <span>DNI <b>*</b></span>
+            <input name="numero_documento" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Ingresar DNI" required>
           </label>
-        </div>
-        <label class="check">
-          <input type="checkbox" name="acepta_terminos" required>
-          <span>Acepto los <a href="#terminos" data-legal="terminos">Términos y Condiciones</a> y la <a href="#privacidad" data-legal="privacidad">Política de Privacidad</a>.</span>
-        </label>
-        <label class="check">
-          <input type="checkbox" name="acepta_declaracion" required>
-          <span>Acepto la <a href="#declaracion" data-legal="declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span>
-        </label>
-        <p class="lead-form__error" id="cita-error" role="alert" hidden></p>
-        <button type="submit" class="btn btn--primary btn--lg lead-form__btn" disabled>Agendar cita <span aria-hidden="true">→</span></button>
+          <label class="field">
+            <span>Correo electrónico (opcional)</span>
+            <input name="email" type="email" autocomplete="email" placeholder="Ingresar correo">
+          </label>
+          <p class="lead-form__error" data-error="1" role="alert" hidden></p>
+          <button type="button" class="btn btn--primary btn--lg lead-form__btn" data-siguiente disabled>Continuar <span aria-hidden="true">→</span></button>
+        </fieldset>
+
+        <fieldset class="lead-form__slide" data-paso="2" hidden>
+          <legend class="sr-only">Su perfil de inversión</legend>
+          <div class="field">
+            <span>¿En qué moneda piensa invertir? <b>*</b></span>
+            <div class="opciones opciones--2" role="radiogroup">
+              <label class="opcion"><input type="radio" name="moneda" value="PEN" required><span>Soles (S/)</span></label>
+              <label class="opcion"><input type="radio" name="moneda" value="USD"><span>Dólares (US$)</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <span>¿Qué monto quiere invertir? <b>*</b></span>
+            <div class="opciones" role="radiogroup" id="cita-montos">
+              <p class="opciones__vacio">Elija primero la moneda.</p>
+            </div>
+          </div>
+          <label class="check">
+            <input type="checkbox" name="acepta_terminos" required>
+            <span>Acepto los <a href="#terminos" data-legal="terminos">Términos y Condiciones</a> y la <a href="#privacidad" data-legal="privacidad">Política de Privacidad</a>.</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" name="acepta_declaracion" required>
+            <span>Acepto la <a href="#declaracion" data-legal="declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span>
+          </label>
+          <p class="lead-form__error" id="cita-error" role="alert" hidden></p>
+          <div class="lead-form__acciones">
+            <button type="button" class="btn btn--ghost lead-form__atras" data-atras>← Atrás</button>
+            <button type="submit" class="btn btn--primary btn--lg lead-form__btn" disabled>Agendar reunión <span aria-hidden="true">→</span></button>
+          </div>
+        </fieldset>
       </form>
       <div class="lead-form lead-form--ok" id="cita-ok" hidden tabindex="-1">
         <div class="lead-form__icon" aria-hidden="true">✓</div>
-        <h2 class="lead-form__title">¡Gracias! Recibimos tus datos</h2>
-        <p class="lead-form__sub">Un asesor de Global Funding te contactará pronto para agendar tu cita informativa.</p>
-        <p class="lead-form__note">Si luego de la cita decides invertir, tu asesor te enviará el enlace a la ficha de registro.</p>
+        <h2 class="lead-form__title">¡Gracias! Recibimos sus datos</h2>
+        <p class="lead-form__sub">Un asesor de Global Funding le contactará pronto para coordinar la reunión.</p>
+        <p class="lead-form__note">Si luego de la reunión decide invertir, su asesor le enviará el enlace a la ficha de registro.</p>
       </div>
     </div>
   </section>
@@ -300,7 +317,7 @@
 </dialog>
 
 <script src="./legal.js?v=37"></script>
-<script src="./config.js?v=36"></script>
-<script src="./main.js?v=36"></script>
+<script src="./config.js?v=39"></script>
+<script src="./main.js?v=39"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
--- Global Funding · Prospectos (formulario "Agendar una cita informativa" de la web)
+-- Global Funding · Prospectos (formulario "Agende una reunión" de la web, 2 pasos)
 -- Ejecutar en el MISMO proyecto de Supabase que la ficha, después de supabase/schema.sql
 -- del repo gf-ficha-registro (usa su tabla public.staff y la función public.es_staff()).
 -- Supabase → SQL Editor → New query → pegar y Run.
@@ -12,7 +12,9 @@ create table if not exists public.prospectos (
   tipo_documento text not null,
   numero_documento text not null,
   celular text not null,
-  email text not null,
+  email text,                           -- opcional en el formulario de la web
+  moneda text check (moneda in ('PEN', 'USD')),
+  monto_rango text,                     -- p. ej. PEN_35K_50K, USD_30K_60K (ver RANGOS en main.js)
   acepta_terminos boolean not null,
   acepta_declaracion boolean not null,  -- Declaración de conocimiento (declaracion.html)
   origen text not null default 'web',
@@ -21,6 +23,11 @@ create table if not exists public.prospectos (
   notas text
 );
 create index if not exists prospectos_created_idx on public.prospectos (created_at desc);
+
+-- Si la tabla ya existía con la versión anterior (con correo obligatorio):
+alter table public.prospectos alter column email drop not null;
+alter table public.prospectos add column if not exists moneda text check (moneda in ('PEN', 'USD'));
+alter table public.prospectos add column if not exists monto_rango text;
 
 alter table public.prospectos enable row level security;
 

@@ -6,10 +6,13 @@ Landing pública de Global Funding (gestora de inversiones: factoring y otras al
 HTML, CSS y JavaScript estáticos, sin paso de compilación. Se publica con
 GitHub Pages desde la rama `main` (carpeta raíz).
 
-## Formulario "Agenda una cita informativa"
+## Formulario "Agende una reunión"
 
 El formulario del inicio capta prospectos (no es la inscripción como cliente) y
 los guarda en la tabla `prospectos` de Supabase, en el mismo proyecto que la ficha.
+Tiene 2 pasos: (1) nombres y apellidos, celular, DNI y correo (opcional); (2) moneda y rango de monto
+a invertir, más la aceptación de los textos legales. Los rangos
+se editan en `RANGOS` dentro de `main.js`.
 
 1. En Supabase → SQL Editor, ejecuta `supabase/prospectos.sql` (después del
    `schema.sql` de gf-ficha-registro).
