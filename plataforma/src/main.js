@@ -199,10 +199,10 @@ function vistaAcceso(modo = 'crear') {
         <h1>${crear ? 'Regístrate como cliente en Global Funding' : 'Ingresa a tu plataforma'}</h1>
         <ul class="acceso-pasos${crear ? '' : ' sin-num'}">${crear ? `
           <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña.</li>
-          <li><strong>2.</strong> Llena tu ficha de cliente y fírmala digitalmente.</li>
-          <li><strong>3.</strong> Abre tus cuentas, individuales o mancomunadas, cuando lo necesites.</li>` : `
-          <li><strong>✓</strong> Sigue el estado de tu ficha y de tus cuentas.</li>
-          <li><strong>✓</strong> Abre nuevas cuentas o acepta las que compartes.</li>
+          <li><strong>2.</strong> Llena tu ficha de cliente, que te registra para invertir de forma individual, y fírmala digitalmente.</li>
+          <li><strong>3.</strong> Si quieres invertir con otras personas, agrega una inversión mancomunada desde tu plataforma.</li>` : `
+          <li><strong>✓</strong> Sigue el estado de tu ficha y de tus inversiones.</li>
+          <li><strong>✓</strong> Agrega inversiones mancomunadas o acepta las que compartes.</li>
           <li><strong>✓</strong> Actualiza tus datos cuando cambien.</li>`}
         </ul>
       </div>
@@ -221,7 +221,7 @@ function vistaAcceso(modo = 'crear') {
         <div id="acceso-msg"></div>
         ${MODO_DEMO ? `<div class="invitado">
           <button type="button" class="btn btn-sec ancho" data-invitado="0">Entrar sin registrarme</button>
-          <p class="muted">Entrarás como <strong>${escapar(INVITADOS_DEMO[0].nombre)}</strong>, un cliente de ejemplo con su ficha ya enviada. Para probar una cuenta mancomunada, agrega como cotitular a ${escapar(INVITADOS_DEMO[1].nombre)} (${escapar(INVITADOS_DEMO[1].documento)}, ${escapar(INVITADOS_DEMO[1].email)}) y luego <button type="button" class="btn btn-link en-linea" data-invitado="1">entra como él</button> para aceptarla.</p>
+          <p class="muted">Entrarás como <strong>${escapar(INVITADOS_DEMO[0].nombre)}</strong>, un cliente de ejemplo con su ficha ya enviada. Para probar una inversión mancomunada, agrega como cotitular a ${escapar(INVITADOS_DEMO[1].nombre)} (${escapar(INVITADOS_DEMO[1].documento)}, ${escapar(INVITADOS_DEMO[1].email)}) y luego <button type="button" class="btn btn-link en-linea" data-invitado="1">entra como él</button> para aceptarla.</p>
         </div>` : ''}
       </div>
     </div>`, { subtitulo: 'Crea tu cuenta o ingresa' });
@@ -297,7 +297,7 @@ function vistaEnviada(datos, id) {
       <h1>¡Gracias, ${escapar(datos.nombres || '')}!</h1>
       <p>Recibimos tu ficha de cliente. Folio <strong>${escapar(id.slice(0, 8).toUpperCase())}</strong>.</p>
       <p>Revisaremos tus datos y te enviaremos la ficha con sus anexos a <strong>${escapar(datos.email || 'tu correo')}</strong> para que la firmes digitalmente con Keynua. No necesitas imprimir nada.</p><p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong> Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe.</p>
-      <p>Mientras tanto, ya puedes abrir tu primera cuenta desde tu plataforma.</p>
+      <p>Con tu ficha quedas registrado para invertir de forma individual; ya lo puedes ver en tu plataforma. Si quieres invertir con otras personas, desde ahí puedes agregar una inversión mancomunada.</p>
       <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-pdf">Descargar copia en PDF</button></div>
     </div>`, { subtitulo: 'Ficha de cliente' });
   $('#b-pdf').onclick = async () => (await pdf()).descargarPDF(datos, { id, estado: 'Enviada' });
@@ -333,14 +333,14 @@ async function vistaInicio(ruta) {
   $('.plataforma').innerHTML = `
     <section class="pl-hero">
       <div><span class="eyebrow">Tu plataforma</span><h1>Hola${nombre ? `, ${escapar(nombre)}` : ''}</h1>
-      <p>Desde aquí abres tus cuentas y sigues su estado. Pronto también verás tus inversiones.</p></div>
-      <a class="btn btn-claro" href="#/cuentas/nueva">+ Abrir una cuenta</a>
+      <p>Desde aquí sigues tus registros de inversión y agregas inversiones mancomunadas. Pronto también verás el detalle de tus inversiones.</p></div>
+      <a class="btn btn-claro" href="#/cuentas/nueva">+ Inversión mancomunada</a>
     </section>
     ${invitaciones.map((i) => `
       <section class="pl-card pl-invitacion">
         <div><span class="eyebrow">Invitación</span>
         <h2>${escapar(i.abierta_por || 'Otro cliente')} te agregó como cotitular</h2>
-        <p>Cuenta ${numCuenta(i.numero)} · ${escapar(tipoCuenta(i))}${i.porcentaje != null ? ` · tu participación: ${pctTxt(i.porcentaje)}` : ''}. Para que la cuenta quede activa, confirma tu participación con un código que te enviaremos a tu correo.</p></div>
+        <p>Inversión ${numCuenta(i.numero)} · ${escapar(tipoCuenta(i))}${i.porcentaje != null ? ` · tu participación: ${pctTxt(i.porcentaje)}` : ''}. Para que la inversión quede activa, confirma tu participación con un código que te enviaremos a tu correo.</p></div>
         <button class="btn btn-pri" data-aceptar="${escapar(i.cuenta_id)}">Aceptar con código</button>
       </section>`).join('')}
     <div class="pl-grid">
@@ -355,21 +355,21 @@ async function vistaInicio(ruta) {
       <section class="pl-card pl-proximo">
         <span class="eyebrow">Mis inversiones</span>
         <h2>Muy pronto</h2>
-        <p>Aquí verás tus inversiones agrupadas por cuenta, individuales o mancomunadas.</p>
+        <p>Aquí verás el detalle de tus inversiones, individuales o mancomunadas.</p>
       </section>
     </div>
-    <h2 class="pl-titulo">Tus cuentas</h2>
+    <h2 class="pl-titulo">Tus inversiones</h2>
     <div class="pl-cuentas">
       ${cuentas.map((c) => {
         const [e, t] = ESTADOS_CUENTA[c.estado] || [c.estado, 'info'];
         return `<article class="pl-card pl-cuenta">
-          <div class="pl-cuenta-cab"><div><span class="eyebrow">Cuenta ${numCuenta(c.numero)}</span><h3>${escapar(tipoCuenta(c))}</h3></div><span class="pill p-${t}">${escapar(e)}</span></div>
+          <div class="pl-cuenta-cab"><div><span class="eyebrow">Inversión ${numCuenta(c.numero)}</span><h3>${escapar(tipoCuenta(c))}</h3></div><span class="pill p-${t}">${escapar(e)}</span></div>
           <ul class="pl-titulares">${c.titulares.map((x) => `<li><span class="${x.aceptado_at ? 'ok' : 'pend'}">${x.aceptado_at ? '✓' : '…'}</span> ${escapar(x.nombre || x.email || '')}${c.tipo === 'mancomunada' && x.porcentaje != null ? ` <span class="muted">${pctTxt(x.porcentaje)}</span>` : ''}${x.aceptado_at ? '' : ' <span class="muted">· falta aceptar</span>'}</li>`).join('')}</ul>
           ${c.datos?.tiene_apoderado === 'si' ? `<p class="muted">Apoderado: ${escapar(c.datos.apoderado_nombre || '')}</p>` : ''}
           <button class="btn btn-link" data-anexo="${escapar(c.id)}">Descargar anexo (PDF)</button>
         </article>`;
       }).join('')}
-      <a class="pl-card pl-nueva" href="#/cuentas/nueva"><span>+</span>Abrir una cuenta<small>Individual o mancomunada, con o sin apoderado</small></a>
+      <a class="pl-card pl-nueva" href="#/cuentas/nueva"><span>+</span>Agregar inversión mancomunada<small>Con otra u otras personas, con o sin apoderado</small></a>
     </div>`;
   $('#b-mi-pdf').onclick = async () => (await pdf()).descargarPDF(ficha.datos, { id: ficha.id, estado: etq });
   $('.plataforma').onclick = async (e) => {
@@ -380,11 +380,11 @@ async function vistaInicio(ruta) {
     const ac = e.target.closest('[data-aceptar]');
     if (ac) {
       const ok = await pedirCodigo({
-        titulo: 'Acepta la cuenta con tu código',
-        texto: 'Al confirmar, aceptas ser cotitular de esta cuenta y que se agregue como anexo a tu ficha de cliente.',
+        titulo: 'Acepta la inversión con tu código',
+        texto: 'Al confirmar, aceptas ser cotitular de esta inversión y que se agregue como anexo a tu ficha de cliente.',
         accion: () => aceptarCuenta(ac.dataset.aceptar),
       });
-      if (ok) { aviso('Aceptaste la cuenta'); vistaInicio('/'); }
+      if (ok) { aviso('Aceptaste la inversión'); vistaInicio('/'); }
     }
   };
 }
@@ -437,7 +437,8 @@ async function vistaActualizarDatos() {
   if (!ficha) { location.hash = '#/registro'; return; }
   if (ficha.estado === 'observada') { location.hash = '#/registro'; return; }
   // Sin la pantalla de correo y términos (ya aceptados) ni las de introducción.
-  const pantallas = PANTALLAS.filter((p) => p.tipo === 'pregunta' && p.id !== 'correo');
+  // Los datos de la cuenta (apoderado, inversión, cuentas bancarias) no se cambian aquí.
+  const pantallas = PANTALLAS.filter((p) => p.tipo === 'pregunta' && p.id !== 'correo' && !p.cuenta);
   const form = vistaFlujo({
     pantallas, etapas: ETAPAS, grupo: 'cliente',
     claveBorrador: `gf_actualizacion_borrador_${u.id}`, subtitulo: 'Actualizar mis datos', acciones: accionesUsuario(u),
@@ -501,13 +502,14 @@ async function vistaAbrirCuenta() {
   if (!ficha) { location.hash = '#/registro'; return; }
   vistaFlujo({
     pantallas: PANTALLAS_CUENTA, etapas: ETAPAS_CUENTA, grupo: 'cuenta',
-    claveBorrador: `gf_cuenta_borrador_${u.id}`, subtitulo: 'Apertura de cuenta', acciones: accionesUsuario(u),
+    claveBorrador: `gf_cuenta_borrador_${u.id}`, subtitulo: 'Nueva inversión mancomunada', acciones: accionesUsuario(u),
+    inicial: (borrador) => ({ ...(borrador || {}), tipo_titularidad: 'mancomunada' }),
     textoEnviar: 'Aceptar con código',
     alEnviar: async (form) => {
       let r;
       const ok = await pedirCodigo({
-        titulo: 'Confirma la apertura de tu cuenta',
-        texto: 'Al confirmar, aceptas abrir esta cuenta y que se agregue como anexo a tu ficha de cliente.',
+        titulo: 'Confirma tu inversión mancomunada',
+        texto: 'Al confirmar, aceptas agregar esta inversión mancomunada y que se agregue como anexo a tu ficha de cliente.',
         accion: async () => { r = await abrirCuenta(structuredClone(form.datos), form.archivos); },
       });
       if (!ok) return false;
@@ -523,11 +525,11 @@ function vistaCuentaAbierta(r, datos) {
   marco(`
     <div class="tarjeta exito">
       <div class="check" aria-hidden="true">✓</div>
-      <h1>Abriste tu cuenta ${numCuenta(r.numero)}</h1>
+      <h1>Agregaste tu inversión ${numCuenta(r.numero)}</h1>
       <p>Quedó registrada como anexo de tu ficha de cliente, con tu aceptación por código, fecha y hora.</p>
-      ${manc ? `<p><strong>Falta que cada cotitular la acepte.</strong> Si aún no es cliente, debe crear su usuario con el correo que indicaste (${escapar((datos.cotitulares || []).map((c) => c.email).filter(Boolean).join(', '))}) y llenar su ficha de cliente. Luego verá la invitación en su plataforma y la aceptará con su propio código. Mientras tanto, la cuenta quedará pendiente.</p>` : '<p>Nuestro equipo la revisará y te avisaremos cuando esté activa.</p>'}
+      ${manc ? `<p><strong>Falta que cada cotitular la acepte.</strong> Si aún no es cliente, debe crear su usuario con el correo que indicaste (${escapar((datos.cotitulares || []).map((c) => c.email).filter(Boolean).join(', '))}) y llenar su ficha de cliente. Luego verá la invitación en su plataforma y la aceptará con su propio código. Mientras tanto, la inversión quedará pendiente.</p>` : '<p>Nuestro equipo la revisará y te avisaremos cuando esté activa.</p>'}
       <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a></div>
-    </div>`, { subtitulo: 'Apertura de cuenta' });
+    </div>`, { subtitulo: 'Nueva inversión mancomunada' });
 }
 
 // ---------------- Panel interno ----------------
@@ -547,7 +549,7 @@ async function vistaAdmin(ruta) {
   return vistaLista(usuario);
 }
 
-const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Cuentas</a><a href="#/admin/actualizaciones" class="${activa === 'actualizaciones' ? 'activa' : ''}">Actualizaciones</a></nav>`;
+const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Inversiones</a><a href="#/admin/actualizaciones" class="${activa === 'actualizaciones' ? 'activa' : ''}">Actualizaciones</a></nav>`;
 
 const ESTADOS_ACT = { por_revisar: 'Por revisar', revisada: 'Revisada', observada: 'Observada' };
 async function vistaActualizacionesAdmin(usuario) {
@@ -578,8 +580,8 @@ async function vistaActualizacionesAdmin(usuario) {
 
 async function vistaCuentasAdmin(usuario) {
   marco(`${pestanasAdmin('cuentas')}
-    <div class="lista-cab"><h1>Cuentas</h1></div>
-    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cuenta</th><th>Titulares</th><th>Estado</th><th>Abierta</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>`,
+    <div class="lista-cab"><h1>Inversiones</h1></div>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Inversión</th><th>Titulares</th><th>Estado</th><th>Abierta</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>`,
   { subtitulo: 'Panel interno', acciones: `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}` });
   enlazarSalir();
   let cuentas = [];
@@ -591,7 +593,7 @@ async function vistaCuentasAdmin(usuario) {
       <td><select data-estado="${escapar(c.id)}">${Object.entries(ESTADOS_CUENTA).map(([v, [l]]) => `<option value="${v}" ${v === c.estado ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
       <td>${new Date(c.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
       <td class="der"><button class="btn btn-link" data-anexo="${escapar(c.id)}">Anexo PDF</button></td>
-    </tr>`).join('') : '<tr><td colspan="5" class="muted">Aún no hay cuentas.</td></tr>';
+    </tr>`).join('') : '<tr><td colspan="5" class="muted">Aún no hay inversiones.</td></tr>';
   $('#filas').onchange = async (e) => {
     const sel = e.target.closest('[data-estado]'); if (!sel) return;
     try { await cambiarEstadoCuenta(sel.dataset.estado, sel.value); aviso('Estado actualizado'); } catch (err) { aviso(err.message, 'error'); }

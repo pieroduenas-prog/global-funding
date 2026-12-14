@@ -79,6 +79,29 @@ const demo = {
   constancia() { const s = demo.sesion(); return { metodo: 'codigo_correo', email: s.email, codigo_verificado_at: new Date(s.otp_at).toISOString(), aceptado_at: new Date().toISOString(), demo: true }; },
 };
 
+// Datos de la cuenta que viajan en la ficha (apoderado, inversión y cuentas bancarias).
+const CLAVES_CUENTA = ['tiene_apoderado', 'moneda_inversion', 'monto_pen', 'monto_usd', 'cuentas_bancarias'];
+export const datosCuentaDeFicha = (d) => Object.fromEntries(Object.entries(d || {})
+  .filter(([k]) => CLAVES_CUENTA.includes(k) || k.startsWith('apoderado_')));
+
+// La ficha abre la cuenta individual del cliente (como hace el trigger de 006_cuenta_inicial.sql en Supabase).
+function demoCuentaInicial(f) {
+  const cuentas = demo.leer(LS_CUE);
+  const datos = { ...datosCuentaDeFicha(f.datos), tipo_titularidad: 'individual' };
+  const previa = cuentas.find((c) => c.ficha_id === f.id && c.inicial);
+  if (previa) {
+    if (['por_revisar', 'observada'].includes(previa.estado)) { previa.datos = datos; demo.escribir(cuentas, LS_CUE); }
+    return;
+  }
+  cuentas.push({
+    id: crypto.randomUUID(), numero: cuentas.length + 1, created_at: new Date().toISOString(), abierta_por: f.user_id, ficha_id: f.id,
+    tipo: 'individual', forma: null, estado: 'por_revisar', inicial: true, datos,
+    titulares: [{ rol: 'titular', tipo_documento: f.tipo_documento, numero_documento: f.numero_documento, nombre: f.nombre_completo, email: f.email,
+      porcentaje: 100, user_id: f.user_id, ficha_id: f.id, aceptado_at: new Date().toISOString(), constancia: { metodo: 'ficha_cliente', email: f.email } }],
+  });
+  demo.escribir(cuentas, LS_CUE);
+}
+
 // Envío público del cliente (solo inserta; el público no puede leer la tabla).
 // La ficha de cliente del usuario con sesión: se envía una vez (o se reenvía si el equipo la observó).
 export async function enviarFicha(datos, archivos) {
@@ -93,7 +116,9 @@ export async function enviarFicha(datos, archivos) {
   if (MODO_DEMO) {
     const ahora = new Date().toISOString();
     const l = demo.leer().filter((f) => f.id !== id);
-    demo.escribir([{ id, origen: 'web', user_id: u.id, ...fila, created_at: previa?.created_at || ahora, updated_at: ahora }, ...l]);
+    const ficha = { id, origen: 'web', user_id: u.id, ...fila, created_at: previa?.created_at || ahora, updated_at: ahora };
+    demo.escribir([ficha, ...l]);
+    demoCuentaInicial(ficha);
     return { id };
   }
   const { error } = previa
@@ -191,7 +216,7 @@ const INVITADOS = [
 ];
 export const INVITADOS_DEMO = INVITADOS.map(({ email, nombres, apellido_paterno, apellido_materno, numero_documento }) => ({ email, nombre: `${nombres} ${apellido_paterno} ${apellido_materno}`, documento: `DNI ${numero_documento}` }));
 // Fichas de ejemplo completas (todas las secciones llenas), para revisar la plataforma y "Actualizar mis datos".
-const VERSION_EJEMPLO = 3;
+const VERSION_EJEMPLO = 4;
 function fichaEjemplo(i, inv) {
   const comun = {
     tipo_documento: 'DNI', tiene_rut: 'no', pais_nacimiento: 'PE', ciudad_nacimiento: 'Lima', nacionalidad: 'PE',
@@ -199,6 +224,7 @@ function fichaEjemplo(i, inv) {
     origen_fondos_lugar: 'peru', tiene_automovil: 'si', es_us_person: 'no', es_pep: 'no', conyuge_es_pep: 'no', familiar_es_pep: 'no',
     acepta_terminos: true, acepta_privacidad: true, acepta_declaracion: true, dj_veracidad: true, dj_origen_licito: true,
     dj_residencia_fiscal: true, dj_beneficiario_final: true, autoriza_datos: true, autoriza_cuentas: true, lugar_firma: 'Lima',
+    tiene_apoderado: 'no',
   };
   if (i === 0) {
     return {
@@ -217,6 +243,11 @@ function fichaEjemplo(i, inv) {
       perfil_conocimiento: '3', perfil_porcentaje: '2',
       otra_residencia_fiscal: 'si', residencias_fiscales: [{ pais: 'ES', nit: '51234567X' }],
       autoriza_comercial: true, fecha_firma: '2026-12-01',
+      moneda_inversion: ['PEN', 'USD'], monto_pen: 50000, monto_usd: 15000,
+      cuentas_bancarias: [
+        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '193-12345678-0-12', cci: '00219311234567801256' },
+        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'USD', tipo_cuenta: 'ahorros', numero_cuenta: '193-87654321-1-13', cci: '00219318765432111357' },
+      ],
     };
   }
   return {
@@ -229,6 +260,8 @@ function fichaEjemplo(i, inv) {
     tiene_casa_propia: 'si', tiene_otros_inmuebles: 'no',
     objetivo_inversion: 'ingresos', perfil_horizonte: '2', perfil_experiencia: ['plazo_fijo'], perfil_conocimiento: '2', perfil_porcentaje: '2',
     fecha_firma: '2026-12-02',
+    moneda_inversion: ['PEN'], monto_pen: 35000,
+    cuentas_bancarias: [{ banco: 'Interbank', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '200-3001234567', cci: '00320000300123456732' }],
   };
 }
 
@@ -249,6 +282,7 @@ export async function entrarComoInvitado(i = 0) {
     const c = columnas(fichaEjemplo(i, inv));
     Object.assign(previa, c, { estado: 'enviada', email: inv.email, ejemplo: VERSION_EJEMPLO, updated_at: new Date().toISOString() });
     demo.escribir(fichas);
+    demoCuentaInicial(previa);
   }
 }
 
@@ -326,6 +360,7 @@ export async function abrirCuenta(datos, archivos) {
     const f = await miFicha();
     if (!f) throw new Error('Primero envía tu ficha de cliente');
     if (!demo.codigoReciente()) throw new Error('Confirma la apertura con el código enviado a tu correo');
+    if (d.tipo_titularidad !== 'mancomunada') throw new Error('Desde la plataforma solo se agregan inversiones mancomunadas');
     const cuentas = demo.leer(LS_CUE);
     const fichas = demo.leer();
     const cuenta = {
@@ -381,7 +416,7 @@ export async function aceptarCuenta(cuentaId) {
     if (!demo.codigoReciente()) throw new Error('Confirma con el código enviado a tu correo');
     const u = demo.sesion(); const l = demo.leer(LS_CUE);
     const c = l.find((x) => x.id === cuentaId); const t = c?.titulares.find((x) => x.user_id === u.id && !x.aceptado_at);
-    if (!t) throw new Error('No tienes una invitación pendiente para esta cuenta');
+    if (!t) throw new Error('No tienes una invitación pendiente para esta inversión');
     Object.assign(t, { aceptado_at: new Date().toISOString(), constancia: demo.constancia() });
     if (c.titulares.every((x) => x.aceptado_at) && c.estado === 'pendiente_cotitulares') c.estado = 'por_revisar';
     demo.escribir(l, LS_CUE);

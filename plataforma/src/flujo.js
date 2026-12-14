@@ -3,7 +3,7 @@ import { soloAhorro } from './schema.js';
 // Cada pantalla de tipo 'pregunta' lista ids de campos definidos en schema.js.
 // Una pantalla se salta sola si su showIf es falso o si ninguno de sus campos aplica.
 
-export const ETAPAS = ['Información personal', 'Domicilio y situación tributaria', 'Situación laboral y financiera', 'Tu perfil', 'Firma'];
+export const ETAPAS = ['Información personal', 'Domicilio y situación tributaria', 'Situación laboral y financiera', 'Tu perfil', 'Tu inversión', 'Firma'];
 
 export const PANTALLAS = [
   {
@@ -92,7 +92,7 @@ export const PANTALLAS = [
   {
     tipo: 'intro', etapa: 3, ilustracion: 'inversion', foto: 'oficina', fotoPos: '85% 50%', boton: 'Continuar',
     titulo: 'Ahora, conozcamos tu perfil.',
-    texto: 'Unas preguntas rápidas para conocer tu perfil como inversionista. Las cuentas y sus datos de pago los agregarás después, desde tu plataforma.',
+    texto: 'Unas preguntas rápidas para conocer tu perfil como inversionista.',
   },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuál es el objetivo principal de tu inversión?', campos: ['objetivo_inversion'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Por cuánto tiempo puedes mantener tu dinero invertido sin necesitarlo?', campos: ['perfil_horizonte'], ocultarEtiquetas: true },
@@ -100,8 +100,26 @@ export const PANTALLAS = [
   // Si marcó "Solo ahorré, no invertí", la respuesta es "Ninguna" y esta pantalla se salta.
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuántos años de experiencia tienes invirtiendo?', campos: ['perfil_conocimiento'], ocultarEtiquetas: true, showIf: (d) => !soloAhorro(d) },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Qué parte de tu patrimonio quieres invertir?', campos: ['perfil_porcentaje', 'perfil_resultado'] },
+  // Cuenta individual que se abre con la ficha (las mancomunadas se abren después, desde la plataforma).
   {
-    tipo: 'intro', etapa: 4, ilustracion: 'firma', foto: 'sala', fotoPos: '50% 85%', boton: 'Continuar',
+    tipo: 'intro', etapa: 4, cuenta: true, ilustracion: 'inversion', foto: 'oficina', fotoPos: '60% 50%', boton: 'Continuar',
+    titulo: 'Ahora, tu inversión individual.',
+    texto: 'Con tu ficha quedas registrado para invertir de forma individual, a tu nombre. Cuéntanos si actuará un apoderado, en qué moneda invertirás y en qué cuentas bancarias te pagaremos.',
+    puntos: [{ icono: 'documento', texto: 'Si luego quieres invertir con otras personas, podrás agregar una inversión mancomunada desde tu plataforma' }],
+  },
+  { tipo: 'pregunta', etapa: 4, cuenta: true, titulo: '¿Actuará un apoderado en tus inversiones?', campos: ['tiene_apoderado'], ocultarEtiquetas: true },
+  {
+    tipo: 'pregunta', etapa: 4, cuenta: true, titulo: 'Datos de tu apoderado',
+    campos: ['apoderado_nombre', 'apoderado_tipo_documento', 'apoderado_numero_documento', 'apoderado_fecha_nacimiento', 'apoderado_nacionalidad', 'apoderado_celular', 'apoderado_email'],
+  },
+  {
+    tipo: 'pregunta', etapa: 4, cuenta: true, titulo: 'Domicilio y poder de tu apoderado',
+    campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
+  },
+  { tipo: 'pregunta', etapa: 4, cuenta: true, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen', 'monto_usd'] },
+  { tipo: 'pregunta', etapa: 4, cuenta: true, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titular', 'cuentas_bancarias'] },
+  {
+    tipo: 'intro', etapa: 5, ilustracion: 'firma', foto: 'sala', fotoPos: '50% 85%', boton: 'Continuar',
     titulo: 'Último paso: revisa y firma.',
     texto: 'Confirma tus declaraciones y envía tu ficha. Te llegará por correo para firmarla digitalmente con Keynua, sin imprimir nada.',
     puntos: [
@@ -109,11 +127,11 @@ export const PANTALLAS = [
     ],
   },
   {
-    tipo: 'pregunta', etapa: 4, id: 'declaraciones', titulo: 'Declaraciones juradas',
+    tipo: 'pregunta', etapa: 5, id: 'declaraciones', titulo: 'Declaraciones juradas',
     campos: ['dj_veracidad', 'dj_origen_licito', 'dj_residencia_fiscal', 'dj_beneficiario_final'],
   },
   {
-    tipo: 'pregunta', etapa: 4, id: 'autorizaciones', titulo: 'Autorizaciones', final: true,
+    tipo: 'pregunta', etapa: 5, id: 'autorizaciones', titulo: 'Autorizaciones', final: true,
     campos: ['autoriza_datos', 'autoriza_cuentas', 'autoriza_comercial', 'lugar_firma', 'fecha_firma', 'info_revision'],
   },
 ];
@@ -122,12 +140,12 @@ export const PANTALLAS = [
 export const ETAPAS_CUENTA = ['Titularidad', 'Apoderado', 'Inversión y pagos', 'Aceptación'];
 
 export const PANTALLAS_CUENTA = [
-  { tipo: 'pregunta', etapa: 0, titulo: '¿Qué tipo de cuenta quieres abrir?', sub: 'Tus datos de cliente ya están registrados; solo completa lo de esta cuenta.', campos: ['tipo_titularidad'], ocultarEtiquetas: true },
+  // Desde la plataforma solo se abren cuentas mancomunadas (la individual se abre con la ficha).
   {
-    tipo: 'pregunta', etapa: 0, titulo: '¿Con quién compartes la cuenta?',
+    tipo: 'pregunta', etapa: 0, titulo: '¿Con quién compartes esta inversión?', sub: 'Tus datos de cliente ya están registrados; solo completa lo de esta inversión mancomunada.',
     campos: ['tipo_mancomunada', 'porcentaje_titular', 'reparto_participacion', 'cotitulares'],
   },
-  { tipo: 'pregunta', etapa: 1, titulo: '¿Actuará un apoderado en esta cuenta?', campos: ['tiene_apoderado'], ocultarEtiquetas: true },
+  { tipo: 'pregunta', etapa: 1, titulo: '¿Actuará un apoderado en esta inversión?', campos: ['tiene_apoderado'], ocultarEtiquetas: true },
   {
     tipo: 'pregunta', etapa: 1, titulo: 'Datos de tu apoderado',
     campos: ['apoderado_nombre', 'apoderado_tipo_documento', 'apoderado_numero_documento', 'apoderado_fecha_nacimiento', 'apoderado_nacionalidad', 'apoderado_celular', 'apoderado_email'],

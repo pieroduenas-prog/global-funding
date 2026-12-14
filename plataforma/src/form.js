@@ -71,6 +71,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
       if (paso > vis.length - 1) paso = vis.length - 1;
       pantEls.forEach((x) => { x.el.hidden = x !== vis[paso]; });
       const actual = vis[paso];
+      if (!actual) return; // aún se están construyendo las pantallas
       onPaso && onPaso({ paso, total: vis.length, pantalla: actual.p, el: actual.el, ultimo: paso === vis.length - 1 });
     }
   }

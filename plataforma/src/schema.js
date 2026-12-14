@@ -235,10 +235,10 @@ export const SECCIONES = [
   {
     id: 'titularidad',
     grupo: 'cuenta',
-    titulo: 'Titularidad de la cuenta',
+    titulo: 'Titularidad de la inversión',
     campos: [
       {
-        id: 'tipo_titularidad', label: 'Tipo de cuenta', type: 'radio', w: 12, req: true, def: 'individual',
+        id: 'tipo_titularidad', label: 'Tipo de inversión', type: 'radio', w: 12, req: true, def: 'mancomunada',
         options: [
           { value: 'individual', label: 'Individual: solo a mi nombre' },
           { value: 'mancomunada', label: 'Mancomunada: con otra u otras personas' },
@@ -265,7 +265,7 @@ export const SECCIONES = [
       },
       {
         id: 'cotitulares', label: 'Demás titulares', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar otro titular',
-        help: 'Cada titular debe estar registrado como cliente de Global Funding, con su propia ficha, y confirmar su participación con un código enviado a su correo. Hasta entonces, la cuenta quedará pendiente.',
+        help: 'Cada titular debe estar registrado como cliente de Global Funding, con su propia ficha, y confirmar su participación con un código enviado a su correo. Hasta entonces, la inversión quedará pendiente.',
         showIf: (d) => d.tipo_titularidad === 'mancomunada',
         campos: [
           { id: 'tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
@@ -280,10 +280,10 @@ export const SECCIONES = [
   },
   {
     id: 'apoderado',
-    grupo: 'cuenta',
+    grupo: 'ambos', // en la ficha (cuenta individual inicial) y en la apertura de cuentas mancomunadas
     titulo: 'Apoderado',
     campos: [
-      { id: 'tiene_apoderado', label: '¿Actuará un apoderado en esta cuenta?', type: 'radio', w: 12, req: true, def: 'no', options: [{ value: 'no', label: 'No, la manejaré yo' }, { value: 'si', label: 'Sí, actuará un apoderado' }] },
+      { id: 'tiene_apoderado', label: '¿Actuará un apoderado en esta inversión?', type: 'radio', w: 12, req: true, def: 'no', options: [{ value: 'no', label: 'No, la manejaré yo' }, { value: 'si', label: 'Sí, actuará un apoderado' }] },
       { id: 'apoderado_nombre', showIf: conApoderado, label: 'Apellidos y nombres', type: 'text', w: 12, req: true },
       { id: 'apoderado_tipo_documento', showIf: conApoderado, label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
       { id: 'apoderado_numero_documento', showIf: conApoderado, label: 'N° de documento', type: 'text', w: 3, req: true },
@@ -358,21 +358,21 @@ export const SECCIONES = [
   },
   {
     id: 'inversion',
-    grupo: 'cuenta',
+    grupo: 'ambos', // en la ficha (cuenta individual inicial) y en la apertura de cuentas mancomunadas
     titulo: 'Inversión prevista',
     campos: [
-      { id: 'moneda_inversion', label: 'Moneda(s) de la cuenta', type: 'checks', options: MONEDAS, w: 12, req: true },
+      { id: 'moneda_inversion', label: 'Moneda(s) de inversión', type: 'checks', options: MONEDAS, w: 12, req: true },
       { id: 'monto_pen', label: 'Monto estimado a invertir en soles (S/)', type: 'number', w: 6, showIf: (d) => (d.moneda_inversion || []).includes('PEN') },
       { id: 'monto_usd', label: 'Monto estimado a invertir en dólares (US$)', type: 'number', w: 6, showIf: (d) => (d.moneda_inversion || []).includes('USD') },
     ],
   },
   {
     id: 'cuentas',
-    grupo: 'cuenta',
+    grupo: 'ambos', // en la ficha (cuenta individual inicial) y en la apertura de cuentas mancomunadas
     titulo: 'Cuentas bancarias para pagos',
-    intro: 'Las cuentas deben estar a nombre de los titulares de la cuenta. Se usarán para los pagos y devoluciones que correspondan a sus inversiones.',
+    intro: 'Las cuentas bancarias deben estar a nombre de los titulares de la inversión. Se usarán para los pagos y devoluciones que correspondan a sus inversiones.',
     campos: [
-      { id: 'info_cuentas_titular', type: 'info', w: 12, titulo: 'Las cuentas deben estar a nombre de los titulares', text: 'No aceptamos cuentas de terceros, aunque sean de familiares. Las usaremos para los pagos y devoluciones de esta cuenta. Los estados de cuenta llegarán solo al correo registrado.' },
+      { id: 'info_cuentas_titular', type: 'info', w: 12, titulo: 'Las cuentas deben estar a nombre de los titulares', text: 'No aceptamos cuentas de terceros, aunque sean de familiares. Las usaremos para los pagos y devoluciones de esta inversión. Los estados de cuenta llegarán solo al correo registrado.' },
       {
         id: 'cuentas_bancarias', label: 'Cuentas bancarias', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar cuenta',
         campos: [
@@ -400,7 +400,7 @@ export const SECCIONES = [
     campos: [
       {
         id: 'acepta_anexo', type: 'checkbox', w: 12, req: true,
-        label: 'Acepto abrir esta cuenta en Global Funding y que sus datos se incorporen como anexo a mi ficha de registro de cliente, conforme a la autorización que otorgué al registrarme. Declaro que la información de este anexo es exacta y verdadera.',
+        label: 'Acepto agregar esta inversión mancomunada en Global Funding y que sus datos se incorporen como anexo a mi ficha de registro de cliente, conforme a la autorización que otorgué al registrarme. Declaro que la información de este anexo es exacta y verdadera.',
       },
       { id: 'info_codigo', type: 'info', w: 12, titulo: 'Confirmarás con un código', text: 'Te enviaremos un código de 6 dígitos a tu correo. Al ingresarlo, quedará registrada tu aceptación con fecha y hora, sin necesidad de volver a firmar tu ficha.' },
     ],
@@ -512,7 +512,7 @@ export const SECCIONES = [
       },
       {
         id: 'autoriza_cuentas', type: 'checkbox', w: 12, req: true,
-        label: 'Autorizo que las cuentas que abra más adelante desde la plataforma de Global Funding, individuales o mancomunadas y con o sin apoderado, se incorporen como anexos a esta ficha. Acepto que mi conformidad con cada anexo se otorgue ingresando un código de verificación enviado a mi correo electrónico registrado, lo que constituirá mi manifestación de voluntad expresa por medio electrónico (art. 141-A del Código Civil), sin necesidad de firmar nuevamente esta ficha.',
+        label: 'Autorizo que, además de mi registro de inversión individual efectuado con esta ficha, las inversiones mancomunadas que agregue más adelante desde la plataforma de Global Funding, con o sin apoderado, se incorporen como anexos a esta ficha. Acepto que mi conformidad con cada anexo se otorgue ingresando un código de verificación enviado a mi correo electrónico registrado, lo que constituirá mi manifestación de voluntad expresa por medio electrónico (art. 141-A del Código Civil), sin necesidad de firmar nuevamente esta ficha.',
       },
       {
         id: 'autoriza_comercial', type: 'checkbox', w: 12,
@@ -584,7 +584,7 @@ export function tieneOtraResidencia(d) { return d.otra_residencia_fiscal === 'si
 export function conApoderado(d) { return d.tiene_apoderado === 'si'; }
 // Secciones de un grupo: 'cliente' (ficha de registro) o 'cuenta' (apertura de cuenta, anexo).
 export const grupoDe = (s) => s.grupo || 'cliente';
-export const seccionesDe = (grupo = 'cliente') => SECCIONES.filter((s) => grupoDe(s) === grupo);
+export const seccionesDe = (grupo = 'cliente') => SECCIONES.filter((s) => grupoDe(s) === grupo || s.grupo === 'ambos');
 
 // Participación en cuentas mancomunadas: si nadie indica %, se asumen partes iguales (art. 970 del Código Civil).
 const pctLleno = (v) => v !== '' && v != null;

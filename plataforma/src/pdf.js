@@ -257,7 +257,9 @@ export async function construirAnexoCuenta(c, { interno = false } = {}) {
   const num = String(c.numero).padStart(4, '0');
   const titular = c.titulares.find((t) => t.rol === 'titular') || c.titulares[0] || {};
   const contenido = [{
-    text: `Anexo a la ficha de registro de cliente de cada titular. Se incorpora conforme a la autorización otorgada en dicha ficha y se acepta mediante un código de verificación enviado al correo electrónico registrado de cada titular.`,
+    text: c.inicial
+      ? 'Inversión individual registrada con la ficha de registro de cliente del titular. Sus datos forman parte de dicha ficha y se aceptan con la firma de la ficha.'
+      : 'Anexo a la ficha de registro de cliente de cada titular. Se incorpora conforme a la autorización otorgada en dicha ficha y se acepta mediante un código de verificación enviado al correo electrónico registrado de cada titular.',
     fontSize: 7.5, color: C.grisMedio, margin: [0, 2, 0, 8], lineHeight: 1.2,
   }];
   let n = 0;
@@ -276,27 +278,27 @@ export async function construirAnexoCuenta(c, { interno = false } = {}) {
     c.titulares.map((t) => [
       t.nombre, `${t.tipo_documento} ${t.numero_documento}`, t.rol === 'titular' ? 'Titular' : 'Cotitular',
       c.tipo === 'mancomunada' ? (t.porcentaje != null ? `${t.porcentaje} %` : '') : '100 %',
-      t.aceptado_at ? `Aceptó con código enviado a ${t.constancia?.email || t.email || 'su correo'} el ${fmtFechaHora(t.aceptado_at)}` : 'Pendiente',
+      t.constancia?.metodo === 'ficha_cliente' ? 'Registrada con su ficha de registro de cliente (firma de la ficha)' : t.aceptado_at ? `Aceptó con código enviado a ${t.constancia?.email || t.email || 'su correo'} el ${fmtFechaHora(t.aceptado_at)}` : 'Pendiente',
     ]),
   ));
-  contenido.push({
+  if (!c.inicial) contenido.push({
     text: 'Cada aceptación se registró al ingresar el código de verificación enviado al correo electrónico registrado del titular, como manifestación de voluntad expresa por medio electrónico. No requiere firma manuscrita ni nueva firma de la ficha.',
     fontSize: 7, color: C.grisMedio, margin: [0, 2, 0, 0], lineHeight: 1.2,
   });
   const estados = { pendiente_cotitulares: 'Pendiente de cotitulares', por_revisar: 'En revisión', activa: 'Activa', observada: 'Observada', anulada: 'Anulada' };
   return marcoDoc({
-    titulo: `ANEXO · CUENTA N° ${num}`, sub: c.tipo === 'mancomunada' ? `CUENTA MANCOMUNADA ${c.forma ? `(${c.forma})` : ''}` : 'CUENTA INDIVIDUAL',
+    titulo: `ANEXO · INVERSIÓN N° ${num}`, sub: c.tipo === 'mancomunada' ? `INVERSIÓN MANCOMUNADA ${c.forma ? `(${c.forma})` : ''}` : 'INVERSIÓN INDIVIDUAL',
     linea: `Abierta el ${fmtFechaHora(c.created_at)}${interno ? `  ·  ${estados[c.estado] || c.estado}` : ''}`,
     nombre: c.titulares.map((t) => t.nombre).filter(Boolean).join(' · '), etiquetaNombre: c.titulares.length > 1 ? 'TITULARES' : 'TITULAR',
     doc: `${titular.tipo_documento || ''} ${titular.numero_documento || ''}`.trim(),
-    info: { title: `Anexo cuenta N° ${num}`, subject: 'Anexo de apertura de cuenta' },
+    info: { title: `Anexo inversión N° ${num}`, subject: 'Anexo de registro de inversión' },
     contenido,
   });
 }
 
 export async function descargarAnexoCuenta(c, opts) {
   const def = await construirAnexoCuenta(c, opts);
-  pdfMake.createPdf(def).download(`GF_Anexo_Cuenta_${String(c.numero).padStart(4, '0')}.pdf`);
+  pdfMake.createPdf(def).download(`GF_Anexo_Inversion_${String(c.numero).padStart(4, '0')}.pdf`);
 }
 
 // ---------------- Anexo de actualización de datos ----------------
