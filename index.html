@@ -87,16 +87,16 @@
               <input name="numero_documento" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Ingresar número" required>
             </label>
           </div>
-          <label class="field">
-            <span>Correo electrónico (opcional)</span>
-            <input name="email" type="email" autocomplete="email" placeholder="Ingresar correo">
-          </label>
           <p class="lead-form__error" data-error="1" role="alert" hidden></p>
           <button type="button" class="btn btn--primary btn--lg lead-form__btn" data-siguiente disabled>Continuar <span aria-hidden="true">→</span></button>
         </fieldset>
 
         <fieldset class="lead-form__slide" data-paso="2" hidden>
           <legend class="sr-only">Su perfil de inversión</legend>
+          <label class="field">
+            <span>Correo electrónico (opcional)</span>
+            <input name="email" type="email" autocomplete="email" placeholder="Ingresar correo">
+          </label>
           <div class="field">
             <span>¿En qué moneda piensa invertir? <b>*</b></span>
             <div class="opciones opciones--2" role="radiogroup">
@@ -304,6 +304,6 @@
 
 <script src="./legal.js?v=37"></script>
 <script src="./config.js?v=39"></script>
-<script src="./main.js?v=51"></script>
+<script src="./main.js?v=52"></script>
 </body>
 </html>

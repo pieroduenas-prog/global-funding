@@ -51,7 +51,6 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     } else if (!/^[A-Za-z0-9]{6,15}$/.test(valor("numero_documento"))) {
       errores.push(["numero_documento", "Revise el número de documento."]);
     }
-    if (valor("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor("email"))) errores.push(["email", "Revise el correo electrónico."]);
     return errores;
   };
   const completo1 = () => ["nombre", "celular", "numero_documento"].every((n) => valor(n));
@@ -96,6 +95,13 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     e.preventDefault();
     if (!completo2() || btn.dataset.enviando) return;
     if (validar1().length) { irA(1); btnSig.click(); return; }
+    if (valor("email") && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor("email"))) {
+      campo("email").setAttribute("aria-invalid", "true");
+      error.textContent = "Revise el correo electrónico.";
+      error.hidden = false;
+      campo("email").focus();
+      return;
+    }
     const prospecto = {
       nombre: valor("nombre"),
       tipo_documento: valor("tipo_documento"),
