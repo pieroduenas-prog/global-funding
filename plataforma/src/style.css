@@ -433,7 +433,8 @@ body.modo-acceso .contenido { justify-content: center; }
 .pestanas { display: flex; gap: 4px; background: var(--fondo-2); border-radius: 10px; padding: 4px; }
 .pestanas a { flex: 1; text-align: center; padding: 9px 12px; border-radius: 8px; font-weight: 700; font-size: 14px; color: var(--gris); text-decoration: none; }
 .pestanas a.activa { background: var(--blanco); color: var(--azul); box-shadow: 0 1px 3px rgba(15,45,72,.12); }
-.admin-tabs { max-width: 420px; margin-bottom: 18px; }
+.admin-tabs { max-width: 620px; margin-bottom: 18px; }
+.admin-tabs a { white-space: nowrap; }
 @media (max-width: 820px) {
   .acceso { grid-template-columns: 1fr; gap: 18px; }
   .acceso-texto h1 { font-size: 24px; margin-bottom: 10px; }
@@ -596,3 +597,26 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .pl-aviso-cambio { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: #9A6100; }
 .btn-peligro { color: #B42318 !important; }
 .btn-peligro-pri { background: #B42318 !important; border-color: #B42318 !important; }
+
+/* Operaciones (panel interno) */
+.ope-intro { margin: -6px 0 16px; }
+.fila-link { cursor: pointer; }
+.fila-link:hover td { background: var(--fondo-2); }
+.chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: var(--fondo-2); color: var(--azul); }
+.ope-mod { max-width: none; margin: 0 0 18px; padding: 24px 28px; }
+.ope-mod-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.ope-mod-cab h2 { margin: 4px 0 2px; font-size: 22px; }
+.ope-mod-cab .eyebrow { color: var(--azul-2); font-size: 11px; }
+.ope-mod-cab p { margin: 0; }
+.ope-total { margin: 10px 0 0; text-align: right; font-size: 14px; }
+.dlg-operacion { width: min(720px, calc(100% - 32px)); }
+.dlg-operacion .dlg-cuerpo { padding: 26px 28px 6px; overflow: auto; }
+.dlg-operacion .dlg-cuerpo h2 { font-size: 20px; margin: 0 0 4px; }
+.dlg-operacion .dlg-pie { display: flex; gap: 8px; justify-content: flex-end; padding: 14px 28px 22px; }
+.dlg-operacion .grid { margin-top: 14px; }
+/* Mis inversiones (cliente) */
+.pl-ops-cab { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.pl-ops-cab h2 { margin: 4px 0 0; }
+.pl-ops-total { margin: 0; text-align: right; font-size: 13px; color: var(--gris); }
+.pl-ops-total strong { display: block; font-size: 17px; color: var(--azul); }
+.pl-ops .tabla-wrap { margin-top: 4px; }

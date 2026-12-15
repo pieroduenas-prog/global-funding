@@ -752,3 +752,56 @@ export async function enviarAFirma(id, pdfBase64) {
   }
   return data;
 }
+
+// ---- Operaciones: títulos valor vinculados por el equipo a una modalidad (011_operaciones.sql) ----
+const LS_OPE = 'gf_demo_operaciones';
+const CAMPOS_OPERACION = ['cuenta_id', 'instrumento', 'fondo', 'serie', 'codigo_valor', 'fecha_emision', 'fecha_vencimiento', 'moneda', 'monto', 'numero_valores', 'periodicidad_pago', 'tasa_anual', 'estado', 'notas'];
+function limpiarOperacion(op) {
+  const o = Object.fromEntries(CAMPOS_OPERACION.map((k) => [k, op[k] === '' || op[k] === undefined ? null : op[k]]));
+  o.monto = o.monto === null ? null : Number(o.monto);
+  o.tasa_anual = o.tasa_anual === null ? null : Number(o.tasa_anual);
+  o.numero_valores = o.numero_valores === null ? null : Number(o.numero_valores);
+  if (o.numero_valores !== null && !(Number.isInteger(o.numero_valores) && o.numero_valores > 0)) throw new Error('El número de valores debe ser un entero mayor que cero');
+  o.estado = o.estado || 'vigente';
+  if (!o.cuenta_id || !o.instrumento || !o.fecha_emision || !o.moneda) throw new Error('Completa instrumento, fecha de emisión y moneda');
+  if (!(o.monto > 0)) throw new Error('El monto debe ser mayor que cero');
+  if (o.fecha_vencimiento && o.fecha_vencimiento < o.fecha_emision) throw new Error('El vencimiento no puede ser anterior a la emisión');
+  return o;
+}
+
+export async function listarOperaciones() {
+  if (MODO_DEMO) return demo.leer(LS_OPE).sort((a, b) => (b.fecha_emision || '').localeCompare(a.fecha_emision || ''));
+  const { data, error } = await supabase.from('operaciones').select('*').order('fecha_emision', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+// Del cliente: las operaciones de sus inversiones (en Supabase, la política de 011 solo deja ver las propias).
+export async function misOperaciones() {
+  if (MODO_DEMO) {
+    const ids = (await misCuentas()).map((c) => c.id);
+    return (await listarOperaciones()).filter((o) => ids.includes(o.cuenta_id));
+  }
+  return listarOperaciones();
+}
+
+export async function guardarOperacion(id, op) {
+  const o = limpiarOperacion(op);
+  if (MODO_DEMO) {
+    if (!codificar(demo.leer(LS_CUE)).find((c) => c.id === o.cuenta_id)?.codigo) throw new Error('La inversión aún no tiene código (GF01/GF02)');
+    const l = demo.leer(LS_OPE); const ahora = new Date().toISOString();
+    const previa = id && l.find((x) => x.id === id);
+    if (previa) Object.assign(previa, o, { updated_at: ahora });
+    else l.push({ id: crypto.randomUUID(), ...o, created_at: ahora, updated_at: ahora });
+    demo.escribir(l, LS_OPE);
+    return;
+  }
+  const { error } = id ? await supabase.from('operaciones').update(o).eq('id', id) : await supabase.from('operaciones').insert(o);
+  if (error) throw new Error(error.message);
+}
+
+export async function eliminarOperacion(id) {
+  if (MODO_DEMO) { demo.escribir(demo.leer(LS_OPE).filter((x) => x.id !== id), LS_OPE); return; }
+  const { error } = await supabase.from('operaciones').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}

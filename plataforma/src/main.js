@@ -10,6 +10,7 @@ import {
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
   proponerCambioCuenta, eliminarCuentaPendiente, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
+  listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion,
 } from './db.js';
 import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
@@ -436,15 +437,35 @@ const resumenMancomunada = (c) => {
   ].filter(Boolean).join(' · ');
 };
 
-const proximamente = (tipo) => `<section class="pl-card pl-proximo pl-inv-lista">
-  <span class="eyebrow">Mis inversiones ${tipo}</span><h2>Muy pronto</h2>
-  <p>Aquí verás cada una de tus inversiones ${tipo}, con su monto, plazo y estado.</p></section>`;
+// Operaciones (títulos valor) de una modalidad
+const INSTRUMENTOS = { cuotas_participacion: 'Cuotas de participación', papeles_comerciales: 'Papeles comerciales', bonos_corporativos: 'Bonos corporativos' };
+const PERIODICIDAD = { mensual: 'Mensual', trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual', al_vencimiento: 'Al vencimiento' };
+const ESTADOS_OPE = { vigente: 'Vigente', pagada: 'Pagada' };
+const SIMBOLO = { PEN: 'S/', USD: 'US$' };
+const fechaISO = (v) => (v ? v.split('-').reverse().join('/') : '—'); // 'AAAA-MM-DD' sin pasar por zona horaria
+const montoTxt = (moneda, v) => `${SIMBOLO[moneda] || moneda} ${Number(v).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const totalesVigentes = (lista) => Object.entries(lista.filter((o) => o.estado === 'vigente').reduce((t, o) => ({ ...t, [o.moneda]: (t[o.moneda] || 0) + Number(o.monto) }), {}))
+  .map(([m, v]) => montoTxt(m, v)).join(' · ');
+
+// "Mis inversiones": los títulos valor que el equipo vinculó a esta modalidad (solo lectura).
+const misInversiones = (tipo, lista) => `<section class="pl-card pl-inv-lista pl-ops">
+  <div class="pl-ops-cab"><div><span class="eyebrow">Mis inversiones ${tipo}</span><h2>${lista.length ? `${lista.length} ${lista.length === 1 ? 'inversión' : 'inversiones'}` : 'Aún no tienes inversiones'}</h2></div>
+  ${totalesVigentes(lista) ? `<p class="pl-ops-total">Vigente<strong>${totalesVigentes(lista)}</strong></p>` : ''}</div>
+  ${lista.length ? `<div class="tabla-wrap"><table class="tabla"><thead><tr><th>Instrumento</th><th class="der">Monto</th><th>Tasa anual</th><th>Emisión</th><th>Vencimiento</th><th>Estado</th></tr></thead><tbody>
+    ${lista.map((o) => `<tr><td><strong>${escapar(INSTRUMENTOS[o.instrumento] || o.instrumento)}</strong><div class="muted">${escapar([o.fondo, o.serie].filter(Boolean).join(' · '))}</div></td>
+      <td class="der">${montoTxt(o.moneda, o.monto)}${o.numero_valores ? `<div class="muted">${o.numero_valores.toLocaleString('es-PE')} valores</div>` : ''}</td>
+      <td>${o.tasa_anual == null ? '—' : `${Number(o.tasa_anual).toLocaleString('es-PE', { maximumFractionDigits: 4 })} %`}${o.periodicidad_pago ? `<div class="muted">Pago ${escapar((PERIODICIDAD[o.periodicidad_pago] || '').toLowerCase())}</div>` : ''}</td>
+      <td>${fechaISO(o.fecha_emision)}</td><td>${fechaISO(o.fecha_vencimiento)}</td>
+      <td><span class="estado e-${o.estado === 'vigente' ? 'aprobada' : 'pagada'}">${ESTADOS_OPE[o.estado] || o.estado}</span></td></tr>`).join('')}
+  </tbody></table></div>` : `<p class="muted">Cuando Global Funding registre tus inversiones ${tipo}, aquí verás cada una con su monto, plazo y estado.</p>`}
+</section>`;
 
 // Detalle de un tipo de inversión: la individual (ficha completa) o una mancomunada.
 async function vistaInversion(id) {
   const p = await datosPlataforma(id === 'individual' ? 'Inversión individual' : 'Inversión mancomunada');
   if (!p) return;
   const { ficha, cuentas, invitaciones, acts, cambios, u } = p;
+  const ops = await misOperaciones().catch(() => []);
   const volver = '<a class="pl-volver" href="#/">← Tipos de inversión</a>';
   if (id === 'individual') {
     if (ficha.estado === 'observada') { location.hash = '#/registro'; return; }
@@ -458,7 +479,7 @@ async function vistaInversion(id) {
         ${acts.length ? `<p class="pl-act">Actualizaste tus datos el ${fechaCorta(acts[0].created_at)}. <button class="btn btn-link en-linea" data-act="${escapar(acts[0].id)}">Descargar anexo</button></p>` : ''}</div>
         <div class="pl-acc"><a class="btn btn-pri" href="#/mis-datos">Actualizar mis datos</a><button class="btn btn-sec" id="b-mi-pdf">Descargar mi ficha</button></div>
       </section>
-      ${proximamente('individuales')}`;
+      ${misInversiones('individuales', ops.filter((o) => o.cuenta_id === ind?.id))}`;
     $('#b-mi-pdf').onclick = async () => (await pdf()).descargarPDF(ficha.datos, { id: ficha.id, folio: ficha.folio, estado: etq });
   } else {
     const c = cuentas.find((x) => x.id === id);
@@ -477,7 +498,7 @@ async function vistaInversion(id) {
         <div class="pl-acc">${c.codigo && !cambios.some((x) => x.cuenta_id === c.id && x.estado === 'pendiente') ? `<a class="btn btn-pri" href="#/inversion/${escapar(c.id)}/modificar">Modificar datos de la inversión</a>` : ''}<button class="btn btn-sec" data-anexo>Descargar anexo</button>${!c.codigo && c.abierta_por === u.id ? '<button class="btn btn-link btn-peligro" data-eliminar>Eliminar inversión</button>' : ''}</div>
       </section>
       ${tarjetaCambios(c, cambios.filter((x) => x.cuenta_id === c.id), u)}
-      ${proximamente('mancomunadas')}`;
+      ${misInversiones('mancomunadas', ops.filter((o) => o.cuenta_id === c.id))}`;
   }
   $('.plataforma').onclick = async (e) => {
     if (e.target.closest('[data-anexo]')) return (await pdf()).descargarAnexoCuenta(cuentas.find((x) => x.id === id));
@@ -755,11 +776,132 @@ async function vistaAdmin(ruta) {
   const [, , id] = ruta.split('/');
   if (id === 'cuentas') return vistaCuentasAdmin(usuario);
   if (id === 'actualizaciones') return vistaActualizacionesAdmin(usuario);
+  if (id === 'operaciones') return vistaOperacionesAdmin(usuario, ruta.split('/')[3]);
   if (id) return vistaEditor(id === 'nueva' ? null : id);
   return vistaLista(usuario);
 }
 
-const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Inversiones</a><a href="#/admin/actualizaciones" class="${activa === 'actualizaciones' ? 'activa' : ''}">Actualizaciones</a></nav>`;
+const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Inversiones</a><a href="#/admin/actualizaciones" class="${activa === 'actualizaciones' ? 'activa' : ''}">Actualizaciones</a><a href="#/admin/operaciones" class="${activa === 'operaciones' ? 'activa' : ''}">Operaciones</a></nav>`;
+
+// ---------------- Operaciones (títulos valor por modalidad) ----------------
+const tasaTxt = (o) => (o.tasa_anual == null ? '—' : `${Number(o.tasa_anual).toLocaleString('es-PE', { maximumFractionDigits: 4 })} %`);
+const esDeFicha = (c, f) => c.titulares.some((t) => t.ficha_id === f.id || (t.tipo_documento === f.tipo_documento && t.numero_documento === f.numero_documento));
+
+function dialogoOperacion(c, op = null) {
+  return new Promise((resolver) => {
+    const o = op || { instrumento: 'papeles_comerciales', moneda: (c.datos?.moneda_inversion || [])[0] || 'PEN', estado: 'vigente' };
+    const v = (k) => escapar(o[k] ?? '');
+    const sel = (k, opciones) => Object.entries(opciones).map(([val, l]) => `<option value="${val}" ${o[k] === val ? 'selected' : ''}>${escapar(l)}</option>`).join('');
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-legal dlg-operacion';
+    dlg.innerHTML = `<form class="dlg-cuerpo" id="f-ope">
+      <h2>${op ? 'Editar título valor' : 'Vincular título valor'}</h2>
+      <p class="muted">Inversión ${escapar(codigoInv(c))} · ${escapar(tipoCuenta(c))}</p>
+      <div class="grid">
+        <div class="campo w6"><label class="label">Instrumento *</label><select name="instrumento">${sel('instrumento', INSTRUMENTOS)}</select></div>
+        <div class="campo w6"><label class="label">Fondo <span class="opcional">(opcional)</span></label><input name="fondo" value="${v('fondo')}"></div>
+        <div class="campo w6"><label class="label">Emisión / serie <span class="opcional">(opcional)</span></label><input name="serie" value="${v('serie')}" placeholder="Ej. 1ra emisión, Serie A"></div>
+        <div class="campo w6"><label class="label">Código del valor <span class="opcional">(opcional)</span></label><input name="codigo_valor" value="${v('codigo_valor')}" placeholder="ISIN o código CAVALI"></div>
+        <div class="campo w6"><label class="label">Fecha de emisión *</label><input type="date" name="fecha_emision" value="${v('fecha_emision')}" required></div>
+        <div class="campo w6"><label class="label">Fecha de vencimiento <span class="opcional">(opcional)</span></label><input type="date" name="fecha_vencimiento" value="${v('fecha_vencimiento')}"></div>
+        <div class="campo w4"><label class="label">Moneda *</label><select name="moneda">${sel('moneda', { PEN: 'Soles (S/)', USD: 'Dólares (US$)' })}</select></div>
+        <div class="campo w4"><label class="label">Monto invertido *</label><input type="number" name="monto" min="0.01" step="0.01" value="${v('monto')}" required></div>
+        <div class="campo w4"><label class="label">N° de valores <span class="opcional">(opcional)</span></label><input type="number" name="numero_valores" min="1" step="1" value="${v('numero_valores')}"></div>
+        <div class="campo w4"><label class="label">Tasa anual % <span class="opcional">(opcional)</span></label><input type="number" name="tasa_anual" min="0" step="0.0001" value="${v('tasa_anual')}"></div>
+        <div class="campo w4"><label class="label">Pago de intereses <span class="opcional">(opcional)</span></label><select name="periodicidad_pago"><option value="">—</option>${sel('periodicidad_pago', PERIODICIDAD)}</select></div>
+        <div class="campo w4"><label class="label">Estado</label><select name="estado">${sel('estado', ESTADOS_OPE)}</select></div>
+        <div class="campo w12"><label class="label">Notas <span class="opcional">(opcional)</span></label><input name="notas" value="${v('notas')}"></div>
+      </div>
+      <p class="cod-error" id="ope-error" hidden></p>
+    </form>
+    <div class="dlg-pie"><button type="button" class="btn btn-sec" data-cancelar>Cancelar</button><button type="button" class="btn btn-pri" data-guardar>${op ? 'Guardar cambios' : 'Vincular'}</button></div>`;
+    document.body.append(dlg);
+    const cerrar = (r) => { dlg.close(); dlg.remove(); resolver(r); };
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(false); });
+    dlg.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-cancelar]')) return cerrar(false);
+      const b = e.target.closest('[data-guardar]'); if (!b) return;
+      const datos = { ...Object.fromEntries(new FormData($('#f-ope', dlg))), cuenta_id: c.id };
+      b.disabled = true;
+      try { await guardarOperacion(op?.id, datos); cerrar(true); } catch (err) {
+        const el = $('#ope-error', dlg); el.textContent = err.message; el.hidden = false; b.disabled = false;
+      }
+    });
+    dlg.showModal();
+  });
+}
+
+async function vistaOperacionesAdmin(usuario, fichaId) {
+  const acciones = `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}`;
+  if (!fichaId) {
+    marco(`${pestanasAdmin('operaciones')}
+      <div class="lista-cab"><h1>Operaciones</h1><div class="lista-acc"><input type="search" id="buscar" placeholder="Buscar cliente por nombre o documento" autofocus></div></div>
+      <p class="muted ope-intro">Cada operación es un título valor emitido al cliente. Busca al cliente y vincúlalo a su inversión individual (GF01) o a una mancomunada (GF02).</p>
+      <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cliente</th><th>Documento</th><th>Inversiones</th><th>Títulos valor</th></tr></thead><tbody id="filas"><tr><td colspan="4">Cargando…</td></tr></tbody></table></div>`,
+    { subtitulo: 'Panel interno', acciones });
+    enlazarSalir();
+    let fichas = []; let cuentas = []; let ops = [];
+    try { [fichas, cuentas, ops] = await Promise.all([listarFichas(), listarCuentas(), listarOperaciones()]); } catch (err) { aviso(err.message, 'error'); }
+    fichas = fichas.filter((f) => f.estado !== 'borrador');
+    const pintar = () => {
+      const q = $('#buscar').value.trim().toLowerCase();
+      const l = fichas.filter((f) => !q || [f.nombre_completo, f.numero_documento, f.folio].some((x) => (x || '').toLowerCase().includes(q)));
+      $('#filas').innerHTML = l.length ? l.map((f) => {
+        const mods = cuentas.filter((c) => esDeFicha(c, f));
+        const n = ops.filter((o) => mods.some((c) => c.id === o.cuenta_id)).length;
+        return `<tr class="fila-link" data-ir="${escapar(f.id)}"><td><a href="#/admin/operaciones/${escapar(f.id)}"><strong>${escapar(f.nombre_completo || '(sin nombre)')}</strong></a></td>
+          <td>${escapar([f.tipo_documento, f.numero_documento].filter(Boolean).join(' '))}</td>
+          <td>${mods.map((c) => `<span class="chip">${escapar(codigoInv(c))}</span>`).join(' ') || '<span class="muted">—</span>'}</td><td>${n}</td></tr>`;
+      }).join('') : '<tr><td colspan="4" class="muted">No hay clientes que coincidan.</td></tr>';
+    };
+    $('#buscar').oninput = pintar; pintar();
+    $('#filas').onclick = (e) => { const tr = e.target.closest('[data-ir]'); if (tr && !e.target.closest('a')) location.hash = `#/admin/operaciones/${tr.dataset.ir}`; };
+    return;
+  }
+  marco(`${pestanasAdmin('operaciones')}<div id="ope"><p>Cargando…</p></div>`, { subtitulo: 'Panel interno', acciones });
+  enlazarSalir();
+  let f; let cuentas = []; let ops = [];
+  try { [f, cuentas, ops] = await Promise.all([obtenerFicha(fichaId), listarCuentas(), listarOperaciones()]); } catch (err) { aviso(err.message, 'error'); return; }
+  if (!f) { location.hash = '#/admin/operaciones'; return; }
+  const mods = cuentas.filter((c) => esDeFicha(c, f)).sort((a, b) => (a.tipo === 'individual' ? -1 : 1) - (b.tipo === 'individual' ? -1 : 1));
+  const totales = totalesVigentes;
+  const tabla = (c) => {
+    const l = ops.filter((o) => o.cuenta_id === c.id);
+    if (!l.length) return '<p class="muted">Aún no tiene títulos valor vinculados.</p>';
+    return `<div class="tabla-wrap"><table class="tabla"><thead><tr><th>Instrumento</th><th>Emisión / serie</th><th>Emisión</th><th>Vencimiento</th><th class="der">Monto</th><th class="der">Tasa</th><th>Estado</th><th></th></tr></thead><tbody>
+      ${l.map((o) => `<tr><td><strong>${escapar(INSTRUMENTOS[o.instrumento] || o.instrumento)}</strong>${o.fondo ? `<div class="muted">${escapar(o.fondo)}</div>` : ''}</td>
+        <td>${escapar(o.serie || '—')}${o.codigo_valor ? `<div class="muted">${escapar(o.codigo_valor)}</div>` : ''}</td>
+        <td>${fechaISO(o.fecha_emision)}</td><td>${fechaISO(o.fecha_vencimiento)}</td>
+        <td class="der">${montoTxt(o.moneda, o.monto)}${o.numero_valores ? `<div class="muted">${o.numero_valores.toLocaleString('es-PE')} valores</div>` : ''}</td><td class="der">${tasaTxt(o)}${o.periodicidad_pago ? `<div class="muted">${escapar(PERIODICIDAD[o.periodicidad_pago])}</div>` : ''}</td>
+        <td><span class="estado e-${o.estado === 'vigente' ? 'aprobada' : 'pagada'}">${ESTADOS_OPE[o.estado] || o.estado}</span></td>
+        <td class="der"><button class="btn btn-link en-linea" data-editar="${escapar(o.id)}">Editar</button> · <button class="btn btn-link en-linea btn-peligro" data-borrar="${escapar(o.id)}">Quitar</button></td></tr>`).join('')}
+      </tbody></table></div>${totales(l) ? `<p class="ope-total">Vigente: <strong>${totales(l)}</strong></p>` : ''}`;
+  };
+  $('#ope').innerHTML = `
+    <a href="#/admin/operaciones" class="volver">← Operaciones</a>
+    <div class="lista-cab"><div><h1>${escapar(f.nombre_completo || '')}</h1><p class="muted">${escapar([f.tipo_documento, f.numero_documento].filter(Boolean).join(' '))}${f.folio ? ` · Folio ${escapar(f.folio)}` : ''} · <a href="#/admin/${escapar(f.id)}">Ver ficha</a></p></div></div>
+    ${mods.length ? mods.map((c) => `<section class="tarjeta ope-mod">
+      <div class="ope-mod-cab"><div><span class="eyebrow">${c.tipo === 'individual' ? 'Inversión individual' : 'Inversión mancomunada'}</span>
+        <h2>${escapar(codigoInv(c))}</h2>
+        <p class="muted">${c.tipo === 'mancomunada' ? c.titulares.map((t) => `${escapar(t.nombre || '')} ${pctTxt(t.porcentaje)}`).join(' · ') + ` · ${escapar(tipoCuenta(c))}` : 'Titular único'}</p></div>
+        ${c.codigo ? `<button class="btn btn-pri" data-vincular="${escapar(c.id)}">Vincular título valor</button>` : '<span class="muted">Sin código: falta que acepten todos los titulares</span>'}</div>
+      ${tabla(c)}</section>`).join('') : '<p class="muted">Este cliente aún no tiene inversiones.</p>'}`;
+  $('#ope').onclick = async (e) => {
+    const bv = e.target.closest('[data-vincular]');
+    const be = e.target.closest('[data-editar]');
+    const bb = e.target.closest('[data-borrar]');
+    if (bv) { if (await dialogoOperacion(mods.find((c) => c.id === bv.dataset.vincular))) { aviso('Título valor vinculado'); vistaOperacionesAdmin(usuario, fichaId); } }
+    else if (be) {
+      const o = ops.find((x) => x.id === be.dataset.editar);
+      if (await dialogoOperacion(mods.find((c) => c.id === o.cuenta_id), o)) { aviso('Cambios guardados'); vistaOperacionesAdmin(usuario, fichaId); }
+    } else if (bb) {
+      const o = ops.find((x) => x.id === bb.dataset.borrar);
+      if (await confirmar({ titulo: 'Quitar título valor', texto: `Se quitará ${INSTRUMENTOS[o.instrumento]} ${o.serie || ''} por ${montoTxt(o.moneda, o.monto)} de esta inversión. Úsalo solo si se vinculó por error.`, boton: 'Quitar' })) {
+        try { await eliminarOperacion(o.id); aviso('Título valor quitado'); vistaOperacionesAdmin(usuario, fichaId); } catch (err) { aviso(err.message, 'error'); }
+      }
+    }
+  };
+}
 
 const ESTADOS_ACT = { por_revisar: 'Por revisar', revisada: 'Revisada', observada: 'Observada' };
 async function vistaActualizacionesAdmin(usuario) {
@@ -796,7 +938,9 @@ async function vistaCuentasAdmin(usuario) {
   enlazarSalir();
   let cuentas = [];
   let cambios = [];
-  try { [cuentas, cambios] = await Promise.all([listarCuentas(), listarCambiosCuentas().catch(() => [])]); } catch (err) { aviso(err.message, 'error'); }
+  let ops = [];
+  try { [cuentas, cambios, ops] = await Promise.all([listarCuentas(), listarCambiosCuentas().catch(() => []), listarOperaciones().catch(() => [])]); } catch (err) { aviso(err.message, 'error'); }
+  const linkOps = (c) => (c.codigo && c.titulares[0]?.ficha_id ? `<div><a class="btn btn-link en-linea" href="#/admin/operaciones/${escapar(c.titulares[0].ficha_id)}">Títulos valor (${ops.filter((o) => o.cuenta_id === c.id).length})</a></div>` : '');
   const ETQ_CAMBIO = { pendiente: 'pendiente', aplicado: 'aplicado', rechazado: 'sin efecto' };
   const htmlCambios = (c) => cambios.filter((x) => x.cuenta_id === c.id).map((x) => `<div class="muted">Cambio ${fechaCorta(x.created_at)} · ${ETQ_CAMBIO[x.estado] || x.estado}${x.estado === 'pendiente' ? ` (${(x.aceptaciones || []).length}/${c.titulares.length})` : ''} <button class="btn btn-link en-linea" data-cambio-pdf="${escapar(x.id)}">anexo</button></div>`).join('');
   $('#filas').innerHTML = cuentas.length ? cuentas.map((c) => `
@@ -805,7 +949,7 @@ async function vistaCuentasAdmin(usuario) {
       <td>${c.titulares.map((t) => `<div>${t.aceptado_at ? '✓' : '…'} ${t.ficha_id ? `<a href="#/admin/${escapar(t.ficha_id)}">${escapar(t.nombre || '')}</a>` : escapar(t.nombre || '')} <span class="muted">${escapar([t.tipo_documento, t.numero_documento].join(' '))}${c.tipo === 'mancomunada' ? ` · ${pctTxt(t.porcentaje)}` : ''}${t.aceptado_at ? '' : t.user_id ? ' · falta aceptar' : ' · aún no es cliente'}</span></div>`).join('')}</td>
       <td><select data-estado="${escapar(c.id)}">${Object.entries(ESTADOS_CUENTA).map(([v, [l]]) => `<option value="${v}" ${v === c.estado ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
       <td>${new Date(c.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
-      <td class="der"><button class="btn btn-link" data-anexo="${escapar(c.id)}">Anexo PDF</button>${htmlCambios(c)}</td>
+      <td class="der"><button class="btn btn-link" data-anexo="${escapar(c.id)}">Anexo PDF</button>${linkOps(c)}${htmlCambios(c)}</td>
     </tr>`).join('') : '<tr><td colspan="5" class="muted">Aún no hay inversiones.</td></tr>';
   $('#filas').onchange = async (e) => {
     const sel = e.target.closest('[data-estado]'); if (!sel) return;
