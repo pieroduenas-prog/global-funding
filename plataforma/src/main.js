@@ -59,7 +59,6 @@ function marco(contenido, { subtitulo = 'Persona natural', acciones = '' } = {})
         <div class="cabecera-acc">${acciones}</div>
       </div>
     </header>
-    ${MODO_DEMO ? '<div class="demo">Modo demostración: falta conectar Supabase, así que los datos se guardan solo en este navegador.</div>' : ''}
     <main class="contenido">${contenido}</main>
     <footer class="pie">Global Funding · Lima, Perú</footer>`;
 }
@@ -203,7 +202,6 @@ function vistaAcceso(modo = 'crear') {
           <li><strong>2.</strong> Llena tu ficha de cliente, que te registra para invertir de forma individual, y fírmala digitalmente.</li>
           <li><strong>3.</strong> Si quieres invertir con otras personas, agrega una inversión mancomunada desde tu plataforma.</li>` : `
           <li><strong>✓</strong> Sigue el estado de tu ficha y de tus inversiones.</li>
-          <li><strong>✓</strong> Agrega inversiones mancomunadas o acepta las que compartes.</li>
           <li><strong>✓</strong> Actualiza tus datos cuando cambien.</li>`}
         </ul>
       </div>

@@ -562,3 +562,12 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .acceso-titulo { font-size: 20px; margin: 0; color: var(--azul); }
 .acceso-otro { margin: 14px 0 0; text-align: center; font-size: 13.5px; color: var(--gris-medio); }
 .acceso-otro a { color: var(--azul-2); font-weight: 700; }
+.marcar-todo { margin: 4px 0 12px; padding: 12px 16px; border: 1.5px dashed var(--azul-2); border-radius: 10px; background: #F2F6FA; color: var(--azul); }
+
+/* Cabecera blanca con la misma altura y logo que la web (gf-web: 73 px, logo 46 px) */
+.cabecera-in, body.modo-flujo .cabecera-in, body.modo-plataforma .cabecera-in { min-height: 72px; padding-top: 0; padding-bottom: 0; flex-wrap: nowrap; }
+.logo svg, body.modo-flujo .logo svg { height: 46px; }
+@media (max-width: 620px) {
+  .cabecera-tit, body.modo-flujo .cabecera-tit { display: none; }
+  .cabecera-acc .usuario { display: none; }
+}

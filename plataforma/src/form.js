@@ -340,6 +340,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
           h('span', { class: 'etapa', text: etapas[p.etapa] || '' }),
           h('h1', { text: p.titulo }),
           p.sub ? h('p', { class: 'sub', text: p.sub }) : null,
+          marcarTodo(campos),
           h('div', { class: 'grid' }, campos.map((c) => campo(c, datos, c.id, null)))),
         h('div', { class: 'acciones-pantalla', 'data-acciones': '' }));
       if (p.arte) {
@@ -352,6 +353,23 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
       contenedor.append(el);
     }
     refrescar();
+  }
+
+  // "Marcar todas" en pantallas con varias declaraciones obligatorias (las opcionales se marcan aparte).
+  function marcarTodo(campos) {
+    const ids = campos.filter((c) => c.type === 'checkbox' && c.req).map((c) => c.id);
+    if (ids.length < 2) return null;
+    const cajas = () => ids.map((id) => contenedor.querySelector(`[data-ruta="${id}"] input[type=checkbox]`)).filter(Boolean);
+    const maestro = h('input', { type: 'checkbox', checked: ids.every((id) => !!datos[id]), onchange: (e) => {
+      const v = e.target.checked;
+      for (const cb of cajas()) { if (cb.checked !== v) { cb.checked = v; cb.dispatchEvent(new Event('change', { bubbles: true })); } }
+      maestro.checked = v;
+    } });
+    contenedor.addEventListener('change', (e) => {
+      if (e.target !== maestro && ids.some((id) => e.target.closest?.(`[data-ruta="${id}"]`))) maestro.checked = ids.every((id) => !!datos[id]);
+    });
+    return h('label', { class: 'opcion marcar-todo' }, maestro,
+      h('span', {}, h('strong', { text: 'Marcar todas' }), ids.length < campos.filter((c) => c.type === 'checkbox').length ? ' las obligatorias' : ''));
   }
 
   function mostrarErrores(errores) {
