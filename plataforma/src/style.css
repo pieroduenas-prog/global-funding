@@ -578,3 +578,13 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .acc-codigo { display: flex; justify-content: center; gap: 18px; }
 .grid > .marcar-todo { margin: 2px 0 0; justify-self: start; }
 .arte-foto { background-size: cover; background-position: center; }
+
+/* Cambios de datos de una inversión mancomunada */
+.pl-cambio h2 { margin: 2px 0 6px; }
+.pl-cambio .lista-cambios { margin-top: 10px; }
+.pl-cambio .pl-acc { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pl-cambio-nuevo { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+.pl-cambio-nuevo > div { flex: 1 1 360px; }
+.pl-cambio-nuevo p { margin: 4px 0 0; }
+.pl-cambios-hist ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
+.pl-aviso-cambio { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: #9A6100; }

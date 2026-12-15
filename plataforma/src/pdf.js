@@ -340,6 +340,58 @@ export async function construirAnexoActualizacion(a, { interno = false } = {}) {
   });
 }
 
+// Anexo de un cambio en los datos de una mancomunada: antes / después y la aceptación de cada titular.
+export async function construirAnexoCambioCuenta(cb, { interno = false } = {}) {
+  await cargarFuentes();
+  const c = cb.cuenta || { titulares: [] };
+  const estados = { pendiente: 'Pendiente de aceptación', aplicado: 'Aplicado', rechazado: 'Sin efecto' };
+  const contenido = [
+    {
+      text: 'Anexo a la ficha de registro de cliente de cada titular. Los titulares modificaron los datos indicados de esta inversión mancomunada desde la plataforma del inversionista, conforme a la autorización otorgada en dichas fichas. El cambio se aplica cuando todos los titulares lo aceptan mediante un código de verificación enviado a su correo electrónico registrado. Los demás datos de la inversión se mantienen sin cambios.',
+      fontSize: 7.5, color: C.grisMedio, margin: [0, 2, 0, 8], lineHeight: 1.2,
+    },
+    encabezadoSeccion(1, 'Datos modificados'),
+    {
+      table: {
+        headerRows: 1, widths: ['28%', '36%', '36%'],
+        body: [
+          ['Dato', 'Antes', 'Ahora'].map((t) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3] })),
+          ...(cb.cambios || []).map((x, i) => [x.label, x.antes || '—', x.despues || '—'].map((v, j) => ({
+            text: v, fontSize: j ? 8 : 7.5, bold: j === 0, color: j === 1 ? C.grisMedio : '#1B2430', margin: [3, 3, 3, 3], fillColor: i % 2 ? C.fondo2 : C.fondo,
+          }))),
+        ],
+      },
+      layout: 'noBorders', margin: [0, 0, 0, 8],
+    },
+    encabezadoSeccion(2, 'Aceptación de los titulares'),
+    tablaSimple(['Titular', 'Documento', 'Aceptación'], c.titulares.map((t) => {
+      const a = (cb.aceptaciones || []).find((x) => x.user_id && x.user_id === t.user_id);
+      return [t.nombre, `${t.tipo_documento} ${t.numero_documento}`,
+        a ? `Aceptó con código enviado a ${a.email || t.email || 'su correo'} el ${fmtFechaHora(a.aceptado_at)}` : cb.estado === 'rechazado' ? '—' : 'Pendiente'];
+    })),
+    {
+      text: cb.estado === 'rechazado'
+        ? `El cambio quedó sin efecto el ${fmtFechaHora(cb.rechazado_at)}${cb.rechazado_por_nombre ? `, a pedido de ${cb.rechazado_por_nombre}` : ''}. La inversión mantiene sus datos anteriores.`
+        : 'Cada aceptación se registró al ingresar el código de verificación enviado al correo electrónico registrado del titular, como manifestación de voluntad expresa por medio electrónico. No requiere firma manuscrita ni nueva firma de la ficha.',
+      fontSize: 7, color: C.grisMedio, margin: [0, 2, 0, 0], lineHeight: 1.2,
+    },
+  ];
+  const titular = c.titulares.find((t) => t.rol === 'titular') || c.titulares[0] || {};
+  return marcoDoc({
+    titulo: `ANEXO · CAMBIO EN INVERSIÓN ${c.codigo || ''}`.trim(), sub: `INVERSIÓN MANCOMUNADA ${c.forma ? `(${c.forma})` : ''}`,
+    linea: `Propuesto el ${fmtFechaHora(cb.created_at)}  ·  ${estados[cb.estado] || cb.estado}${cb.aplicado_at ? `  ·  Aplicado el ${fmtFechaHora(cb.aplicado_at)}` : ''}`,
+    nombre: c.titulares.map((t) => t.nombre).filter(Boolean).join(' · '), etiquetaNombre: c.titulares.length > 1 ? 'TITULARES' : 'TITULAR',
+    doc: `${titular.tipo_documento || ''} ${titular.numero_documento || ''}`.trim(),
+    info: { title: `Anexo cambio inversión ${c.codigo || ''}`, subject: 'Cambio de datos de inversión mancomunada' },
+    contenido,
+  });
+}
+
+export async function descargarAnexoCambioCuenta(cb, opts) {
+  const def = await construirAnexoCambioCuenta(cb, opts);
+  pdfMake.createPdf(def).download(`GF_Anexo_Cambio_${cb.cuenta?.codigo || 'inversion'}_${String(cb.created_at || '').slice(0, 10)}.pdf`);
+}
+
 export async function descargarAnexoActualizacion(a, opts) {
   const def = await construirAnexoActualizacion(a, opts);
   pdfMake.createPdf(def).download(`GF_Anexo_Actualizacion_${String(a.created_at || '').slice(0, 10)}.pdf`);

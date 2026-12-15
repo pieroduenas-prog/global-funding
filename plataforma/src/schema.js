@@ -403,8 +403,13 @@ export const SECCIONES = [
     titulo: 'Aceptación',
     campos: [
       {
-        id: 'acepta_anexo', type: 'checkbox', w: 12, req: true,
+        id: 'acepta_anexo', type: 'checkbox', w: 12, req: true, showIf: (d) => !d.modificando,
         label: 'Acepto agregar esta inversión mancomunada en Global Funding y que sus datos se incorporen como anexo a mi ficha de registro de cliente, conforme a la autorización que otorgué al registrarme. Declaro que la información de este anexo es exacta y verdadera.',
+      },
+      {
+        // Solo al modificar una mancomunada ya aceptada (d.modificando lo pone la pantalla; no se guarda).
+        id: 'acepta_cambio', type: 'checkbox', w: 12, req: true, showIf: (d) => !!d.modificando,
+        label: 'Propongo modificar los datos de esta inversión mancomunada y que el cambio se incorpore como anexo a la ficha de registro de cliente de cada titular. Entiendo que se aplicará solo cuando todos los titulares lo acepten con su propio código. Declaro que la información es exacta y verdadera.',
       },
       { id: 'info_codigo', type: 'info', w: 12, titulo: 'Confirmarás con un código', text: 'Te enviaremos un código de 6 dígitos a tu correo. Al ingresarlo, quedará registrada tu aceptación con fecha y hora, sin necesidad de volver a firmar tu ficha.' },
     ],

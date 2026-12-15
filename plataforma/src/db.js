@@ -178,6 +178,102 @@ export async function misActualizaciones() {
   return data;
 }
 
+// ---------------- Cambios en una inversión mancomunada ----------------
+// Un titular propone cambiar los datos propios de la mancomunada (apoderado, moneda y cuentas bancarias).
+// Lo confirma con su código; el cambio se aplica recién cuando TODOS los titulares lo aceptaron con su propio código.
+// Mientras tanto la inversión sigue con sus datos vigentes. Cualquier titular puede rechazarlo.
+// Igual que supabase/migrations/008_cambios_mancomunada.sql.
+const LS_CCA = 'gf_demo_cambios_cuenta';
+// Solo estos datos cambian (no titulares, forma ni participación); los demás se conservan.
+const esCambiable = (k) => CLAVES_CUENTA.includes(k) || k.startsWith('apoderado_');
+const conCambiosPermitidos = (antes, nuevos) => ({
+  ...Object.fromEntries(Object.entries(antes || {}).filter(([k]) => !esCambiable(k))),
+  ...Object.fromEntries(Object.entries(nuevos || {}).filter(([k]) => esCambiable(k))),
+});
+const aceptoCambio = (cb, uid) => (cb.aceptaciones || []).some((a) => a.user_id === uid);
+
+export async function proponerCambioCuenta(cuentaId, datos, cambios, archivos) {
+  const d = sinTemporales(limpiar(datos, { grupo: 'cuenta' }));
+  await subirArchivos(`cuentas/${cuentaId}`, d, archivos);
+  delete d.acepta_cambio; // es de la confirmación del cambio, no un dato de la inversión
+  if (MODO_DEMO) {
+    if (!demo.codigoReciente()) throw new Error('Confirma el cambio con el código enviado a tu correo');
+    const u = demo.sesion(); const l = demo.leer(LS_CUE);
+    const c = l.find((x) => x.id === cuentaId);
+    const t = c?.titulares.find((x) => x.user_id === u.id);
+    if (!c || !t) throw new Error('No eres titular de esta inversión');
+    if (c.tipo !== 'mancomunada' || !c.codigo) throw new Error('Solo se modifica una inversión mancomunada aceptada por todos sus titulares');
+    const cbs = demo.leer(LS_CCA);
+    if (cbs.some((x) => x.cuenta_id === cuentaId && x.estado === 'pendiente')) throw new Error('Esta inversión ya tiene un cambio pendiente');
+    const cb = {
+      id: crypto.randomUUID(), cuenta_id: cuentaId, created_at: new Date().toISOString(), propuesto_por: u.id, propuesto_por_nombre: t.nombre,
+      datos_anteriores: c.datos, datos_nuevos: conCambiosPermitidos(c.datos, d), cambios, estado: 'pendiente',
+      aceptaciones: [{ user_id: u.id, nombre: t.nombre, ...demo.constancia() }],
+    };
+    demo.escribir([cb, ...cbs], LS_CCA);
+    aplicarSiCorresponde(cb.id);
+    return demo.leer(LS_CCA).find((x) => x.id === cb.id);
+  }
+  const { data, error } = await supabase.rpc('proponer_cambio_cuenta', { p_cuenta: cuentaId, p_datos: d, p_cambios: cambios });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+function aplicarSiCorresponde(id) {
+  const cbs = demo.leer(LS_CCA); const cb = cbs.find((x) => x.id === id);
+  const l = demo.leer(LS_CUE); const c = l.find((x) => x.id === cb.cuenta_id);
+  if (cb.estado !== 'pendiente' || !c.titulares.every((t) => t.user_id && aceptoCambio(cb, t.user_id))) return;
+  c.datos = cb.datos_nuevos; cb.estado = 'aplicado'; cb.aplicado_at = new Date().toISOString();
+  demo.escribir(l, LS_CUE); demo.escribir(cbs, LS_CCA);
+}
+
+// Cambios de las inversiones del usuario (o todos, para el equipo).
+export async function cambiosDeCuentas() {
+  if (MODO_DEMO) {
+    const u = demo.sesion();
+    const mias = new Set(demo.leer(LS_CUE).filter((c) => c.titulares.some((t) => t.user_id === u?.id)).map((c) => c.id));
+    return demo.leer(LS_CCA).filter((x) => mias.has(x.cuenta_id));
+  }
+  const { data, error } = await supabase.from('cuentas_cambios').select('*').order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function listarCambiosCuentas() {
+  if (MODO_DEMO) return demo.leer(LS_CCA);
+  return cambiosDeCuentas(); // el equipo ve todos (RLS)
+}
+
+export async function aceptarCambioCuenta(id) {
+  if (MODO_DEMO) {
+    if (!demo.codigoReciente()) throw new Error('Confirma con el código enviado a tu correo');
+    const u = demo.sesion(); const cbs = demo.leer(LS_CCA); const cb = cbs.find((x) => x.id === id);
+    const c = demo.leer(LS_CUE).find((x) => x.id === cb?.cuenta_id);
+    const t = c?.titulares.find((x) => x.user_id === u.id);
+    if (!cb || cb.estado !== 'pendiente' || !t || aceptoCambio(cb, u.id)) throw new Error('No tienes un cambio pendiente de aceptar');
+    cb.aceptaciones.push({ user_id: u.id, nombre: t.nombre, ...demo.constancia() });
+    demo.escribir(cbs, LS_CCA); aplicarSiCorresponde(id);
+    return demo.leer(LS_CCA).find((x) => x.id === id);
+  }
+  const { data, error } = await supabase.rpc('aceptar_cambio_cuenta', { p_cambio: id });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function rechazarCambioCuenta(id) {
+  if (MODO_DEMO) {
+    const u = demo.sesion(); const cbs = demo.leer(LS_CCA); const cb = cbs.find((x) => x.id === id);
+    const c = demo.leer(LS_CUE).find((x) => x.id === cb?.cuenta_id);
+    const t = c?.titulares.find((x) => x.user_id === u.id);
+    if (!cb || cb.estado !== 'pendiente' || !t) throw new Error('Este cambio ya no está pendiente');
+    Object.assign(cb, { estado: 'rechazado', rechazado_por: u.id, rechazado_por_nombre: t.nombre, rechazado_at: new Date().toISOString() });
+    demo.escribir(cbs, LS_CCA);
+    return cb;
+  }
+  const { data, error } = await supabase.rpc('rechazar_cambio_cuenta', { p_cambio: id });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
 // Panel interno: todas las actualizaciones, con el nombre del cliente.
 export async function listarActualizaciones() {
   if (MODO_DEMO) {

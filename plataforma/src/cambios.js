@@ -50,3 +50,20 @@ export function cambiosFicha(antesBruto, despuesBruto) {
   }
   return out;
 }
+
+// Datos propios de una inversión mancomunada que sus titulares pueden cambiar (con la aceptación de todos).
+export const SECCIONES_CAMBIO_CUENTA = ['apoderado', 'inversion', 'cuentas'];
+export function cambiosCuenta(antesBruto, despuesBruto) {
+  const antes = limpiar(antesBruto || {}, { grupo: 'cuenta' }), despues = limpiar(despuesBruto || {}, { grupo: 'cuenta' });
+  const out = [];
+  for (const s of seccionesDe('cuenta')) {
+    if (!SECCIONES_CAMBIO_CUENTA.includes(s.id)) continue;
+    for (const c of s.campos) {
+      if (c.type === 'note' || c.type === 'info') continue;
+      const tA = visible(s, antes) && visible(c, antes) ? textoValor(c, antes[c.id], antes) : '';
+      const tD = visible(s, despues) && visible(c, despues) ? textoValor(c, despues[c.id], despues) : '';
+      if (!igual(antes[c.id], despues[c.id]) && tA !== tD) out.push({ id: c.id, label: c.label, antes: tA, despues: tD });
+    }
+  }
+  return out;
+}

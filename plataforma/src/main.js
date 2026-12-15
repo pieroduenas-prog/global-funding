@@ -1,7 +1,7 @@
 import './style.css';
 import logoColor from './assets/logo-color.svg?raw';
 import { crearFormulario } from './form.js';
-import { PANTALLAS, ETAPAS, PANTALLAS_CUENTA, ETAPAS_CUENTA } from './flujo.js';
+import { PANTALLAS, ETAPAS, PANTALLAS_CUENTA, ETAPAS_CUENTA, PANTALLAS_CAMBIO_CUENTA, ETAPAS_CAMBIO_CUENTA } from './flujo.js';
 import { TERMINOS, PRIVACIDAD, DECLARACION, DOCUMENTOS, htmlLegal } from './legal.js';
 import { nombreCompleto, validar, seccionesDe } from './schema.js';
 import {
@@ -9,8 +9,9 @@ import {
   registrarse, verificarRegistro, reenviarCodigoRegistro, recuperarClave, cambiarClave, alCambiarSesion, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
+  proponerCambioCuenta, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
 } from './db.js';
-import { cambiosFicha, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
+import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -348,8 +349,8 @@ async function datosPlataforma(subtitulo) {
   marco('<div class="plataforma"><p class="muted">Cargando…</p></div>', { subtitulo, acciones: accionesUsuario(u) });
   document.body.classList.add('modo-plataforma');
   enlazarSalir();
-  const [cuentas, invitaciones, acts] = await Promise.all([misCuentas().catch(() => []), misInvitaciones().catch(() => []), misActualizaciones().catch(() => [])]);
-  return { u, ficha, cuentas, invitaciones, acts };
+  const [cuentas, invitaciones, acts, cambios] = await Promise.all([misCuentas().catch(() => []), misInvitaciones().catch(() => []), misActualizaciones().catch(() => []), cambiosDeCuentas().catch(() => [])]);
+  return { u, ficha, cuentas, invitaciones, acts, cambios };
 }
 
 // Aceptar una invitación de cotitular con el código del correo.
@@ -377,7 +378,8 @@ async function vistaInicio(ruta) {
   if (!u) return vistaAcceso(['/registrate', '/crear-cuenta'].includes(ruta) ? 'crear' : 'ingresar');
   const p = await datosPlataforma('Inicio');
   if (!p) return;
-  const { ficha, cuentas, invitaciones } = p;
+  const { ficha, cuentas, invitaciones, cambios, u: yo } = p;
+  const porAceptar = (c) => cambios.some((x) => x.cuenta_id === c.id && x.estado === 'pendiente' && !(x.aceptaciones || []).some((a) => a.user_id === yo.id));
   const [etq, tono] = ESTADO_FICHA_CLIENTE[ficha.estado] || [ficha.estado, 'info'];
   const nombre = ficha.datos?.nombres || '';
   const mancomunadas = cuentas.filter((c) => c.tipo === 'mancomunada');
@@ -401,6 +403,7 @@ async function vistaInicio(ruta) {
         return `<a class="pl-card pl-cuenta pl-tipo" href="#/inversion/${escapar(c.id)}">
           <div class="pl-cuenta-cab"><div><span class="eyebrow">Inversión mancomunada</span><h3>${escapar(tipoCuenta(c))}</h3></div><span class="pill p-${t}">${escapar(e)}</span></div>
           ${listaTitulares(c)}
+          ${porAceptar(c) ? '<p class="pl-aviso-cambio">Hay un cambio de datos esperando tu aceptación</p>' : ''}
           <span class="pl-ver">Ver datos e inversiones →</span>
         </a>`;
       }).join('')}
@@ -431,7 +434,7 @@ const proximamente = (tipo) => `<section class="pl-card pl-proximo pl-inv-lista"
 async function vistaInversion(id) {
   const p = await datosPlataforma(id === 'individual' ? 'Inversión individual' : 'Inversión mancomunada');
   if (!p) return;
-  const { ficha, cuentas, invitaciones, acts } = p;
+  const { ficha, cuentas, invitaciones, acts, cambios, u } = p;
   const volver = '<a class="pl-volver" href="#/">← Tipos de inversión</a>';
   if (id === 'individual') {
     if (ficha.estado === 'observada') { location.hash = '#/registro'; return; }
@@ -462,15 +465,104 @@ async function vistaInversion(id) {
         <p class="muted pl-mini">${escapar(resumenMancomunada(c))}</p></div>
         <div class="pl-acc"><a class="btn btn-pri" href="#/mis-datos">Actualizar mis datos</a><button class="btn btn-sec" data-anexo>Descargar anexo</button></div>
       </section>
+      ${tarjetaCambios(c, cambios.filter((x) => x.cuenta_id === c.id), u)}
       ${proximamente('mancomunadas')}`;
   }
   $('.plataforma').onclick = async (e) => {
     if (e.target.closest('[data-anexo]')) return (await pdf()).descargarAnexoCuenta(cuentas.find((x) => x.id === id));
+    const cbPdf = e.target.closest('[data-cambio-pdf]');
+    if (cbPdf) return (await pdf()).descargarAnexoCambioCuenta({ ...cambios.find((x) => x.id === cbPdf.dataset.cambioPdf), cuenta: cuentas.find((x) => x.id === id) });
+    const cbOk = e.target.closest('[data-cambio-aceptar]');
+    if (cbOk) {
+      const ok = await pedirCodigo({
+        titulo: 'Acepta el cambio con tu código',
+        texto: 'Al confirmar, aceptas los datos nuevos de esta inversión mancomunada y que el cambio se agregue como anexo a tu ficha de cliente. Se aplicará cuando todos los titulares lo acepten.',
+        accion: () => aceptarCambioCuenta(cbOk.dataset.cambioAceptar),
+      });
+      if (ok) { aviso('Aceptaste el cambio'); vistaInversion(id); }
+      return;
+    }
+    const cbNo = e.target.closest('[data-cambio-rechazar]');
+    if (cbNo) {
+      cbNo.disabled = true;
+      try { await rechazarCambioCuenta(cbNo.dataset.cambioRechazar); aviso('El cambio quedó sin efecto'); vistaInversion(id); } catch (err) { aviso(err.message, 'error'); cbNo.disabled = false; }
+      return;
+    }
     const ap = e.target.closest('[data-act]');
     if (ap) return (await pdf()).descargarAnexoActualizacion({ ...acts.find((x) => x.id === ap.dataset.act), ficha });
     const ac = e.target.closest('[data-aceptar]');
     if (ac) aceptarInvitacion(ac.dataset.aceptar, () => vistaInversion(id));
   };
+}
+
+// Cambios de datos de una mancomunada: el pendiente (con aceptaciones) y el historial, más el botón para proponer uno.
+function tarjetaCambios(c, lista, u) {
+  const pendiente = lista.find((x) => x.estado === 'pendiente');
+  const historial = lista.filter((x) => x.estado !== 'pendiente');
+  const tabla = (cb) => `<ul class="lista-cambios">${(cb.cambios || []).map((x) => `<li><strong>${escapar(x.label)}</strong>: <span class="muted">${escapar(x.antes || '(vacío)')}</span> → ${escapar(x.despues || '(vacío)')}</li>`).join('')}</ul>`;
+  let html = '';
+  if (pendiente) {
+    const acepto = (pendiente.aceptaciones || []).some((a) => a.user_id === u.id);
+    const faltan = c.titulares.filter((t) => !(pendiente.aceptaciones || []).some((a) => a.user_id === t.user_id)).map((t) => t.nombre);
+    html = `<section class="pl-card pl-cambio">
+      <span class="eyebrow">Cambio de datos pendiente</span>
+      <h2>${acepto ? 'Esperando la aceptación de los demás titulares' : 'Revisa y acepta el cambio'}</h2>
+      <p class="muted">Propuesto por ${escapar(pendiente.propuesto_por_nombre || 'un titular')} el ${fechaCorta(pendiente.created_at)}. Se aplicará cuando todos lo acepten${faltan.length ? `; falta: ${escapar(faltan.join(', '))}` : ''}. Mientras tanto se mantienen los datos vigentes.</p>
+      ${tabla(pendiente)}
+      <div class="pl-acc">${acepto ? '' : `<button class="btn btn-pri" data-cambio-aceptar="${escapar(pendiente.id)}">Aceptar con código</button>`}
+        <button class="btn btn-sec" data-cambio-pdf="${escapar(pendiente.id)}">Ver anexo del cambio</button>
+        <button class="btn btn-link" data-cambio-rechazar="${escapar(pendiente.id)}">${pendiente.propuesto_por === u.id ? 'Cancelar el cambio' : 'Rechazar el cambio'}</button></div>
+    </section>`;
+  } else if (c.codigo) {
+    html = `<section class="pl-card pl-cambio pl-cambio-nuevo">
+      <div><span class="eyebrow">Datos de esta inversión</span>
+      <p>¿Cambió el apoderado, la moneda o las cuentas bancarias? Propón el cambio; se aplicará cuando todos los titulares lo acepten con su código.</p></div>
+      <a class="btn btn-sec" href="#/inversion/${escapar(c.id)}/modificar">Modificar datos de la inversión</a>
+    </section>`;
+  }
+  if (historial.length) {
+    const etq = { aplicado: 'Aplicado', rechazado: 'Sin efecto' };
+    html += `<section class="pl-card pl-cambios-hist"><span class="eyebrow">Cambios anteriores</span>
+      <ul>${historial.map((cb) => `<li>${fechaCorta(cb.created_at)} · ${escapar(etq[cb.estado] || cb.estado)} · ${(cb.cambios || []).length} dato(s) <button class="btn btn-link en-linea" data-cambio-pdf="${escapar(cb.id)}">Descargar anexo</button></li>`).join('')}</ul></section>`;
+  }
+  return html;
+}
+
+// Proponer un cambio en los datos propios de una mancomunada (apoderado, moneda, cuentas bancarias).
+async function vistaModificarCuenta(id) {
+  const u = await sesionActual();
+  if (!u) { location.hash = '#/ingresar'; return; }
+  const [cuentas, cambios] = await Promise.all([misCuentas().catch(() => []), cambiosDeCuentas().catch(() => [])]);
+  const c = cuentas.find((x) => x.id === id);
+  if (!c || c.tipo !== 'mancomunada') { aviso('No encontramos esa inversión', 'error'); location.hash = '#/'; return; }
+  if (!c.codigo) { aviso('La inversión se puede modificar cuando todos los titulares la hayan aceptado', 'error'); location.hash = `#/inversion/${id}`; return; }
+  if (cambios.some((x) => x.cuenta_id === id && x.estado === 'pendiente')) { aviso('Esta inversión ya tiene un cambio pendiente', 'error'); location.hash = `#/inversion/${id}`; return; }
+  vistaFlujo({
+    pantallas: PANTALLAS_CAMBIO_CUENTA, etapas: ETAPAS_CAMBIO_CUENTA, grupo: 'cuenta',
+    claveBorrador: `gf_cambio_cuenta_${id}`, subtitulo: `Modificar inversión ${c.codigo}`, acciones: accionesUsuario(u),
+    inicial: (borrador) => ({ ...structuredClone(c.datos || {}), ...(borrador || {}), tipo_titularidad: 'mancomunada', modificando: true, acepta_anexo: true }),
+    textoEnviar: 'Proponer con código',
+    alEnviar: async (f) => {
+      const datos = structuredClone(f.datos);
+      const lista = cambiosCuenta(c.datos, datos);
+      if (!lista.length) { aviso('No cambiaste ningún dato', 'error'); return false; }
+      let r;
+      const ok = await pedirCodigo({
+        titulo: 'Confirma el cambio con tu código',
+        texto: `Propones cambiar ${lista.length === 1 ? '1 dato' : `${lista.length} datos`} de la inversión ${c.codigo}. Se aplicará cuando todos los titulares lo acepten:`,
+        detalle: `<ul class="lista-cambios">${lista.slice(0, 6).map((x) => `<li><strong>${escapar(x.label)}</strong>: ${escapar(x.despues || '(vacío)')}</li>`).join('')}${lista.length > 6 ? `<li class="muted">y ${lista.length - 6} más</li>` : ''}</ul>`,
+        accion: async () => { r = await proponerCambioCuenta(id, datos, lista, f.archivos); },
+      });
+      if (!ok) return false;
+      document.body.classList.remove('modo-flujo'); document.body.classList.add('modo-plataforma');
+      const aplicado = r?.estado === 'aplicado';
+      marco(`<div class="tarjeta exito"><div class="check" aria-hidden="true">✓</div>
+        <h1>${aplicado ? 'Cambio aplicado' : 'Propusiste el cambio'}</h1>
+        <p>${aplicado ? 'La inversión ya tiene los datos nuevos.' : 'Quedó registrado con tu código, fecha y hora. Los demás titulares lo verán en su plataforma y lo aceptarán con su propio código; cuando todos lo acepten, la inversión tomará los datos nuevos.'}</p>
+        <div class="acciones"><a class="btn btn-pri" href="#/inversion/${escapar(id)}">Volver a la inversión</a></div></div>`, { subtitulo: `Modificar inversión ${c.codigo}` });
+      return true;
+    },
+  });
 }
 
 // Diálogo para confirmar con el código de 6 dígitos enviado al correo. Devuelve true si la acción se completó.
@@ -669,20 +761,28 @@ async function vistaCuentasAdmin(usuario) {
   { subtitulo: 'Panel interno', acciones: `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}` });
   enlazarSalir();
   let cuentas = [];
-  try { cuentas = await listarCuentas(); } catch (err) { aviso(err.message, 'error'); }
+  let cambios = [];
+  try { [cuentas, cambios] = await Promise.all([listarCuentas(), listarCambiosCuentas().catch(() => [])]); } catch (err) { aviso(err.message, 'error'); }
+  const ETQ_CAMBIO = { pendiente: 'pendiente', aplicado: 'aplicado', rechazado: 'sin efecto' };
+  const htmlCambios = (c) => cambios.filter((x) => x.cuenta_id === c.id).map((x) => `<div class="muted">Cambio ${fechaCorta(x.created_at)} · ${ETQ_CAMBIO[x.estado] || x.estado}${x.estado === 'pendiente' ? ` (${(x.aceptaciones || []).length}/${c.titulares.length})` : ''} <button class="btn btn-link en-linea" data-cambio-pdf="${escapar(x.id)}">anexo</button></div>`).join('');
   $('#filas').innerHTML = cuentas.length ? cuentas.map((c) => `
     <tr>
       <td><strong>${escapar(codigoInv(c))}</strong><div class="muted">${escapar(tipoCuenta(c))}${c.datos?.tiene_apoderado === 'si' ? ' · con apoderado' : ''}</div></td>
       <td>${c.titulares.map((t) => `<div>${t.aceptado_at ? '✓' : '…'} ${t.ficha_id ? `<a href="#/admin/${escapar(t.ficha_id)}">${escapar(t.nombre || '')}</a>` : escapar(t.nombre || '')} <span class="muted">${escapar([t.tipo_documento, t.numero_documento].join(' '))}${c.tipo === 'mancomunada' ? ` · ${pctTxt(t.porcentaje)}` : ''}${t.aceptado_at ? '' : t.user_id ? ' · falta aceptar' : ' · aún no es cliente'}</span></div>`).join('')}</td>
       <td><select data-estado="${escapar(c.id)}">${Object.entries(ESTADOS_CUENTA).map(([v, [l]]) => `<option value="${v}" ${v === c.estado ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
       <td>${new Date(c.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
-      <td class="der"><button class="btn btn-link" data-anexo="${escapar(c.id)}">Anexo PDF</button></td>
+      <td class="der"><button class="btn btn-link" data-anexo="${escapar(c.id)}">Anexo PDF</button>${htmlCambios(c)}</td>
     </tr>`).join('') : '<tr><td colspan="5" class="muted">Aún no hay inversiones.</td></tr>';
   $('#filas').onchange = async (e) => {
     const sel = e.target.closest('[data-estado]'); if (!sel) return;
     try { await cambiarEstadoCuenta(sel.dataset.estado, sel.value); aviso('Estado actualizado'); } catch (err) { aviso(err.message, 'error'); }
   };
   $('#filas').onclick = async (e) => {
+    const cb = e.target.closest('[data-cambio-pdf]');
+    if (cb) {
+      const x = cambios.find((y) => y.id === cb.dataset.cambioPdf);
+      return (await pdf()).descargarAnexoCambioCuenta({ ...x, cuenta: cuentas.find((y) => y.id === x.cuenta_id) }, { interno: true });
+    }
     const b = e.target.closest('[data-anexo]'); if (!b) return;
     (await pdf()).descargarAnexoCuenta(cuentas.find((x) => x.id === b.dataset.anexo), { interno: true });
   };
@@ -862,6 +962,7 @@ function router() {
   else if (ruta === '/registro') vistaRegistro();
   else if (ruta === '/cuentas/nueva') vistaAbrirCuenta();
   else if (ruta === '/mis-datos') vistaActualizarDatos();
+  else if (/^\/inversion\/[^/]+\/modificar$/.test(ruta)) vistaModificarCuenta(decodeURIComponent(ruta.split('/')[2]));
   else if (ruta.startsWith('/inversion/')) vistaInversion(decodeURIComponent(ruta.slice('/inversion/'.length)));
   else vistaInicio(ruta);
 }

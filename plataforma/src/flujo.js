@@ -158,3 +158,10 @@ export const PANTALLAS_CUENTA = [
   { tipo: 'pregunta', etapa: 2, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titulares', 'cuentas_bancarias'] },
   { tipo: 'pregunta', etapa: 3, titulo: 'Revisa y acepta', final: true, campos: ['acepta_anexo', 'info_codigo'] },
 ];
+
+// Modificar una mancomunada ya aceptada: solo apoderado, moneda y cuentas bancarias (no titulares ni participación).
+export const ETAPAS_CAMBIO_CUENTA = ['Apoderado', 'Inversión y pagos', 'Aceptación'];
+export const PANTALLAS_CAMBIO_CUENTA = PANTALLAS_CUENTA.filter((p) => p.etapa > 0).map((p) => (p.final
+  ? { ...p, etapa: p.etapa - 1, titulo: 'Revisa y propón el cambio', campos: ['acepta_cambio', 'info_codigo'] }
+  : { ...p, etapa: p.etapa - 1 }));
+
