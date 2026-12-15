@@ -1,0 +1,17 @@
+{
+  "name": "gf-ficha-registro",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "pdfmake": "^0.2.14"
+  },
+  "private": true,
+  "type": "module"
+}
