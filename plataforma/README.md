@@ -18,8 +18,9 @@ Todos los campos se definen en un solo archivo, `src/schema.js`: si cambias una 
 ### 1. Supabase (una sola vez)
 
 1. Crea un proyecto en [supabase.com](https://supabase.com) (región sugerida: São Paulo).
-2. **SQL Editor → New query**: pega el contenido de `supabase/schema.sql` y presiona **Run**. Crea la tabla `fichas_cliente`, la seguridad por filas y las vistas `v_reporte_crs` y `v_reporte_ubo`.
-3. Ejecuta también, en orden, `supabase/migrations/002_keynua.sql`, `003_documentos.sql`, `004_plataforma.sql`, `005_actualizaciones.sql` (actualización de datos) y `006_cuenta_inicial.sql` (la ficha abre la cuenta individual) y `007_codigos_modalidad.sql` (folio GF01 y códigos GF02) , `008_cambios_mancomunada.sql` (cambios en una mancomunada, aceptados por todos los titulares), `009_eliminar_mancomunada.sql` (eliminar una mancomunada sin código) `010_equipo_global_funding.sql` (nombre de la tabla del equipo; solo cambia algo si ya habías creado la tabla `staff`) y `011_operaciones.sql` (títulos valor vinculados por el equipo a cada inversión GF01/GF02).
+2. **SQL Editor → New query**: pega TODO el contenido de `supabase/instalar_todo.sql` y presiona **Run**. Ese archivo une, en orden, `schema.sql`, las migraciones `002` a `011` y las tablas de la web (`prospectos` y `reclamaciones` de gf-web). Crea todas las tablas, la seguridad por filas, las vistas de reportes CRS/UBO y el almacenamiento `documentos`.
+   - Si cambias algún `.sql`, vuelve a generarlo con `sh supabase/armar_instalacion.sh` (con gf-web clonado al lado).
+3. Si el proyecto ya tenía una versión anterior, en vez del paso 2 corre solo las migraciones que falten, en orden (`supabase/migrations/002_…` a `011_…`); todas se pueden volver a correr sin dañar nada.
 4. **Authentication → Sign In / Providers**: deja **activado** "Allow new users to sign up" y "Confirm email" (los clientes crean su usuario). El personal se crea en **Authentication → Users → Add user**.
 5. Autoriza a esas personas en el panel, corriendo en el SQL Editor (una vez por persona):
    ```sql
