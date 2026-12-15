@@ -180,13 +180,18 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
         return { input: h('textarea', { id, rows: 3, oninput: (e) => { obj[c.id] = e.target.value; onCambio && onCambio(datos); } }, val || ''), id };
       default: {
         const tipos = { email: 'email', tel: 'tel', date: 'date', number: 'number' };
+        // soloDigitos: true | (datos, fila) => bool. Quita guiones, espacios y letras mientras se escribe;
+        // con 'alfanumerico' (cuentas del exterior) deja letras y números.
+        const filtro = () => { const v = typeof c.soloDigitos === 'function' ? c.soloDigitos(datos, obj) : c.soloDigitos; return v === 'alfanumerico' ? /[^0-9A-Za-z]/g : v ? /\D/g : null; };
         const i = h('input', {
           id, type: tipos[c.type] || 'text', value: val ?? '',
-          inputmode: c.type === 'number' ? 'decimal' : null,
+          inputmode: c.type === 'number' ? 'decimal' : (c.soloDigitos === true ? 'numeric' : null),
           step: c.type === 'number' ? 'any' : null,
           autocomplete: 'off',
         });
         i.addEventListener('input', (e) => {
+          const re = c.soloDigitos ? filtro() : null;
+          if (re && re.test(e.target.value)) e.target.value = e.target.value.replace(re, '');
           obj[c.id] = c.type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value;
           refrescar();
           onCambio && onCambio(datos);

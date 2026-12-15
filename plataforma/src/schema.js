@@ -394,8 +394,13 @@ export const SECCIONES = [
               { value: 'corriente', label: 'Corriente' },
             ],
           },
-          { id: 'numero_cuenta', label: 'N° de cuenta', type: 'text', w: 4, req: true },
-          { id: 'cci', label: 'CCI (20 dígitos)', type: 'text', w: 6, req: (d, f) => !(f.banco || '').startsWith('Otro'), pattern: /^\d{20}$/, patternMsg: 'El CCI tiene 20 dígitos' },
+          {
+            id: 'numero_cuenta', label: 'N° de cuenta (solo números)', type: 'text', w: 4, req: true,
+            // Solo números, sin guiones ni espacios (como el CCI). Las del exterior pueden llevar letras (p. ej. IBAN).
+            soloDigitos: (d, f) => ((f?.banco || '').startsWith('Otro') ? 'alfanumerico' : true),
+            validar: (v, d, f) => ((f?.banco || '').startsWith('Otro') ? (/^[0-9A-Za-z]+$/.test(v) ? null : 'Solo letras y números, sin guiones ni espacios') : (/^\d+$/.test(v) ? null : 'Solo números, sin guiones ni espacios')),
+          },
+          { id: 'cci', label: 'CCI (20 dígitos)', type: 'text', w: 6, soloDigitos: true, req: (d, f) => !(f.banco || '').startsWith('Otro'), pattern: /^\d{20}$/, patternMsg: 'El CCI tiene 20 dígitos' },
           { id: 'swift', label: 'SWIFT / ABA (cuentas del exterior)', type: 'text', w: 6, showIf: (d, f) => (f.banco || '').startsWith('Otro') },
           // Solo en la inversión individual (ficha y Actualizar mis datos): una cuenta compartida va en la mancomunada.
           {

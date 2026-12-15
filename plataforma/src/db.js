@@ -328,7 +328,7 @@ const INVITADOS = [
 ];
 export const INVITADOS_DEMO = INVITADOS.map(({ email, nombres, apellido_paterno, apellido_materno, numero_documento }) => ({ email, nombre: `${nombres} ${apellido_paterno} ${apellido_materno}`, documento: `DNI ${numero_documento}` }));
 // Fichas de ejemplo completas (todas las secciones llenas), para revisar la plataforma y "Actualizar mis datos".
-const VERSION_EJEMPLO = 6;
+const VERSION_EJEMPLO = 7;
 function fichaEjemplo(i, inv) {
   const comun = {
     tipo_documento: 'DNI', tiene_rut: 'no', pais_nacimiento: 'PE', ciudad_nacimiento: 'Lima', nacionalidad: 'PE',
@@ -361,8 +361,8 @@ function fichaEjemplo(i, inv) {
       apoderado_direccion: 'Av. Pardo 610, dpto. 302, Miraflores, Lima', apoderado_celular: '998112233', apoderado_email: 'jorge.rojas@ejemplo.pe',
       apoderado_partida: '14567890', apoderado_asiento: 'C00003', apoderado_oficina_registral: 'Lima',
       cuentas_bancarias: [
-        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '193-12345678-0-12', cci: '00219311234567801256', solo_titular: 'si' },
-        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'USD', tipo_cuenta: 'ahorros', numero_cuenta: '193-87654321-1-13', cci: '00219318765432111357', solo_titular: 'si' },
+        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '19312345678012', cci: '00219311234567801256', solo_titular: 'si' },
+        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'USD', tipo_cuenta: 'ahorros', numero_cuenta: '19387654321113', cci: '00219318765432111357', solo_titular: 'si' },
       ],
     };
   }
@@ -377,7 +377,7 @@ function fichaEjemplo(i, inv) {
     objetivo_inversion: 'ingresos', perfil_horizonte: '2', perfil_experiencia: ['plazo_fijo'], perfil_conocimiento: '2', perfil_porcentaje: '2',
     fecha_firma: '2026-12-02',
     moneda_inversion: ['PEN'], monto_pen: 35000,
-    cuentas_bancarias: [{ banco: 'Interbank', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '200-3001234567', cci: '00320000300123456732', solo_titular: 'si' }],
+    cuentas_bancarias: [{ banco: 'Interbank', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '2003001234567', cci: '00320000300123456732', solo_titular: 'si' }],
   };
 }
 
@@ -416,7 +416,12 @@ function usuarioEjemplo(i) {
 function mancomunadaEjemplo() {
   const a = usuarioEjemplo(0), b = usuarioEjemplo(1);
   const cuentas = demo.leer(LS_CUE);
-  if (cuentas.some((c) => c.ejemplo && c.titulares.some((t) => t.user_id === a.u.id))) return;
+  const previa = cuentas.find((c) => c.ejemplo && c.titulares.some((t) => t.user_id === a.u.id));
+  if (previa) { // ejemplos antiguos: números de cuenta sin guiones
+    (previa.datos.cuentas_bancarias || []).forEach((x) => { x.numero_cuenta = String(x.numero_cuenta || '').replace(/\D/g, ''); });
+    demo.escribir(cuentas, LS_CUE);
+    return;
+  }
   const hace = (dias) => new Date(Date.now() - dias * 86400000).toISOString();
   const constancia = (email, dias) => ({ metodo: 'codigo_correo', email, codigo_verificado_at: hace(dias), aceptado_at: hace(dias), demo: true });
   cuentas.push({
@@ -426,7 +431,7 @@ function mancomunadaEjemplo() {
       tipo_titularidad: 'mancomunada', tipo_mancomunada: 'O', porcentaje_titular: 60,
       cotitulares: [{ tipo_documento: 'DNI', numero_documento: b.f.numero_documento, nombre: b.f.nombre_completo, email: b.u.email, relacion: 'Hermano(a)', porcentaje: 40 }],
       tiene_apoderado: 'no', moneda_inversion: ['USD'], monto_usd: 20000,
-      cuentas_bancarias: [{ banco: 'BBVA Perú', moneda: 'USD', tipo_cuenta: 'ahorros', numero_cuenta: '0011-0814-0212345678', cci: '01181400021234567812' }],
+      cuentas_bancarias: [{ banco: 'BBVA Perú', moneda: 'USD', tipo_cuenta: 'ahorros', numero_cuenta: '001108140212345678', cci: '01181400021234567812' }],
       acepta_anexo: true,
     },
     titulares: [
