@@ -571,3 +571,9 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
   .cabecera-tit, body.modo-flujo .cabecera-tit { display: none; }
   .cabecera-acc .usuario { display: none; }
 }
+/* Mismo ancho, posición del logo y letra de enlaces que la cabecera de gf-web (contenedor 1160 px, 20 px a los lados) */
+.cabecera-in, body.modo-flujo .cabecera-in, body.modo-plataforma .cabecera-in { max-width: 1200px; padding-left: 20px; padding-right: 20px; }
+.cabecera .cabecera-acc { font-size: .95rem; gap: 20px; }
+.cabecera .cabecera-acc .btn-link, .cabecera .cabecera-acc a { font-size: .95rem; font-weight: 600; color: var(--azul); padding: 0; }
+.cabecera .cabecera-acc .btn-link:hover, .cabecera .cabecera-acc a:hover { color: var(--azul-2); }
+.cabecera .usuario { font-size: .95rem; font-weight: 500; }
