@@ -28,8 +28,8 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
 
   // Rangos de monto por moneda (valores que se guardan en prospectos.monto_rango).
   const RANGOS = {
-    PEN: [["PEN_MENOS_35K", "Menos de S/ 35,000"], ["PEN_35K_50K", "S/ 35,000 – 50,000"], ["PEN_50K_100K", "S/ 50,000 – 100,000"], ["PEN_100K_200K", "S/ 100,000 – 200,000"], ["PEN_MAS_200K", "Más de S/ 200,000"]],
-    USD: [["USD_MENOS_10K", "Menos de US$ 10,000"], ["USD_10K_15K", "US$ 10,000 – 15,000"], ["USD_15K_30K", "US$ 15,000 – 30,000"], ["USD_30K_60K", "US$ 30,000 – 60,000"], ["USD_MAS_60K", "Más de US$ 60,000"]],
+    PEN: [["PEN_MENOS_35K", "Menos de S/ 35,000"], ["PEN_35K_100K", "S/ 35,000 – 100,000"], ["PEN_100K_MAS", "S/ 100,000 a más"]],
+    USD: [["USD_MENOS_10K", "Menos de US$ 10,000"], ["USD_10K_30K", "US$ 10,000 – 30,000"], ["USD_30K_MAS", "US$ 30,000 a más"]],
   };
   const pintarMontos = (moneda) => {
     montos.innerHTML = RANGOS[moneda].map(([v, t], k) =>
