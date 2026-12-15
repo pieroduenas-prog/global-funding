@@ -516,7 +516,8 @@ async function vistaInversion(id) {
 // Cambios de datos de una mancomunada: el pendiente (con aceptaciones) y el historial, más el botón para proponer uno.
 function tarjetaCambios(c, lista, u) {
   const pendiente = lista.find((x) => x.estado === 'pendiente');
-  const historial = lista.filter((x) => x.estado !== 'pendiente');
+  // Los cambios cancelados o rechazados no se listan al cliente (el equipo sí los ve en el panel).
+  const historial = lista.filter((x) => x.estado === 'aplicado');
   const tabla = (cb) => `<ul class="lista-cambios">${(cb.cambios || []).map((x) => `<li><strong>${escapar(x.label)}</strong>: <span class="muted">${escapar(x.antes || '(vacío)')}</span> → ${escapar(x.despues || '(vacío)')}</li>`).join('')}</ul>`;
   let html = '';
   if (pendiente) {
