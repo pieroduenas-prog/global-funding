@@ -46,7 +46,7 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     const errores = [];
     if (valor("nombre").length < 3) errores.push(["nombre", "Ingrese sus nombres y apellidos."]);
     const cel = valor("celular").replace(/\D/g, "");
-    if (valor("codigo_pais") === "+51") {
+    if (valor("codigo_pais") === "PE") {
       if (!/^9\d{8}$/.test(cel)) errores.push(["celular", "Ingrese un celular válido (9 dígitos)."]);
     } else if (!/^\d{6,14}$/.test(cel)) errores.push(["celular", "Ingrese un celular válido."]);
     if (valor("tipo_documento") === "DNI") {
@@ -67,7 +67,7 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
 
   form.addEventListener("input", (e) => {
     if (e.target.name === "celular") {
-      e.target.value = e.target.value.replace(/\D/g, "").slice(0, valor("codigo_pais") === "+51" ? 9 : 14);
+      e.target.value = e.target.value.replace(/\D/g, "").slice(0, valor("codigo_pais") === "PE" ? 9 : 14);
     }
     actualizar(); limpiar();
   });
@@ -114,7 +114,7 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
       nombre: valor("nombre"),
       tipo_documento: valor("tipo_documento"),
       numero_documento: valor("numero_documento"),
-      celular: `${valor("codigo_pais")} ${valor("celular").replace(/\D/g, "")}`,
+      celular: `${campo("codigo_pais").selectedOptions[0].dataset.prefijo} ${valor("celular").replace(/\D/g, "")}`,
       email: valor("email").toLowerCase() || null,
       moneda: form.querySelector("[name=moneda]:checked").value,
       monto_rango: form.querySelector("[name=monto_rango]:checked").value,

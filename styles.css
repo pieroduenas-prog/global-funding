@@ -587,5 +587,5 @@ html { scroll-padding-top: var(--hdr, 73px); }
 .lead-form__title + .lead-form__slide { margin-top: 10px; }
 
 /* v50: celular con código de país */
-.lead-form__tel { display: grid; grid-template-columns: minmax(0, 132px) minmax(0, 1fr); gap: 8px; }
+.lead-form__tel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; }
 .lead-form__tel select, .lead-form__tel input { height: 44px; }
