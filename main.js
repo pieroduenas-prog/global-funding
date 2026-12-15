@@ -45,7 +45,10 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
   const validar1 = () => {
     const errores = [];
     if (valor("nombre").length < 3) errores.push(["nombre", "Ingrese sus nombres y apellidos."]);
-    if (!/^\+?\d{9,15}$/.test(valor("celular").replace(/[\s-]/g, ""))) errores.push(["celular", "Ingrese un celular válido (9 dígitos)."]);
+    const cel = valor("celular").replace(/\D/g, "");
+    if (valor("codigo_pais") === "+51") {
+      if (!/^9\d{8}$/.test(cel)) errores.push(["celular", "Ingrese un celular válido (9 dígitos)."]);
+    } else if (!/^\d{6,14}$/.test(cel)) errores.push(["celular", "Ingrese un celular válido."]);
     if (valor("tipo_documento") === "DNI") {
       if (!/^\d{8}$/.test(valor("numero_documento"))) errores.push(["numero_documento", "El DNI tiene 8 dígitos."]);
     } else if (!/^[A-Za-z0-9]{6,15}$/.test(valor("numero_documento"))) {
@@ -62,7 +65,12 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
   };
 
-  form.addEventListener("input", () => { actualizar(); limpiar(); });
+  form.addEventListener("input", (e) => {
+    if (e.target.name === "celular") {
+      e.target.value = e.target.value.replace(/\D/g, "").slice(0, valor("codigo_pais") === "+51" ? 9 : 14);
+    }
+    actualizar(); limpiar();
+  });
   form.addEventListener("change", (e) => {
     if (e.target.name === "tipo_documento") {
       const dni = e.target.value === "DNI";
@@ -106,7 +114,7 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
       nombre: valor("nombre"),
       tipo_documento: valor("tipo_documento"),
       numero_documento: valor("numero_documento"),
-      celular: valor("celular"),
+      celular: `${valor("codigo_pais")} ${valor("celular").replace(/\D/g, "")}`,
       email: valor("email").toLowerCase() || null,
       moneda: form.querySelector("[name=moneda]:checked").value,
       monto_rango: form.querySelector("[name=monto_rango]:checked").value,

@@ -10,7 +10,7 @@ GitHub Pages desde la rama `main` (carpeta raíz).
 
 El formulario del inicio ("Converse con un asesor") capta prospectos y abre WhatsApp con un mensaje prellenado (número en `whatsapp` de config.js) (no es la inscripción como cliente) y
 los guarda en la tabla `prospectos` de Supabase, en el mismo proyecto que la ficha.
-Tiene 2 pasos: (1) nombres y apellidos, celular, tipo y número de documento y correo (opcional); (2) moneda y rango de monto
+Tiene 2 pasos: (1) nombres y apellidos, celular (con código de país, Perú +51 por defecto), tipo y número de documento; (2) correo (opcional), moneda y rango de monto
 a invertir, más la aceptación de los textos legales. Los rangos
 se editan en `RANGOS` dentro de `main.js`.
 
