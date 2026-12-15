@@ -1,10 +1,11 @@
 // Definición de la Ficha de Registro de Cliente – Persona Natural.
 // Este archivo controla a la vez el formulario web, la validación y el PDF.
-// Tipos de campo: text, email, tel, date, number, select, radio, checks, checkbox,
+// Tipos de campo: text, email, tel, celular (código de país + número), date, number, select, radio, checks, checkbox,
 // textarea, repeater, note. `w` = ancho en columnas (de 12). `showIf(d, fila)` controla la visibilidad.
 // `req` = obligatorio (booleano o función). Los campos con `crs` / `ubo` alimentan esos reportes.
 
 import { provinciasDe, distritosDe } from './catalogos.js';
+import { validarCelular } from './prefijos.js';
 import { PAISES, NACIONALIDADES, DEPARTAMENTOS_PE, TIPOS_DOC, SI_NO, BANCOS, MONEDAS } from './catalogos.js';
 
 const esPeru = (v) => v === 'PE';
@@ -97,8 +98,8 @@ export const SECCIONES = [
         ],
       },
       { id: 'estado_civil', label: 'Estado civil', type: 'radio', options: ESTADO_CIVIL, w: 12, req: true, help: 'Información requerida por el Reglamento del D. Leg. N° 1372 sobre beneficiarios finales (D.S. N° 003-2019-EF).' },
-      { id: 'celular', label: 'Celular', type: 'tel', w: 4, req: true },
-      { id: 'telefono_fijo', label: 'Teléfono fijo', type: 'tel', w: 4 },
+      { id: 'celular', label: 'Celular', type: 'celular', w: 6, req: true, validar: validarCelular },
+      { id: 'telefono_fijo', label: 'Teléfono fijo', type: 'tel', w: 6 },
       { id: 'email', label: 'Correo electrónico', type: 'email', w: 8, req: true },
     ],
   },
@@ -270,7 +271,7 @@ export const SECCIONES = [
       },
       {
         id: 'cotitulares', label: 'Demás titulares', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar otro titular',
-        help: 'Cada titular debe estar registrado como cliente de Global Funding, con su propia ficha, y confirmar su participación con un código enviado a su correo. Hasta entonces, la inversión quedará pendiente.',
+        help: 'Cada titular debe estar registrado como cliente de Global Funding, con su propia ficha, y confirmar su participación desde su plataforma. Hasta entonces, la inversión quedará pendiente.',
         showIf: (d) => d.tipo_titularidad === 'mancomunada',
         campos: [
           { id: 'tipo_documento', label: 'Tipo de documento', type: 'select', options: TIPOS_DOC, w: 3, req: true },
@@ -296,8 +297,8 @@ export const SECCIONES = [
       { id: 'apoderado_nacionalidad', showIf: conApoderado, label: 'Nacionalidad', type: 'select', options: NACIONALIDADES, w: 3, def: 'PE', req: true },
       { id: 'apoderado_pais_residencia', showIf: conApoderado, label: 'País de residencia', type: 'select', options: PAISES, w: 4, def: 'PE', req: true },
       { id: 'apoderado_direccion', showIf: conApoderado, label: 'Domicilio', type: 'text', w: 8, req: true },
-      { id: 'apoderado_celular', showIf: conApoderado, label: 'Celular', type: 'tel', w: 4, req: true },
-      { id: 'apoderado_email', showIf: conApoderado, label: 'Correo electrónico', type: 'email', w: 8, req: true },
+      { id: 'apoderado_celular', showIf: conApoderado, label: 'Celular', type: 'celular', w: 6, req: true, validar: validarCelular },
+      { id: 'apoderado_email', showIf: conApoderado, label: 'Correo electrónico', type: 'email', w: 6, req: true },
       { id: 'apoderado_partida', showIf: conApoderado, label: 'Partida registral del poder', type: 'text', w: 4, req: true },
       { id: 'apoderado_asiento', showIf: conApoderado, label: 'N° de asiento', type: 'text', w: 4 },
       { id: 'apoderado_oficina_registral', showIf: conApoderado, label: 'Oficina registral', type: 'text', w: 4, req: true },
@@ -427,9 +428,9 @@ export const SECCIONES = [
       {
         // Solo al modificar una mancomunada ya aceptada (d.modificando lo pone la pantalla; no se guarda).
         id: 'acepta_cambio', type: 'checkbox', w: 12, req: true, showIf: (d) => !!d.modificando,
-        label: 'Propongo modificar los datos de esta inversión mancomunada y que el cambio se incorpore como anexo a la ficha de registro de cliente de cada titular. Entiendo que se aplicará solo cuando todos los titulares lo acepten con su propio código. Declaro que la información es exacta y verdadera.',
+        label: 'Propongo modificar los datos de esta inversión mancomunada y que el cambio se incorpore como anexo a la ficha de registro de cliente de cada titular. Entiendo que se aplicará solo cuando todos los titulares lo acepten desde su plataforma. Declaro que la información es exacta y verdadera.',
       },
-      { id: 'info_codigo', type: 'info', w: 12, titulo: 'Confirmarás con un código', text: 'Te enviaremos un código de 6 dígitos a tu correo. Al ingresarlo, quedará registrada tu aceptación con fecha y hora, sin necesidad de volver a firmar tu ficha.' },
+      { id: 'info_codigo', type: 'info', w: 12, titulo: 'Confirmarás desde tu plataforma', text: 'Al confirmar, quedará registrada tu aceptación con tu usuario, fecha y hora, sin necesidad de volver a firmar tu ficha.' },
     ],
   },
   {
@@ -539,7 +540,7 @@ export const SECCIONES = [
       },
       {
         id: 'autoriza_cuentas', type: 'checkbox', w: 12, req: true,
-        label: 'Autorizo que, además de mi registro de inversión individual efectuado con esta ficha, las inversiones mancomunadas que agregue más adelante desde la plataforma de Global Funding, con o sin apoderado, se incorporen como anexos a esta ficha. Acepto que mi conformidad con cada anexo se otorgue ingresando un código de verificación enviado a mi correo electrónico registrado, lo que constituirá mi manifestación de voluntad expresa por medio electrónico (art. 141-A del Código Civil), sin necesidad de firmar nuevamente esta ficha.',
+        label: 'Autorizo que, además de mi registro de inversión individual efectuado con esta ficha, las inversiones mancomunadas que agregue más adelante desde la plataforma de Global Funding, con o sin apoderado, se incorporen como anexos a esta ficha. Acepto que mi conformidad con cada anexo se otorgue mediante mi confirmación electrónica desde mi usuario en la plataforma, protegido con mi contraseña, o ingresando un código de verificación enviado a mi correo electrónico registrado, cuando se solicite, lo que constituirá mi manifestación de voluntad expresa por medio electrónico (art. 141-A del Código Civil), sin necesidad de firmar nuevamente esta ficha.',
       },
       {
         id: 'autoriza_comercial', type: 'checkbox', w: 12,
@@ -547,7 +548,7 @@ export const SECCIONES = [
       },
       { id: 'lugar_firma', label: 'Lugar', type: 'text', w: 6, req: true, def: 'Lima' },
       { id: 'fecha_firma', label: 'Fecha', type: 'date', w: 6, req: true, def: () => new Date().toISOString().slice(0, 10) },
-      { id: 'info_revision', type: 'info', w: 12, titulo: 'Antes de firmar', text: 'Te enviaremos por correo tu ficha completa junto con sus anexos. Revísalos con atención antes de firmarlos. Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe y lo corregiremos.' },
+      { id: 'info_revision', type: 'info', w: 12, titulo: 'Antes de firmar', text: 'El equipo de Global Funding te hará llegar por Keynua tu ficha completa junto con sus anexos, para que la firmes digitalmente. También podrás verla en tu plataforma. Revísalos con atención antes de firmarlos. Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe y lo corregiremos.' },
     ],
   },
   {

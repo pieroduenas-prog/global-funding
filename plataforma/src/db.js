@@ -525,6 +525,18 @@ export function alCambiarSesion(cb) {
   if (!MODO_DEMO) supabase.auth.onAuthStateChange((evento) => cb(evento));
 }
 
+// Interruptor del código por correo (tabla "ajustes", migración 012). Mientras no haya correo propio (SMTP),
+// está apagado: las confirmaciones se hacen con el botón "Confirmar" del usuario ya identificado.
+// Si la base aún no tiene la migración, se asume encendido (como antes).
+let codigoActivo = null;
+export async function codigoPorCorreo() {
+  if (MODO_DEMO) return true;
+  if (codigoActivo != null) return codigoActivo;
+  const { data, error } = await supabase.rpc('codigo_por_correo_activo');
+  codigoActivo = error ? true : data !== false;
+  return codigoActivo;
+}
+
 // Código de 6 dígitos al correo del usuario, para aceptar una cuenta (anexo) sin volver a firmar.
 // Usa el correo de Supabase Auth: la plantilla "Magic Link" debe incluir {{ .Token }} (ver README).
 export async function enviarCodigo() {

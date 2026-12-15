@@ -9,7 +9,7 @@ export const PANTALLAS = [
   {
     tipo: 'pregunta', etapa: 0, id: 'correo', arte: 'crecimiento',
     titulo: 'Empieza tu ficha de cliente',
-    sub: 'A este correo te enviaremos tu ficha para que la firmes digitalmente.',
+    sub: 'Con este correo te registras. Luego, el equipo de Global Funding te hará llegar tu ficha por Keynua para que la firmes digitalmente.',
     campos: ['email', 'acepta_terminos', 'acepta_privacidad', 'acepta_declaracion'],
   },
   {
@@ -120,7 +120,7 @@ export const PANTALLAS = [
   { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titular', 'cuentas_bancarias'] },
   {
     tipo: 'pregunta', etapa: 3, id: 'declaraciones', titulo: 'Declaraciones juradas',
-    sub: 'Último paso: confirma tus declaraciones y envía tu ficha. Te llegará por correo para firmarla digitalmente.',
+    sub: 'Último paso: confirma tus declaraciones y envía tu ficha. El equipo de Global Funding te la hará llegar por Keynua para que la firmes digitalmente.',
     campos: ['dj_veracidad', 'dj_origen_licito', 'dj_residencia_fiscal', 'dj_beneficiario_final'],
   },
   {
