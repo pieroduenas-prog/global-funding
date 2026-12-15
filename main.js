@@ -118,8 +118,8 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     }
     // Mensaje prellenado para el asesor
     const rango = form.querySelector("[name=monto_rango]:checked").closest(".opcion").textContent.trim();
-    const mensaje = `Hola, soy ${prospecto.nombre} (${prospecto.tipo_documento} ${prospecto.numero_documento}). ` +
-      `Quisiera conversar con un asesor de Global Funding. Monto que pienso invertir: ${rango}.`;
+    const mensaje = `Hola, mi nombre es ${prospecto.nombre}. ` +
+      `Quisiera conversar con un asesor de Global Funding. Monto aproximado: ${rango}.`;
     const urlWa = `https://wa.me/${numeroWa}?text=${encodeURIComponent(mensaje)}`;
     ok.querySelector("[data-wa-link]").href = urlWa;
     // Se abre en el mismo clic (si no, el navegador lo bloquea como ventana emergente)
