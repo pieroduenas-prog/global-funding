@@ -19,11 +19,11 @@ Todos los campos se definen en un solo archivo, `src/schema.js`: si cambias una 
 
 1. Crea un proyecto en [supabase.com](https://supabase.com) (región sugerida: São Paulo).
 2. **SQL Editor → New query**: pega el contenido de `supabase/schema.sql` y presiona **Run**. Crea la tabla `fichas_cliente`, la seguridad por filas y las vistas `v_reporte_crs` y `v_reporte_ubo`.
-3. Ejecuta también, en orden, `supabase/migrations/002_keynua.sql`, `003_documentos.sql`, `004_plataforma.sql`, `005_actualizaciones.sql` (actualización de datos) y `006_cuenta_inicial.sql` (la ficha abre la cuenta individual) y `007_codigos_modalidad.sql` (folio GF01 y códigos GF02) , `008_cambios_mancomunada.sql` (cambios en una mancomunada, aceptados por todos los titulares) y `009_eliminar_mancomunada.sql` (eliminar una mancomunada sin código).
+3. Ejecuta también, en orden, `supabase/migrations/002_keynua.sql`, `003_documentos.sql`, `004_plataforma.sql`, `005_actualizaciones.sql` (actualización de datos) y `006_cuenta_inicial.sql` (la ficha abre la cuenta individual) y `007_codigos_modalidad.sql` (folio GF01 y códigos GF02) , `008_cambios_mancomunada.sql` (cambios en una mancomunada, aceptados por todos los titulares), `009_eliminar_mancomunada.sql` (eliminar una mancomunada sin código) y `010_equipo_global_funding.sql` (nombre de la tabla del equipo; solo cambia algo si ya habías creado la tabla `staff`).
 4. **Authentication → Sign In / Providers**: deja **activado** "Allow new users to sign up" y "Confirm email" (los clientes crean su usuario). El personal se crea en **Authentication → Users → Add user**.
 5. Autoriza a esas personas en el panel, corriendo en el SQL Editor (una vez por persona):
    ```sql
-   insert into public.staff (user_id, nombre)
+   insert into public.equipo_global_funding (user_id, nombre)
    select id, 'Nombre Apellido' from auth.users where email = 'persona@globalfunding.pe';
    ```
 
@@ -32,7 +32,7 @@ Todos los campos se definen en un solo archivo, `src/schema.js`: si cambias una 
    **Authentication → Emails → Magic Link**: agrega el código al correo, por ejemplo `<p>Tu código de Global Funding es: <strong>{{ .Token }}</strong></p>`. Ese código es el que acepta las cuentas.
 8. **Authentication → Emails → SMTP Settings**: configura un servidor propio (por ejemplo Resend o el correo de la empresa). El correo incluido en Supabase solo envía unos pocos mensajes por hora y no sirve para clientes reales.
 
-Seguridad: sin sesión no se puede leer ni escribir nada. Cada cliente solo ve su propia ficha y las cuentas de las que es miembro; abre y acepta cuentas solo mediante funciones de la base de datos que exigen un código verificado hace menos de 15 minutos. Solo los usuarios de la tabla `staff` ven y editan todo.
+Seguridad: sin sesión no se puede leer ni escribir nada. Cada cliente solo ve su propia ficha y las cuentas de las que es miembro; abre y acepta cuentas solo mediante funciones de la base de datos que exigen un código verificado hace menos de 15 minutos. Solo los usuarios de la tabla `equipo_global_funding` ven y editan todo.
 
 ### 2. Publicar la página web (GitHub Pages)
 

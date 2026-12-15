@@ -4,17 +4,17 @@
 create extension if not exists pgcrypto;
 
 -- Personal autorizado de Global Funding (puede ver y editar todas las fichas).
-create table if not exists public.staff (
+create table if not exists public.equipo_global_funding (
   user_id uuid primary key references auth.users(id) on delete cascade,
   nombre text,
   created_at timestamptz not null default now()
 );
-alter table public.staff enable row level security;
+alter table public.equipo_global_funding enable row level security;
 -- Sin políticas: nadie la lee desde la web. Se administra desde el panel de Supabase.
 
 create or replace function public.es_staff() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.staff where user_id = auth.uid());
+  select exists (select 1 from public.equipo_global_funding where user_id = auth.uid());
 $$;
 revoke all on function public.es_staff() from public;
 grant execute on function public.es_staff() to anon, authenticated;

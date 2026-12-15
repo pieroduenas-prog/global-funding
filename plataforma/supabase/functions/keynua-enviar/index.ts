@@ -1,5 +1,5 @@
 // Envía la ficha en PDF a Keynua para firma electrónica.
-// Solo la puede usar el personal autorizado (tabla staff). Las llaves de Keynua viven
+// Solo la puede usar el personal autorizado (tabla equipo_global_funding). Las llaves de Keynua viven
 // como secretos de la función y nunca llegan al navegador.
 //
 // Secretos (supabase secrets set ...):
@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Método no permitido' }, 405);
 
-  // Cliente con la sesión del usuario: respeta RLS, así que solo el staff ve y edita fichas.
+  // Cliente con la sesión del usuario: respeta RLS, así que solo el equipo de Global Funding ve y edita fichas.
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
   });
