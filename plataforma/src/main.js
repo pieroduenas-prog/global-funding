@@ -460,7 +460,7 @@ async function vistaInversion(id) {
         <p><span class="pill p-${t}">${escapar(e)}</span></p>
         ${listaTitulares(c)}
         <p class="muted pl-mini">${escapar(resumenMancomunada(c))}</p></div>
-        <div class="pl-acc"><button class="btn btn-pri" data-anexo>Descargar anexo</button></div>
+        <div class="pl-acc"><a class="btn btn-pri" href="#/mis-datos">Actualizar mis datos</a><button class="btn btn-sec" data-anexo>Descargar anexo</button></div>
       </section>
       ${proximamente('mancomunadas')}`;
   }
