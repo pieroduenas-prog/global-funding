@@ -582,3 +582,6 @@ html { scroll-padding-top: var(--hdr, 73px); }
 .libro__resumen dt { font-weight: 700; color: var(--azul); }
 .libro__resumen dd { margin: 0; white-space: pre-wrap; }
 @media (max-width: 640px) { .libro__resumen { grid-template-columns: 1fr; gap: 2px; } .libro__resumen dd { margin-bottom: 8px; } }
+
+/* v49: título del formulario sin subtítulo */
+.lead-form__title + .lead-form__slide { margin-top: 10px; }
