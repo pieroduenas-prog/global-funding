@@ -5,7 +5,7 @@ const ENTIDAD = {
   ruc: '20610854533',
   domicilio: 'Calle Antequera 777, piso 6, San Isidro',
   correo: 'inversionista@globalfunding.com.pe',
-  url: 'https://pieroduenas-prog.github.io/gf-ficha-registro/',
+  url: 'https://pieroduenas-prog.github.io/global-funding/plataforma/',
 };
 
 const AVISO = 'BORRADOR – pendiente de revisión legal.';

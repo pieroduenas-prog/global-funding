@@ -60,7 +60,7 @@ function marco(contenido, { subtitulo = 'Persona natural', acciones = '' } = {})
       </div>
     </header>
     <main class="contenido">${contenido}</main>
-    <footer class="pie">Global Funding · Lima, Perú</footer>`;
+    <footer class="pie"><a href="../">Global Funding</a> · Lima, Perú</footer>`;
 }
 
 // ---------------- Formularios paso a paso (ficha de cliente y apertura de cuenta) ----------------

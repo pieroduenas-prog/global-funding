@@ -1,10 +1,36 @@
-# Global Funding · Sitio web
+# Global Funding · Sitio web y plataforma
 
-Landing pública de Global Funding (gestora de inversiones: factoring y otras alternativas). Su objetivo es llevar al visitante a la
-[ficha de registro de clientes](https://pieroduenas-prog.github.io/gf-ficha-registro/).
+Un solo repositorio con todo lo de Global Funding:
 
-HTML, CSS y JavaScript estáticos, sin paso de compilación. Se publica con
-GitHub Pages desde la rama `main` (carpeta raíz).
+| Carpeta | Qué es | Dirección publicada |
+| --- | --- | --- |
+| raíz (`index.html`, `main.js`, `styles.css`…) | Página web pública (HTML, CSS y JS sin compilar) | https://pieroduenas-prog.github.io/global-funding/ |
+| `plataforma/` | Ficha de registro, plataforma del inversionista y panel interno (Vite) — ver `plataforma/README.md` | https://pieroduenas-prog.github.io/global-funding/plataforma/ (panel: `#/admin`) |
+| `supabase/` | Base de datos de ambas: `instalar_todo.sql` instala todo en un proyecto nuevo | — |
+| `scripts/armar-sitio.mjs` | Une la web y la plataforma compilada en `_site/` para publicar | — |
+
+Este repo reemplaza a `gf-web` y `gf-ficha-registro` (su historial está incluido aquí).
+
+## Publicación
+
+GitHub Pages se publica solo cada vez que cambia la rama `main` (`.github/workflows/deploy.yml`): compila la
+plataforma, arma el sitio con `scripts/armar-sitio.mjs` y lo sube. En **Settings → Pages**, *Source* debe ser **GitHub Actions**.
+
+**Llaves de Supabase (una sola vez, sirven para la web y la plataforma):** **Settings → Secrets and variables → Actions →
+New repository secret**: `VITE_SUPABASE_URL` (la *Project URL*) y `VITE_SUPABASE_ANON_KEY` (la clave *anon public*, nunca
+la `service_role`). Luego **Actions → Publicar en GitHub Pages → Run workflow**. No hay que pegar llaves en `config.js`.
+
+**Textos legales:** viven solo en `plataforma/src/legal.js`; el `legal.js` de la web se genera al publicar.
+
+Para probar todo junto en tu computadora:
+
+```bash
+cd plataforma && npm install && npm run build && cd ..
+node scripts/armar-sitio.mjs     # deja el sitio en _site/
+npx serve _site
+```
+
+# Página web
 
 ## Formulario "Agende una reunión"
 
@@ -14,16 +40,15 @@ Tiene 2 pasos: (1) nombres y apellidos, celular (con código de país, Perú +51
 a invertir, más la aceptación de los textos legales. Los rangos
 se editan en `RANGOS` dentro de `main.js`.
 
-1. En Supabase → SQL Editor, ejecuta `supabase/prospectos.sql` (después del
-   `schema.sql` de gf-ficha-registro).
-2. Pega la Project URL y la clave `anon public` en `config.js`.
+1. La tabla se crea con `supabase/instalar_todo.sql` (o `supabase/prospectos.sql` después de `schema.sql`).
+2. Las llaves de Supabase se cargan como secretos del repo (ver "Publicación").
 3. Los prospectos se ven en Supabase → Table Editor → `prospectos`.
 
-Mientras `config.js` esté vacío, el formulario muestra un aviso y no guarda nada.
+Mientras no haya llaves, el formulario muestra un aviso y no guarda nada.
 
 ## Cómo editar
 
-- **Enlace a la ficha:** al inicio de `main.js` (`URL_REGISTRO`).
+- **Enlace a la plataforma:** al inicio de `main.js` (`URL_REGISTRO`, hoy `./plataforma/`).
 - **Datos pendientes:** todo lo que está entre [corchetes] en `index.html` aparece
   resaltado en amarillo en la web hasta que se reemplace (quita la clase `ph`).
 - **Colores y tipografía:** variables al inicio de `styles.css` (kit de marca: #0F2D48 → #34658E, #4D4B4B, Manrope).

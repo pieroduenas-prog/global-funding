@@ -1,11 +1,11 @@
 # Ficha de Registro de Cliente · Global Funding
 
-Formulario web para registrar clientes persona natural de Global Funding, con la marca de Global Funding (logo, Azul Acero, Manrope). Guarda en Supabase y genera la ficha en PDF.
+Vive en la carpeta `plataforma/` del repo **global-funding** (la página web está en la raíz). Formulario web para registrar clientes persona natural de Global Funding, con la marca de Global Funding (logo, Azul Acero, Manrope). Guarda en Supabase y genera la ficha en PDF.
 
 ## Qué incluye
 
-- **Plataforma del inversionista** (`/`): el cliente crea su usuario (correo y contraseña), llena **una sola vez** su ficha de cliente (datos personales, KYC, UBO/CRS, perfil y declaraciones, incluida la autorización para abrir cuentas después) y la firma con sus anexos. Luego abre **cuentas** individuales o mancomunadas, con o sin apoderado. Cada cuenta es un anexo de la ficha y se acepta con un **código enviado a su correo**, sin volver a firmar. En una cuenta mancomunada, cada cotitular debe ser cliente registrado y aceptarla con su propio código; mientras tanto queda pendiente.
-- **Panel interno** (`/#/admin`): el personal de Global Funding ingresa con usuario y contraseña, ve todas las fichas, las edita, cambia su estado (borrador, enviada, en revisión, observada, aprobada), completa la sección "Uso interno" y descarga el PDF. En la pestaña **Cuentas** ve cada cuenta con sus titulares, quién aceptó, su estado y el anexo en PDF.
+- **Plataforma del inversionista** (`/plataforma/`): el cliente crea su usuario (correo y contraseña), llena **una sola vez** su ficha de cliente (datos personales, KYC, UBO/CRS, perfil y declaraciones, incluida la autorización para abrir cuentas después) y la firma con sus anexos. Luego abre **cuentas** individuales o mancomunadas, con o sin apoderado. Cada cuenta es un anexo de la ficha y se acepta con un **código enviado a su correo**, sin volver a firmar. En una cuenta mancomunada, cada cotitular debe ser cliente registrado y aceptarla con su propio código; mientras tanto queda pendiente.
+- **Panel interno** (`/plataforma/#/admin`): el personal de Global Funding ingresa con usuario y contraseña, ve todas las fichas, las edita, cambia su estado (borrador, enviada, en revisión, observada, aprobada), completa la sección "Uso interno" y descarga el PDF. En la pestaña **Cuentas** ve cada cuenta con sus titulares, quién aceptó, su estado y el anexo en PDF.
 - **Reportes**: botones **Exportar CRS** y **Exportar UBO** que generan un CSV con las mismas columnas que las plantillas `CRS 2023.xlsx` y `UBO 202506.xlsx` (se abre directo en Excel). El reporte UBO agrega una fila para el cónyuge/conviviente y otra para el apoderado (mandatario), vinculadas al titular.
 - **PDF**: A4, Manrope incrustada, cabecera con el degradado y logo de la marca, todas las secciones llenas, declaraciones juradas, firmas (titular, apoderado si aplica, ejecutivo) y folio.
 
@@ -18,9 +18,9 @@ Todos los campos se definen en un solo archivo, `src/schema.js`: si cambias una 
 ### 1. Supabase (una sola vez)
 
 1. Crea un proyecto en [supabase.com](https://supabase.com) (región sugerida: São Paulo).
-2. **SQL Editor → New query**: pega TODO el contenido de `supabase/instalar_todo.sql` y presiona **Run**. Ese archivo une, en orden, `schema.sql`, las migraciones `002` a `011` y las tablas de la web (`prospectos` y `reclamaciones` de gf-web). Crea todas las tablas, la seguridad por filas, las vistas de reportes CRS/UBO y el almacenamiento `documentos`.
-   - Si cambias algún `.sql`, vuelve a generarlo con `sh supabase/armar_instalacion.sh` (con gf-web clonado al lado).
-3. Si el proyecto ya tenía una versión anterior, en vez del paso 2 corre solo las migraciones que falten, en orden (`supabase/migrations/002_…` a `011_…`); todas se pueden volver a correr sin dañar nada.
+2. **SQL Editor → New query**: pega TODO el contenido de `../supabase/instalar_todo.sql` y presiona **Run**. Ese archivo une, en orden, `schema.sql`, las migraciones `002` a `011` y las tablas de la web (`prospectos` y `reclamaciones`). Crea todas las tablas, la seguridad por filas, las vistas de reportes CRS/UBO y el almacenamiento `documentos`.
+   - Si cambias algún `.sql`, vuelve a generarlo con `sh supabase/armar_instalacion.sh`.
+3. Si el proyecto ya tenía una versión anterior, en vez del paso 2 corre solo las migraciones que falten, en orden (`../supabase/migrations/002_…` a `011_…`); todas se pueden volver a correr sin dañar nada.
 4. **Authentication → Sign In / Providers**: deja **activado** "Allow new users to sign up" y "Confirm email" (los clientes crean su usuario). El personal se crea en **Authentication → Users → Add user**.
 5. Autoriza a esas personas en el panel, corriendo en el SQL Editor (una vez por persona):
    ```sql
@@ -28,34 +28,26 @@ Todos los campos se definen en un solo archivo, `src/schema.js`: si cambias una 
    select id, 'Nombre Apellido' from auth.users where email = 'persona@globalfunding.pe';
    ```
 
-6. **Authentication → URL Configuration**: *Site URL* y *Redirect URLs* = `https://pieroduenas-prog.github.io/gf-ficha-registro/`.
+6. **Authentication → URL Configuration**: *Site URL* y *Redirect URLs* = `https://pieroduenas-prog.github.io/global-funding/plataforma/`.
 7. **Authentication → Emails → Confirm signup**: usa el código en vez del enlace, por ejemplo `<p>Tu código para registrarte en Global Funding es: <strong>{{ .Token }}</strong></p>`. Con ese código el cliente confirma su correo al registrarse y pasa a su ficha (deja activado *Confirm email* en Authentication → Providers → Email).
    **Authentication → Emails → Magic Link**: agrega el código al correo, por ejemplo `<p>Tu código de Global Funding es: <strong>{{ .Token }}</strong></p>`. Ese código es el que acepta las cuentas.
 8. **Authentication → Emails → SMTP Settings**: configura un servidor propio (por ejemplo Resend o el correo de la empresa). El correo incluido en Supabase solo envía unos pocos mensajes por hora y no sirve para clientes reales.
 
 Seguridad: sin sesión no se puede leer ni escribir nada. Cada cliente solo ve su propia ficha y las cuentas de las que es miembro; abre y acepta cuentas solo mediante funciones de la base de datos que exigen un código verificado hace menos de 15 minutos. Solo los usuarios de la tabla `equipo_global_funding` ven y editan todo.
 
-### 2. Publicar la página web (GitHub Pages)
+### 2. Publicar (GitHub Pages)
 
-El sitio se publica solo en **https://pieroduenas-prog.github.io/gf-ficha-registro/** cada vez que cambia la rama `main` (archivo `.github/workflows/deploy.yml`).
-
-Para conectarlo a Supabase:
-
-1. En GitHub, ve a **Settings → Secrets and variables → Actions → New repository secret** y crea dos secretos:
-   - `VITE_SUPABASE_URL`: la *Project URL* de Supabase
-   - `VITE_SUPABASE_ANON_KEY`: la clave *anon public* (nunca la `service_role`)
-2. Ve a **Actions → Publicar en GitHub Pages → Run workflow** para volver a publicar con las claves.
-
-Sin esas claves el sitio funciona en **modo demostración** (guarda solo en el navegador).
+La web y la plataforma se publican juntas desde la raíz del repo: ver la sección "Publicación" del `README.md` principal (secretos `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en el repo **global-funding**).
 
 ### 3. Uso
 
-- Plataforma para clientes: `https://tu-sitio/` (crear usuario, ficha de cliente, cuentas)
-- Panel interno: `https://tu-sitio/#/admin`
+- Plataforma para clientes: `https://pieroduenas-prog.github.io/global-funding/plataforma/` (crear usuario, ficha de cliente, cuentas)
+- Panel interno: `https://pieroduenas-prog.github.io/global-funding/plataforma/#/admin`
 
 ### Desarrollo local
 
 ```bash
+cd plataforma
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # genera dist/
@@ -72,7 +64,7 @@ npm run build    # genera dist/
 Flujo: el cliente completa la ficha → el equipo la revisa en `#/admin` → botón **Enviar a firma (Keynua)** →
 Keynua envía el correo al cliente → el webhook marca la ficha como **Firmada**.
 
-1. Si ya habías ejecutado `supabase/schema.sql`, ejecuta también `supabase/migrations/002_keynua.sql`.
+1. Si ya habías ejecutado `../supabase/schema.sql`, ejecuta también `../supabase/migrations/002_keynua.sql`.
 2. Pide a Keynua las llaves (las de pruebas están en app.stg.keynua.com → Developers; las de producción se solicitan a Keynua).
 3. Con la CLI de Supabase:
    ```
@@ -87,11 +79,10 @@ Las llaves de Keynua solo viven en los secretos de Supabase; nunca en el navegad
 
 ## Textos legales
 
-`#/terminos` y `#/privacidad` muestran **borradores** propios de Global Funding (`src/legal.js`) con datos entre corchetes
-([RAZÓN SOCIAL], [RUC], [DOMICILIO], [CORREO DE CONTACTO], [URL]). Deben ser revisados por un abogado antes de usarse.
+`#/terminos` y `#/privacidad` muestran **borradores** propios de Global Funding (`src/legal.js`). Es la única copia: la web usa los mismos textos (se generan al publicar). Deben ser revisados por un abogado antes de usarse.
 
 ## Adjuntos (copia del poder)
 
 La ficha permite adjuntar la copia del poder del apoderado (PDF o foto, máx. 5 MB). Los archivos se guardan en el bucket
-privado `documentos` de Supabase Storage: ejecuta `supabase/migrations/003_documentos.sql`. El cliente solo puede subir;
+privado `documentos` de Supabase Storage: ejecuta `../supabase/migrations/003_documentos.sql`. El cliente solo puede subir;
 el personal los ve desde el panel con un enlace temporal.
