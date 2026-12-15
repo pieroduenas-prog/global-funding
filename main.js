@@ -28,8 +28,9 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
 
   // Rangos de monto por moneda (valores que se guardan en prospectos.monto_rango).
   const RANGOS = {
-    PEN: [["PEN_MENOS_35K", "Menos de S/ 35,000"], ["PEN_35K_100K", "S/ 35,000 – 100,000"], ["PEN_100K_MAS", "S/ 100,000 a más"]],
-    USD: [["USD_MENOS_10K", "Menos de US$ 10,000"], ["USD_10K_30K", "US$ 10,000 – 30,000"], ["USD_30K_MAS", "US$ 30,000 a más"]],
+    // [valor, texto del botón, texto para el mensaje de WhatsApp]
+    PEN: [["PEN_MENOS_35K", "Menos de S/ 35,000", "menos de S/ 35,000"], ["PEN_35K_100K", "S/ 35,000 – 100,000", "entre S/ 35,000 y S/ 100,000"], ["PEN_100K_MAS", "S/ 100,000 a más", "S/ 100,000 a más"]],
+    USD: [["USD_MENOS_10K", "Menos de US$ 10,000", "menos de US$ 10,000"], ["USD_10K_30K", "US$ 10,000 – 30,000", "entre US$ 10,000 y US$ 30,000"], ["USD_30K_MAS", "US$ 30,000 a más", "US$ 30,000 a más"]],
   };
   const pintarMontos = (moneda) => {
     montos.innerHTML = RANGOS[moneda].map(([v, t], k) =>
@@ -131,9 +132,9 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
       return;
     }
     // Mensaje prellenado para el asesor
-    const rango = form.querySelector("[name=monto_rango]:checked").closest(".opcion").textContent.trim();
-    const mensaje = `Hola, mi nombre es ${prospecto.nombre}. ` +
-      `Quisiera conversar con un asesor de Global Funding. Monto aproximado: ${rango}.`;
+    const rango = RANGOS[prospecto.moneda].find(([v]) => v === prospecto.monto_rango)[2];
+    const mensaje = `Hola, mi nombre es ${prospecto.nombre}. Estoy interesado en invertir ${rango}. ` +
+      "¿Me puedes brindar mayor información sobre los productos de inversión de Global Funding?";
     const urlWa = `https://wa.me/${numeroWa}?text=${encodeURIComponent(mensaje)}`;
     ok.querySelector("[data-wa-link]").href = urlWa;
     // Se abre en el mismo clic (si no, el navegador lo bloquea como ventana emergente)
