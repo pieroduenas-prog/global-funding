@@ -306,18 +306,47 @@ const traducir = (m) => ({
   'Token has expired or is invalid': 'El código no es correcto o ya venció',
 }[m] || m);
 
+// Registro con código: se crea el usuario y se envía un código de 6 dígitos al correo; con él se confirma y se continúa a la ficha.
+const LS_REG = 'gf_demo_registro_pendiente';
+const codigoDemo = () => String(Math.floor(100000 + Math.random() * 900000));
+
 export async function registrarse(email, password) {
   if (MODO_DEMO) {
     const us = demo.leer(LS_USU);
     if (us.some((x) => x.email === email)) throw new Error(traducir('User already registered'));
-    const u = { id: crypto.randomUUID(), email, password };
-    demo.escribir([...us, u], LS_USU);
-    demo.guardarSesion({ id: u.id, email });
-    return { confirmar: false };
+    const codigo = codigoDemo();
+    localStorage.setItem(LS_REG, JSON.stringify({ email, password, codigo }));
+    return { codigo: true, demo: codigo };
   }
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: enlaceRetorno() } });
+  const { data, error } = await supabase.auth.signUp({ email, password });
   if (error) throw new Error(traducir(error.message));
-  return { confirmar: !data.session };
+  return { codigo: !data.session };
+}
+
+export async function verificarRegistro(email, codigo) {
+  if (MODO_DEMO) {
+    let p = null; try { p = JSON.parse(localStorage.getItem(LS_REG) || 'null'); } catch { /* ignorar */ }
+    if (!p || p.email !== email || p.codigo !== codigo.trim()) throw new Error(traducir('Token has expired or is invalid'));
+    const u = { id: crypto.randomUUID(), email, password: p.password };
+    demo.escribir([...demo.leer(LS_USU), u], LS_USU);
+    localStorage.removeItem(LS_REG);
+    demo.guardarSesion({ id: u.id, email });
+    return;
+  }
+  const { error } = await supabase.auth.verifyOtp({ email, token: codigo.trim(), type: 'signup' });
+  if (error) throw new Error(traducir(error.message));
+}
+
+export async function reenviarCodigoRegistro(email) {
+  if (MODO_DEMO) {
+    let p = null; try { p = JSON.parse(localStorage.getItem(LS_REG) || 'null'); } catch { /* ignorar */ }
+    if (!p || p.email !== email) throw new Error('Vuelve a crear tu usuario');
+    p.codigo = codigoDemo(); localStorage.setItem(LS_REG, JSON.stringify(p));
+    return { demo: p.codigo };
+  }
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  if (error) throw new Error(traducir(error.message));
+  return {};
 }
 
 export async function recuperarClave(email) {

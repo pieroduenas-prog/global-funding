@@ -6,7 +6,7 @@ import { TERMINOS, PRIVACIDAD, DECLARACION, DOCUMENTOS, htmlLegal } from './lega
 import { nombreCompleto, validar, seccionesDe } from './schema.js';
 import {
   MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma, enlacesArchivos,
-  registrarse, recuperarClave, cambiarClave, alCambiarSesion, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
+  registrarse, verificarRegistro, reenviarCodigoRegistro, recuperarClave, cambiarClave, alCambiarSesion, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
 } from './db.js';
@@ -198,7 +198,7 @@ function vistaAcceso(modo = 'crear') {
         <span class="eyebrow">Plataforma del inversionista</span>
         <h1>${crear ? 'Regístrate como cliente en Global Funding' : 'Inicia sesión en tu plataforma'}</h1>
         <ul class="acceso-pasos${crear ? '' : ' sin-num'}">${crear ? `
-          <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña.</li>
+          <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña, y confírmalo con el código que te enviaremos.</li>
           <li><strong>2.</strong> Llena tu ficha de cliente, que te registra para invertir de forma individual, y fírmala digitalmente.</li>
           <li><strong>3.</strong> Si quieres invertir con otras personas, agrega una inversión mancomunada desde tu plataforma.</li>` : `
           <li><strong>✓</strong> Sigue el estado de tu ficha y de tus inversiones.</li>
@@ -233,11 +233,7 @@ function vistaAcceso(modo = 'crear') {
     try {
       if (crear) {
         const r = await registrarse(email, pw);
-        if (r.confirmar) {
-          $('#f-acceso').hidden = true;
-          $('#acceso-msg').innerHTML = `<div class="aviso-ok"><strong>Revisa tu correo.</strong> Te enviamos un enlace a ${escapar(email)} para confirmar tu correo. Después, <a href="#/ingresar">inicia sesión</a> con tu contraseña para llenar tu ficha.</div>`;
-          return;
-        }
+        if (r.codigo) { pasoCodigoRegistro(email, r.demo); return; }
       } else await ingresar(email, pw);
       location.hash = '#/'; router();
     } catch (err) { aviso(err.message, 'error'); }
@@ -252,6 +248,33 @@ function vistaAcceso(modo = 'crear') {
     if (!email) return aviso('Escribe tu correo primero', 'error');
     try { await recuperarClave(email); aviso(`Te enviamos un enlace a ${email} para crear una nueva contraseña`); } catch (err) { aviso(err.message, 'error'); }
   };
+}
+
+// Segundo paso del registro: confirmar el correo con el código de 6 dígitos.
+function pasoCodigoRegistro(email, codigoDemo) {
+  $('#f-acceso').style.display = 'none';
+  $('.acceso-titulo').textContent = 'Confirma tu correo';
+  const otro = $('.acceso-otro'); if (otro) otro.hidden = true;
+  const demoTxt = (c) => (c ? ` <span class="demo-codigo">Modo demostración: tu código es ${c}</span>` : '');
+  $('#acceso-msg').innerHTML = `
+    <form id="f-codigo" class="grid" novalidate>
+      <p class="w12 cod-texto">Te enviamos un código de 6 dígitos a <strong>${escapar(email)}</strong>. Ingrésalo para confirmar tu correo y continuar con tu ficha.<span id="cod-demo">${demoTxt(codigoDemo)}</span></p>
+      <div class="campo w12"><label class="label" for="cod-reg">Código</label><input id="cod-reg" class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div>
+      <div class="w12"><button class="btn btn-pri ancho" id="b-cod-reg">Confirmar y continuar</button></div>
+      <div class="w12 centro acc-codigo"><button type="button" class="btn btn-link" id="b-reenviar">Reenviar código</button><button type="button" class="btn btn-link" id="b-cambiar">Usar otro correo</button></div>
+    </form>`;
+  $('#cod-reg').focus();
+  $('#f-codigo').onsubmit = async (e) => {
+    e.preventDefault();
+    const c = $('#cod-reg').value.replace(/\D/g, '');
+    if (c.length !== 6) return aviso('Ingresa los 6 dígitos', 'error');
+    const b = $('#b-cod-reg'); b.disabled = true;
+    try { await verificarRegistro(email, c); location.hash = '#/'; router(); } catch (err) { aviso(err.message, 'error'); b.disabled = false; }
+  };
+  $('#b-reenviar').onclick = async () => {
+    try { const r = await reenviarCodigoRegistro(email); $('#cod-demo').innerHTML = demoTxt(r.demo); aviso(`Te enviamos un nuevo código a ${email}`); } catch (err) { aviso(err.message, 'error'); }
+  };
+  $('#b-cambiar').onclick = () => vistaAcceso('crear');
 }
 
 function vistaNuevaClave() {

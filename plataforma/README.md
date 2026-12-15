@@ -28,7 +28,8 @@ Todos los campos se definen en un solo archivo, `src/schema.js`: si cambias una 
    ```
 
 6. **Authentication → URL Configuration**: *Site URL* y *Redirect URLs* = `https://pieroduenas-prog.github.io/gf-ficha-registro/`.
-7. **Authentication → Emails → Magic Link**: agrega el código al correo, por ejemplo `<p>Tu código de Global Funding es: <strong>{{ .Token }}</strong></p>`. Ese código es el que acepta las cuentas.
+7. **Authentication → Emails → Confirm signup**: usa el código en vez del enlace, por ejemplo `<p>Tu código para registrarte en Global Funding es: <strong>{{ .Token }}</strong></p>`. Con ese código el cliente confirma su correo al registrarse y pasa a su ficha (deja activado *Confirm email* en Authentication → Providers → Email).
+   **Authentication → Emails → Magic Link**: agrega el código al correo, por ejemplo `<p>Tu código de Global Funding es: <strong>{{ .Token }}</strong></p>`. Ese código es el que acepta las cuentas.
 8. **Authentication → Emails → SMTP Settings**: configura un servidor propio (por ejemplo Resend o el correo de la empresa). El correo incluido en Supabase solo envía unos pocos mensajes por hora y no sirve para clientes reales.
 
 Seguridad: sin sesión no se puede leer ni escribir nada. Cada cliente solo ve su propia ficha y las cuentas de las que es miembro; abre y acepta cuentas solo mediante funciones de la base de datos que exigen un código verificado hace menos de 15 minutos. Solo los usuarios de la tabla `staff` ven y editan todo.
