@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Libro de reclamaciones · Global Funding</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=46">
+</head>
+<body class="pagina-libro">
+
+<header class="header">
+  <div class="wrap header__in">
+    <a href="./" class="header__logo" aria-label="Global Funding, inicio"><img src="./assets/logo-color.svg" alt="Global Funding" width="150" height="64"></a>
+    <a class="btn btn--ghost" href="./">Volver al inicio</a>
+  </div>
+</header>
+
+<main class="section libro">
+  <div class="wrap narrow">
+    <div class="libro__cab">
+      <img src="./assets/img/libro-reclamaciones.svg" alt="" width="72" height="72">
+      <div>
+        <h1>Libro de reclamaciones</h1>
+        <p class="libro__empresa"><strong>GLOBAL FUNDING S.A.C.</strong> · RUC 20610854533</p>
+        <p class="libro__empresa">Calle Antequera 777, piso 6, San Isidro, Lima, Perú</p>
+      </div>
+    </div>
+    <p class="libro__fecha">Hoja de reclamación virtual · Fecha: <b id="lr-fecha"></b></p>
+
+    <form class="libro__form" id="libro" novalidate>
+      <fieldset>
+        <legend><span>1</span> Identificación del consumidor reclamante</legend>
+        <div class="libro__grid">
+          <label class="field"><span>Nombres <b>*</b></span><input name="nombres" maxlength="50" autocomplete="given-name" required></label>
+          <label class="field"><span>Apellidos <b>*</b></span><input name="apellidos" maxlength="50" autocomplete="family-name" required></label>
+          <label class="field"><span>Correo electrónico <b>*</b></span><input name="email" type="email" maxlength="100" autocomplete="email" required></label>
+          <label class="field"><span>Teléfono / celular <b>*</b></span><input name="telefono" type="tel" maxlength="20" autocomplete="tel" required></label>
+          <label class="field"><span>Tipo de documento <b>*</b></span>
+            <select name="tipo_documento" required>
+              <option value="DNI">DNI</option>
+              <option value="CE">Carné de extranjería</option>
+              <option value="PAS">Pasaporte</option>
+              <option value="RUC">RUC</option>
+            </select>
+          </label>
+          <label class="field"><span>Número de documento <b>*</b></span><input name="numero_documento" maxlength="15" autocomplete="off" required></label>
+          <label class="field libro__tercio"><span>Departamento <b>*</b></span><select name="departamento" required><option value="">Seleccione un departamento</option></select></label>
+          <label class="field libro__tercio"><span>Provincia <b>*</b></span><select name="provincia" required disabled><option value="">Seleccione una provincia</option></select></label>
+          <label class="field libro__tercio"><span>Distrito <b>*</b></span><select name="distrito" required disabled><option value="">Seleccione un distrito</option></select></label>
+          <label class="field libro__ancho"><span>Dirección <b>*</b></span><input name="direccion" maxlength="200" autocomplete="street-address" required></label>
+          <label class="libro__check libro__ancho"><input type="checkbox" name="menor_edad"> <span>Soy menor de edad</span></label>
+          <label class="field libro__ancho" data-menor hidden><span>Nombre del padre, madre o apoderado <b>*</b></span><input name="apoderado" maxlength="100"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>2</span> Identificación del bien contratado</legend>
+        <div class="libro__grid">
+          <label class="field"><span>Producto o servicio <b>*</b></span>
+            <select name="producto" required>
+              <option value="">Seleccione una opción</option>
+              <option value="producto">Producto (inversión en fondos administrados)</option>
+              <option value="servicio">Servicio (atención al inversionista, plataforma u otro)</option>
+            </select>
+          </label>
+          <label class="field"><span>Fecha <b>*</b></span><input name="fecha_hecho" type="date" required></label>
+          <div class="field">
+            <span>Monto reclamado (opcional)</span>
+            <div class="libro__monto">
+              <select name="moneda" aria-label="Moneda"><option value="PEN">S/</option><option value="USD">US$</option></select>
+              <input name="monto" inputmode="decimal" placeholder="0.00" aria-label="Monto reclamado">
+            </div>
+          </div>
+          <label class="field libro__ancho"><span>Descripción <b>*</b></span><textarea name="descripcion" maxlength="1000" rows="3" required></textarea></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>3</span> Detalle de la reclamación y pedido del consumidor</legend>
+        <p class="libro__tipo-lbl">Tipo <b>*</b></p>
+        <div class="libro__tipos" role="radiogroup" aria-label="Tipo">
+          <label class="opcion"><input type="radio" name="tipo" value="reclamo" required><span><b>Reclamo</b>Disconformidad relacionada con los productos o servicios.</span></label>
+          <label class="opcion"><input type="radio" name="tipo" value="queja"><span><b>Queja</b>Disconformidad no relacionada con los productos o servicios, o malestar o descontento respecto a la atención al público.</span></label>
+        </div>
+        <div class="libro__grid">
+          <label class="field libro__ancho"><span>Detalle <b>*</b></span><textarea name="detalle" maxlength="1000" rows="4" required></textarea></label>
+          <label class="field libro__ancho"><span>Pedido del reclamante <b>*</b></span><textarea name="pedido" maxlength="1000" rows="3" required></textarea></label>
+          <label class="libro__check libro__ancho"><input type="checkbox" name="conforme" required> <span>Me encuentro conforme con los términos de mi reclamo o queja. <b>*</b></span></label>
+          <label class="libro__check libro__ancho"><input type="checkbox" name="acepta_privacidad" required> <span>Autorizo el tratamiento de mis datos personales para atender este reclamo o queja, conforme a la <a href="https://pieroduenas-prog.github.io/gf-ficha-registro/#/privacidad" target="_blank" rel="noopener">Política de privacidad</a>. <b>*</b></span></label>
+        </div>
+      </fieldset>
+
+      <div class="libro__avisos">
+        <p>La formulación del reclamo no impide acudir a otras vías de solución de controversias ni es requisito previo para interponer una denuncia ante el INDECOPI.</p>
+        <p>El proveedor deberá dar respuesta al reclamo o queja en un plazo no mayor a treinta (30) días calendario, pudiendo ampliar el plazo hasta por treinta (30) días más, previa comunicación al consumidor.</p>
+      </div>
+
+      <p class="lead-form__error" id="lr-error" role="alert" hidden></p>
+      <div class="libro__acciones">
+        <a class="btn btn--ghost" href="./">Atrás</a>
+        <button type="submit" class="btn btn--primary btn--lg">Registrar</button>
+      </div>
+    </form>
+
+    <div class="libro__ok" id="libro-ok" hidden tabindex="-1">
+      <h2>Registramos su <span data-ok-tipo>reclamo</span></h2>
+      <p>Código de registro: <b data-ok-codigo></b></p>
+      <p>Guarde este código. Le responderemos al correo <b data-ok-email></b> en un plazo no mayor a 30 días calendario.</p>
+      <dl class="libro__resumen" data-ok-resumen></dl>
+      <div class="libro__acciones">
+        <button type="button" class="btn btn--ghost" onclick="window.print()">Imprimir o guardar en PDF</button>
+        <a class="btn btn--primary" href="./">Volver al inicio</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer footer--min">
+  <div class="wrap">
+    <p>GLOBAL FUNDING S.A.C. · RUC 20610854533 · Calle Antequera 777, piso 6, San Isidro, Lima, Perú</p>
+    <p>© <span id="year">2026</span> Global Funding · Grupo Global</p>
+  </div>
+</footer>
+
+<script src="./config.js?v=46"></script>
+<script src="./libro.js?v=46"></script>
+</body>
+</html>

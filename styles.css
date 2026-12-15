@@ -543,3 +543,42 @@ html { scroll-padding-top: var(--hdr, 73px); }
 .hero__acceso { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
 .btn--borde-claro { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.85); }
 .btn--borde-claro:hover { background: rgba(255,255,255,.12); transform: translateY(-1px); }
+
+/* v46: Libro de reclamaciones */
+.libro { padding-top: 48px; }
+.libro__cab { display: flex; gap: 18px; align-items: center; }
+.libro__cab h1 { margin: 0 0 4px; font-size: clamp(1.6rem, 3vw, 2.1rem); }
+.libro__empresa { margin: 0; color: var(--gris); font-size: .95rem; }
+.libro__empresa a, .footer--min a { color: inherit; text-decoration: underline; }
+.libro__fecha { margin: 18px 0 24px; font-size: .9rem; color: var(--gris-medio); }
+.libro__form fieldset, .libro__ok { border: 1px solid var(--linea); border-radius: 16px; padding: 22px 24px; margin: 0 0 18px; background: #fff; box-shadow: var(--sombra); }
+.libro__form legend { font-weight: 800; color: var(--azul); padding: 0 8px; display: flex; gap: 10px; align-items: center; }
+.libro__form legend span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--azul); color: #fff; font-size: .85rem; }
+.libro__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 16px; margin-top: 10px; }
+.libro__grid > * { grid-column: span 3; }
+.libro__grid > .libro__tercio { grid-column: span 2; }
+.libro__grid > .libro__ancho { grid-column: 1 / -1; }
+.libro__tipo-lbl { margin: 10px 0 0; font-size: .9rem; font-weight: 600; color: var(--gris); }
+.libro__tipo-lbl b, .libro__grid .field b { color: var(--azul-2); }
+.libro__form textarea { width: 100%; font: inherit; border: 1.5px solid var(--linea); border-radius: 10px; padding: 10px 12px; resize: vertical; }
+.libro__form textarea:focus { outline: none; border-color: var(--azul-2); box-shadow: 0 0 0 3px rgba(52,101,142,.18); }
+.libro__monto { display: grid; grid-template-columns: 90px 1fr; gap: 8px; }
+.libro__check { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; color: var(--gris); }
+.libro__check input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--azul); flex: none; }
+.libro__check a { color: var(--azul-2); }
+.libro__tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.libro__tipos .opcion span { font-weight: 500; font-size: .88rem; color: var(--gris); height: 100%; }
+.libro__tipos .opcion b { display: block; color: var(--azul); font-size: 1rem; margin-bottom: 4px; }
+.libro__avisos { background: #EEF3F8; border-radius: 12px; padding: 14px 18px; font-size: .86rem; color: var(--gris); text-align: justify; }
+.libro__avisos p { margin: 6px 0; }
+.libro__acciones { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; margin-top: 18px; }
+.libro__ok h2 { margin-top: 0; text-transform: none; }
+.footer--min { padding: 28px 0; }
+.footer--min p { margin: 4px 0; }
+@media (max-width: 640px) { .libro__grid, .libro__tipos { grid-template-columns: 1fr; } .libro__grid > * { grid-column: 1 / -1 !important; } .libro__form fieldset { padding: 18px 16px; } }
+@media print { .header, .footer, .libro__acciones { display: none !important; } .libro__ok { box-shadow: none; } }
+.libro__ok h2 { font-size: clamp(1.4rem, 2.6vw, 1.8rem); }
+.libro__resumen { display: grid; grid-template-columns: 200px 1fr; gap: 8px 16px; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--linea); font-size: .92rem; }
+.libro__resumen dt { font-weight: 700; color: var(--azul); }
+.libro__resumen dd { margin: 0; white-space: pre-wrap; }
+@media (max-width: 640px) { .libro__resumen { grid-template-columns: 1fr; gap: 2px; } .libro__resumen dd { margin-bottom: 8px; } }

@@ -30,3 +30,11 @@ Mientras `config.js` esté vacío, el formulario muestra un aviso y no guarda na
 - **Logos:** `assets/logo-color.svg` y `assets/logo-negativo.svg`.
 
 Los textos legales y el aviso regulatorio son borradores y requieren revisión legal.
+
+## Libro de reclamaciones
+
+`libro-reclamaciones.html` (enlace en el pie de página) es el libro de reclamaciones virtual
+de GLOBAL FUNDING S.A.C., con los mismos campos y avisos que el de Global Go. Guarda cada hoja
+en la tabla `reclamaciones` de Supabase: ejecuta `supabase/reclamaciones.sql` en el mismo
+proyecto. Al registrar, el consumidor ve su código y un resumen que puede imprimir o guardar
+en PDF. Hasta configurar Supabase, el formulario muestra un error y no guarda nada.
