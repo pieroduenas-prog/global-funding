@@ -579,3 +579,5 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .cabecera .usuario { font-size: .95rem; font-weight: 500; }
 .cod-texto { margin: 0; font-size: 14px; color: var(--gris); line-height: 1.5; }
 .acc-codigo { display: flex; justify-content: center; gap: 18px; }
+.grid > .marcar-todo { margin: 2px 0 0; justify-self: start; }
+.arte-foto { background-size: cover; background-position: center; }

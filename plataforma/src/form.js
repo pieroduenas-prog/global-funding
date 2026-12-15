@@ -340,13 +340,15 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
           h('span', { class: 'etapa', text: etapas[p.etapa] || '' }),
           h('h1', { text: p.titulo }),
           p.sub ? h('p', { class: 'sub', text: p.sub }) : null,
-          marcarTodo(campos),
-          h('div', { class: 'grid' }, campos.map((c) => campo(c, datos, c.id, null)))),
+          h('div', { class: 'grid' }, conMarcarTodo(campos, campos.map((c) => campo(c, datos, c.id, null))))),
         h('div', { class: 'acciones-pantalla', 'data-acciones': '' }));
-      if (p.arte) {
+      if (p.arte || p.foto) {
         el.classList.add('con-arte');
-        const arte = h('div', { class: 'arte-panel', 'aria-hidden': 'true' });
-        arte.innerHTML = ARTE[p.arte] || '';
+        const arte = h('div', { class: `arte-panel${p.foto ? ' arte-foto' : ''}`, 'aria-hidden': 'true' });
+        if (p.foto && FOTOS[p.foto]) {
+          arte.style.backgroundImage = `url("${FOTOS[p.foto]}")`;
+          if (p.fotoPos) arte.style.backgroundPosition = p.fotoPos;
+        } else arte.innerHTML = ARTE[p.arte] || '';
         el.append(arte);
       }
       pantEls.push({ p, el, campos });
@@ -370,6 +372,15 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
     });
     return h('label', { class: 'opcion marcar-todo' }, maestro,
       h('span', {}, h('strong', { text: 'Marcar todas' }), ids.length < campos.filter((c) => c.type === 'checkbox').length ? ' las obligatorias' : ''));
+  }
+
+  // Pone "Marcar todas" justo encima de la primera declaración obligatoria (debajo de los demás campos, p. ej. el correo).
+  function conMarcarTodo(campos, els) {
+    const m = marcarTodo(campos);
+    if (!m) return els;
+    const i = campos.findIndex((c) => c.type === 'checkbox' && c.req);
+    m.classList.add('w12');
+    return [...els.slice(0, i), m, ...els.slice(i)];
   }
 
   function mostrarErrores(errores) {

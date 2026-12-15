@@ -7,9 +7,9 @@ export const ETAPAS = ['Información personal', 'Domicilio y situación tributar
 
 export const PANTALLAS = [
   {
-    tipo: 'pregunta', etapa: 0, id: 'correo', arte: 'registro',
+    tipo: 'pregunta', etapa: 0, id: 'correo', arte: 'crecimiento',
     titulo: 'Empieza tu ficha de cliente',
-    sub: 'La llenas una sola vez. A este correo te enviaremos tu ficha para que la firmes digitalmente.',
+    sub: 'A este correo te enviaremos tu ficha para que la firmes digitalmente.',
     campos: ['email', 'acepta_terminos', 'acepta_privacidad', 'acepta_declaracion'],
   },
   {

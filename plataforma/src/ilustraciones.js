@@ -1,5 +1,6 @@
 import arteRegistro from './assets/arte-registro.svg?raw';
-export const ARTE = { registro: arteRegistro };
+import arteCrecimiento from './assets/arte-crecimiento.svg?raw';
+export const ARTE = { registro: arteRegistro, crecimiento: arteCrecimiento };
 import fotoLima from './assets/fotos/lima.webp';
 import fotoSala from './assets/fotos/sala.webp';
 import fotoOficina from './assets/fotos/oficina.webp';
