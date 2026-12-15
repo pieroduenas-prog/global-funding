@@ -314,7 +314,7 @@ const INVITADOS = [
 ];
 export const INVITADOS_DEMO = INVITADOS.map(({ email, nombres, apellido_paterno, apellido_materno, numero_documento }) => ({ email, nombre: `${nombres} ${apellido_paterno} ${apellido_materno}`, documento: `DNI ${numero_documento}` }));
 // Fichas de ejemplo completas (todas las secciones llenas), para revisar la plataforma y "Actualizar mis datos".
-const VERSION_EJEMPLO = 5;
+const VERSION_EJEMPLO = 6;
 function fichaEjemplo(i, inv) {
   const comun = {
     tipo_documento: 'DNI', tiene_rut: 'no', pais_nacimiento: 'PE', ciudad_nacimiento: 'Lima', nacionalidad: 'PE',
@@ -347,8 +347,8 @@ function fichaEjemplo(i, inv) {
       apoderado_direccion: 'Av. Pardo 610, dpto. 302, Miraflores, Lima', apoderado_celular: '998112233', apoderado_email: 'jorge.rojas@ejemplo.pe',
       apoderado_partida: '14567890', apoderado_asiento: 'C00003', apoderado_oficina_registral: 'Lima',
       cuentas_bancarias: [
-        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '193-12345678-0-12', cci: '00219311234567801256' },
-        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'USD', tipo_cuenta: 'ahorros', numero_cuenta: '193-87654321-1-13', cci: '00219318765432111357' },
+        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '193-12345678-0-12', cci: '00219311234567801256', solo_titular: 'si' },
+        { banco: 'BCP - Banco de Crédito del Perú', moneda: 'USD', tipo_cuenta: 'ahorros', numero_cuenta: '193-87654321-1-13', cci: '00219318765432111357', solo_titular: 'si' },
       ],
     };
   }
@@ -363,7 +363,7 @@ function fichaEjemplo(i, inv) {
     objetivo_inversion: 'ingresos', perfil_horizonte: '2', perfil_experiencia: ['plazo_fijo'], perfil_conocimiento: '2', perfil_porcentaje: '2',
     fecha_firma: '2026-12-02',
     moneda_inversion: ['PEN'], monto_pen: 35000,
-    cuentas_bancarias: [{ banco: 'Interbank', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '200-3001234567', cci: '00320000300123456732' }],
+    cuentas_bancarias: [{ banco: 'Interbank', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '200-3001234567', cci: '00320000300123456732', solo_titular: 'si' }],
   };
 }
 
@@ -379,6 +379,50 @@ export async function entrarComoInvitado(i = 0) {
     await enviarFicha(fichaEjemplo(i, inv), new Map());
     const l = demo.leer(); const f = l.find((x) => x.user_id === u.id); f.ejemplo = VERSION_EJEMPLO; demo.escribir(l);
   } else refrescarEjemplo(u);
+  mancomunadaEjemplo();
+}
+
+// Ana y Luis comparten una inversión mancomunada de ejemplo, ya aceptada por ambos (para probar "Modificar datos").
+function usuarioEjemplo(i) {
+  const inv = INVITADOS[i];
+  const us = demo.leer(LS_USU);
+  let u = us.find((x) => x.email === inv.email);
+  if (!u) { u = { id: crypto.randomUUID(), email: inv.email, password: crypto.randomUUID() }; demo.escribir([...us, u], LS_USU); }
+  const fichas = demo.leer();
+  let f = fichas.find((x) => x.user_id === u.id);
+  if (!f) {
+    const ahora = new Date().toISOString();
+    f = { id: crypto.randomUUID(), origen: 'web', user_id: u.id, estado: 'enviada', ...columnas(fichaEjemplo(i, inv)), email: inv.email, ejemplo: VERSION_EJEMPLO, created_at: ahora, updated_at: ahora };
+    demo.escribir([f, ...fichas]);
+    f = foliar(demo.leer()).find((x) => x.id === f.id);
+    demoCuentaInicial(f);
+  }
+  return { u, f };
+}
+function mancomunadaEjemplo() {
+  const a = usuarioEjemplo(0), b = usuarioEjemplo(1);
+  const cuentas = demo.leer(LS_CUE);
+  if (cuentas.some((c) => c.ejemplo && c.titulares.some((t) => t.user_id === a.u.id))) return;
+  const hace = (dias) => new Date(Date.now() - dias * 86400000).toISOString();
+  const constancia = (email, dias) => ({ metodo: 'codigo_correo', email, codigo_verificado_at: hace(dias), aceptado_at: hace(dias), demo: true });
+  cuentas.push({
+    id: crypto.randomUUID(), numero: cuentas.length + 1, created_at: hace(3), abierta_por: a.u.id, ficha_id: a.f.id,
+    tipo: 'mancomunada', forma: 'O', estado: 'activa', inicial: false, ejemplo: true,
+    datos: {
+      tipo_titularidad: 'mancomunada', tipo_mancomunada: 'O', porcentaje_titular: 60,
+      cotitulares: [{ tipo_documento: 'DNI', numero_documento: b.f.numero_documento, nombre: b.f.nombre_completo, email: b.u.email, relacion: 'Hermano(a)', porcentaje: 40 }],
+      tiene_apoderado: 'no', moneda_inversion: ['USD'], monto_usd: 20000,
+      cuentas_bancarias: [{ banco: 'BBVA Perú', moneda: 'USD', tipo_cuenta: 'ahorros', numero_cuenta: '0011-0814-0212345678', cci: '01181400021234567812' }],
+      acepta_anexo: true,
+    },
+    titulares: [
+      { rol: 'titular', tipo_documento: 'DNI', numero_documento: a.f.numero_documento, nombre: a.f.nombre_completo, email: a.u.email, porcentaje: 60,
+        user_id: a.u.id, ficha_id: a.f.id, aceptado_at: hace(3), constancia: constancia(a.u.email, 3) },
+      { rol: 'cotitular', tipo_documento: 'DNI', numero_documento: b.f.numero_documento, nombre: b.f.nombre_completo, email: b.u.email, relacion: 'Hermano(a)', porcentaje: 40,
+        user_id: b.u.id, ficha_id: b.f.id, aceptado_at: hace(2), constancia: constancia(b.u.email, 2) },
+    ],
+  });
+  demo.escribir(cuentas, LS_CUE); codificar(cuentas);
 }
 
 // Las fichas de ejemplo antiguas (incompletas) se reemplazan por la versión completa, también si la sesión ya estaba abierta.
@@ -392,6 +436,7 @@ function refrescarEjemplo(u) {
   Object.assign(previa, columnas(fichaEjemplo(i, inv)), { estado: 'enviada', email: inv.email, ejemplo: VERSION_EJEMPLO, updated_at: new Date().toISOString() });
   demo.escribir(fichas);
   demoCuentaInicial(previa);
+  mancomunadaEjemplo();
 }
 
 // ---- Cuenta de usuario (correo y contraseña) ----

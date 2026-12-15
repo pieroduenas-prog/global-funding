@@ -57,6 +57,11 @@ export const HOJAS = [
   { titulo: 'Declaraciones y firma', secciones: ['declaraciones'] },
 ];
 
+// Una cuenta bancaria compartida no se registra en la inversión individual: va en la mancomunada.
+export const CUENTA_COMPARTIDA = 'Una cuenta mancomunada no se registra aquí: agrégala desde tu inversión mancomunada';
+const CUENTA_COMPARTIDA_NOTA = 'Esta cuenta no se puede registrar en tu inversión individual, que solo admite cuentas a tu nombre. Si es una cuenta mancomunada, regístrala desde tu plataforma en "Agregar inversión mancomunada" (o en "Modificar datos de la inversión" si ya la tienes). Aquí indica una cuenta solo a tu nombre.';
+export const hayCuentaCompartida = (d) => d.tipo_titularidad !== 'mancomunada' && (d.cuentas_bancarias || []).some((c) => c.solo_titular === 'no');
+
 export const SECCIONES = [
   {
     id: 'titular',
@@ -392,6 +397,14 @@ export const SECCIONES = [
           { id: 'numero_cuenta', label: 'N° de cuenta', type: 'text', w: 4, req: true },
           { id: 'cci', label: 'CCI (20 dígitos)', type: 'text', w: 6, req: (d, f) => !(f.banco || '').startsWith('Otro'), pattern: /^\d{20}$/, patternMsg: 'El CCI tiene 20 dígitos' },
           { id: 'swift', label: 'SWIFT / ABA (cuentas del exterior)', type: 'text', w: 6, showIf: (d, f) => (f.banco || '').startsWith('Otro') },
+          // Solo en la inversión individual (ficha y Actualizar mis datos): una cuenta compartida va en la mancomunada.
+          {
+            id: 'solo_titular', label: '¿La cuenta está solo a su nombre?', type: 'radio', w: 12, req: true,
+            showIf: (d) => d.tipo_titularidad !== 'mancomunada',
+            options: [{ value: 'si', label: 'Sí, solo a mi nombre' }, { value: 'no', label: 'No, es mancomunada (con otra persona)' }],
+            validar: (v) => (v === 'no' ? CUENTA_COMPARTIDA : null),
+          },
+          { id: 'note_cuenta_compartida', type: 'note', w: 12, text: CUENTA_COMPARTIDA_NOTA, showIf: (d, f) => d.tipo_titularidad !== 'mancomunada' && f.solo_titular === 'no' },
         ],
       },
       { id: 'note_eecc', type: 'note', w: 12, text: 'Los estados de cuenta y comunicaciones se enviarán únicamente al correo electrónico registrado.' },

@@ -3,7 +3,7 @@ import logoColor from './assets/logo-color.svg?raw';
 import { crearFormulario } from './form.js';
 import { PANTALLAS, ETAPAS, PANTALLAS_CUENTA, ETAPAS_CUENTA, PANTALLAS_CAMBIO_CUENTA, ETAPAS_CAMBIO_CUENTA } from './flujo.js';
 import { TERMINOS, PRIVACIDAD, DECLARACION, DOCUMENTOS, htmlLegal } from './legal.js';
-import { nombreCompleto, validar, seccionesDe } from './schema.js';
+import { nombreCompleto, validar, seccionesDe, hayCuentaCompartida, CUENTA_COMPARTIDA } from './schema.js';
 import {
   MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma, enlacesArchivos,
   registrarse, verificarRegistro, reenviarCodigoRegistro, recuperarClave, cambiarClave, alCambiarSesion, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
@@ -92,6 +92,13 @@ function vistaFlujo(opts) {
     irA(form.paso + 1);
   };
   const enviar = async (boton) => {
+    // Siempre (aunque las validaciones estén apagadas): una cuenta compartida no va en la inversión individual.
+    if (grupo === 'cliente' && hayCuentaCompartida(form.datos)) {
+      const i = form.pasoConError([{ ruta: 'cuentas_bancarias' }]);
+      if (i >= 0 && i !== form.paso) form.irA(i);
+      aviso(`${CUENTA_COMPARTIDA}.`, 'error');
+      return;
+    }
     const errores = SIN_RESTRICCIONES ? [] : validar(form.datos, { grupo });
     if (errores.length) {
       const i = form.pasoConError(errores);
@@ -218,7 +225,7 @@ function vistaAcceso(modo = 'crear') {
         <p class="acceso-otro">${crear ? '¿Ya tienes usuario? <a href="#/ingresar">Inicia sesión</a>' : '¿Aún no eres cliente? <a href="#/registrate">Regístrate</a>'}</p>
         ${MODO_DEMO && !crear ? `<div class="invitado">
           <button type="button" class="btn btn-sec ancho" data-invitado="0">Entrar sin registrarme</button>
-          <p class="muted">Entrarás como <strong>${escapar(INVITADOS_DEMO[0].nombre)}</strong>, un cliente de ejemplo con su ficha ya enviada. Para probar una inversión mancomunada, agrega como cotitular a ${escapar(INVITADOS_DEMO[1].nombre)} (${escapar(INVITADOS_DEMO[1].documento)}, ${escapar(INVITADOS_DEMO[1].email)}) y luego <button type="button" class="btn btn-link en-linea" data-invitado="1">entra como él</button> para aceptarla.</p>
+          <p class="muted">Entrarás como <strong>${escapar(INVITADOS_DEMO[0].nombre)}</strong>, un cliente de ejemplo con su ficha ya enviada y una inversión mancomunada con ${escapar(INVITADOS_DEMO[1].nombre)}, ya aceptada por ambos. Para aceptar un cambio que propongas en ella, <button type="button" class="btn btn-link en-linea" data-invitado="1">entra como él</button>.</p>
         </div>` : ''}
       </div>
     </div>`, { subtitulo: crear ? 'Registro de clientes' : 'Iniciar sesión' });
