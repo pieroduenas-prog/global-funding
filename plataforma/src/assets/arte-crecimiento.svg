@@ -40,4 +40,6 @@
     <path d="M0 -20 C -4 -36, -20 -40, -30 -34 C -24 -22, -12 -18, 0 -20 Z" fill="#FFFFFF" fill-opacity="0.9"/>
     <path d="M0 -30 C 4 -46, 20 -52, 30 -46 C 24 -34, 12 -28, 0 -30 Z" fill="#FFFFFF"/>
   </g>
+  <!-- símbolo de Global Funding -->
+  <g transform="translate(40 40) scale(0.13) translate(-299.4 -192.035)" fill="#FFFFFF"><path fill-rule="evenodd" fill-opacity="1" d="M 299.40 547.00 L 486.40 654.96 L 486.40 459.96 L 363.40 388.95 L 363.40 460.38 L 379.40 444.38 L 446.40 483.06 L 446.40 585.68 L 339.40 523.91 L 339.40 323.09 L 486.40 407.96 L 486.40 192.04 L 299.40 300.00 Z M 379.40 300.00 L 446.40 261.32 L 446.40 338.68 Z"/><path fill-rule="evenodd" fill-opacity="1" d="M 528.40 487.64 L 673.31 571.30 L 528.40 654.96 Z"/><path fill-rule="evenodd" fill-opacity="0.75" d="M 528.40 192.04 L 715.40 300.00 L 715.40 392.38 L 528.40 284.41 Z M 528.40 339.84 L 715.40 447.80 L 715.40 540.18 L 528.40 432.21 Z"/></g>
 </svg>

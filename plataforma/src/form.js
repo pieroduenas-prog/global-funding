@@ -288,7 +288,7 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
         h('header', {},
           h('span', { class: 'num' }),
           h('h2', { text: s.titulo })),
-        s.intro ? h('p', { class: 'intro', text: s.intro }) : null,
+        s.intro ? h('p', { class: 'intro', text: typeof s.intro === 'function' ? s.intro(datos) : s.intro }) : null,
         h('div', { class: 'grid' }, s.campos.map((c) => campo(c, datos, c.id, null))));
       registro.push({ el: sec, item: s, fila: null, tipo: 'seccion' });
       secEls.push({ s, el: sec, num: sec.querySelector('.num') });

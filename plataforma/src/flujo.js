@@ -155,6 +155,6 @@ export const PANTALLAS_CUENTA = [
     campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
   },
   { tipo: 'pregunta', etapa: 2, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen', 'monto_usd'] },
-  { tipo: 'pregunta', etapa: 2, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titular', 'cuentas_bancarias'] },
+  { tipo: 'pregunta', etapa: 2, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titulares', 'cuentas_bancarias'] },
   { tipo: 'pregunta', etapa: 3, titulo: 'Revisa y acepta', final: true, campos: ['acepta_anexo', 'info_codigo'] },
 ];

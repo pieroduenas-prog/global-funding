@@ -177,7 +177,7 @@ export async function construirDefinicion(d, { id, interno = false, estado } = {
     if (!visible(s, d)) continue;
     n++;
     contenido.push(encabezadoSeccion(n, s.titulo));
-    if (s.intro) contenido.push({ text: s.intro, fontSize: 7, color: C.grisMedio, margin: [0, -2, 0, 5], lineHeight: 1.15 });
+    if (s.intro) contenido.push({ text: typeof s.intro === 'function' ? s.intro(d) : s.intro, fontSize: 7, color: C.grisMedio, margin: [0, -2, 0, 5], lineHeight: 1.15 });
     contenido.push(...filas(s.campos, d, d, null));
   }
   contenido.push(firmas(d));
