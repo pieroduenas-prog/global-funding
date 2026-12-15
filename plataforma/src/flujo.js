@@ -103,7 +103,7 @@ export const PANTALLAS = [
   // Cuenta individual que se abre con la ficha (las mancomunadas se abren después, desde la plataforma).
   {
     tipo: 'intro', etapa: 3, cuenta: true, ilustracion: 'inversion', foto: 'oficina', fotoPos: '60% 50%', boton: 'Continuar',
-    titulo: 'Ahora, tu inversión individual.',
+    titulo: 'Cuéntanos cómo quieres invertir.',
     texto: 'Con tu ficha quedas registrado para invertir de forma individual, a tu nombre. Cuéntanos si actuará un apoderado, en qué moneda invertirás y en qué cuentas bancarias te pagaremos.',
     puntos: [{ icono: 'documento', texto: 'Si luego quieres invertir con otras personas, podrás agregar una inversión mancomunada desde tu plataforma' }],
   },
