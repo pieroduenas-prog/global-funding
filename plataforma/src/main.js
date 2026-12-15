@@ -18,12 +18,11 @@ import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const BORRADOR = 'gf_ficha_borrador';
-// Interruptor temporal: en false se puede pasar entre hojas sin completar los obligatorios.
-// El envío final sigue validando toda la ficha. Cambiar a true para volver a bloquear cada hoja.
-const VALIDAR_POR_HOJA = false;
-// Interruptor temporal (pedido de Piero, dic. 2026): en true se puede enviar la ficha y abrir cuentas sin completar
-// los campos obligatorios, para revisar el flujo. Cambiar a false para volver a exigirlos al enviar.
-const SIN_RESTRICCIONES = true;
+// Validaciones de campos obligatorios (reactivadas a pedido de Piero, 15/12/2026).
+// VALIDAR_POR_HOJA: no deja pasar a la siguiente pantalla sin completar los obligatorios de la actual.
+// SIN_RESTRICCIONES: en true permite enviar sin completar los obligatorios (solo para revisar el flujo).
+const VALIDAR_POR_HOJA = true;
+const SIN_RESTRICCIONES = false;
 const ESTADOS = [
   { value: 'borrador', label: 'Borrador' },
   { value: 'enviada', label: 'Enviada por el cliente' },
@@ -162,7 +161,10 @@ function vistaFlujo(opts) {
 
   $('#p-etapas').addEventListener('click', (e) => {
     const b = e.target.closest('[data-etapa-ir]'); if (!b) return;
-    const i = form.inicioEtapa(Number(b.dataset.etapaIr));
+    const e2 = Number(b.dataset.etapaIr);
+    // Se puede volver a cualquier etapa ya alcanzada; para avanzar hay que completar la actual.
+    if (VALIDAR_POR_HOJA && e2 > etapaMax) { aviso('Completa esta etapa con el botón Continuar para avanzar', 'error'); return; }
+    const i = form.inicioEtapa(e2);
     if (i >= 0) irA(i);
   });
   $('#ficha').addEventListener('click', (e) => {
