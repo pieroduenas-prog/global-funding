@@ -519,6 +519,7 @@ body.modo-plataforma .pie { flex: none; padding: 0 16px 12px; letter-spacing: .0
 }
 
 /* Actualización de datos */
+.pl-mini { margin: 8px 0 0; font-size: .9rem; }
 .pl-act { font-size: 13px !important; margin-top: 10px !important; }
 .btn-link.en-linea { padding: 0; font-size: inherit; }
 .lista-cambios { margin: 0 0 12px; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
@@ -543,10 +544,6 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .pl-det-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; flex-wrap: wrap; }
 .pl-det-cab > div:first-child { flex: 1 1 360px; }
 .pl-det-cab .pl-acc { margin-top: 0; }
-.pl-pestanas { background: rgba(255,255,255,.14); max-width: 560px; }
-.pl-pestanas a { color: #DCE6F0; }
-.pl-pestanas a.activa { color: var(--azul); }
-.pl-resumen { display: grid; gap: 4px; }
 .rs-seccion + .rs-seccion { border-top: 1px solid var(--linea); padding-top: 14px; margin-top: 10px; }
 .rs-seccion h3 { font-size: 15px !important; margin: 0 0 10px !important; color: var(--azul); }
 .rs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 22px; margin: 0; }

@@ -11,7 +11,6 @@ import {
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
 } from './db.js';
 import { cambiosFicha, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
-import { htmlResumen } from './resumen.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -378,7 +377,6 @@ async function vistaInicio(ruta) {
   if (!u) return vistaAcceso(['/registrate', '/crear-cuenta'].includes(ruta) ? 'crear' : 'ingresar');
   const p = await datosPlataforma('Inicio');
   if (!p) return;
-  try { sessionStorage.removeItem('gf_pestana_inv'); } catch { /* ignorar */ }
   const { ficha, cuentas, invitaciones } = p;
   const [etq, tono] = ESTADO_FICHA_CLIENTE[ficha.estado] || [ficha.estado, 'info'];
   const nombre = ficha.datos?.nombres || '';
@@ -414,6 +412,17 @@ async function vistaInicio(ruta) {
   };
 }
 
+// Resumen breve de la mancomunada (el detalle completo está en el anexo PDF).
+const MONEDAS_TXT = { PEN: 'Soles', USD: 'Dólares' };
+const resumenMancomunada = (c) => {
+  const d = c.datos || {};
+  return [
+    `Agregada el ${fechaCorta(c.created_at)}`,
+    (d.moneda_inversion || []).length ? `Moneda: ${d.moneda_inversion.map((m) => MONEDAS_TXT[m] || m).join(' y ')}` : '',
+    d.tiene_apoderado === 'si' ? `Apoderado: ${d.apoderado_nombre || 'sí'}` : 'Sin apoderado',
+  ].filter(Boolean).join(' · ');
+};
+
 const proximamente = (tipo) => `<section class="pl-card pl-proximo pl-inv-lista">
   <span class="eyebrow">Mis inversiones ${tipo}</span><h2>Muy pronto</h2>
   <p>Aquí verás cada una de tus inversiones ${tipo}, con su monto, plazo y estado.</p></section>`;
@@ -423,7 +432,6 @@ async function vistaInversion(id) {
   const p = await datosPlataforma(id === 'individual' ? 'Inversión individual' : 'Inversión mancomunada');
   if (!p) return;
   const { ficha, cuentas, invitaciones, acts } = p;
-  const pest = (sessionStorage.getItem('gf_pestana_inv') === 'inversiones') ? 'inversiones' : 'datos';
   const volver = '<a class="pl-volver" href="#/">← Tipos de inversión</a>';
   if (id === 'individual') {
     if (ficha.estado === 'observada') { location.hash = '#/registro'; return; }
@@ -450,22 +458,13 @@ async function vistaInversion(id) {
         <div><span class="eyebrow">Inversión mancomunada · ${escapar(codigoInv(c))}</span>
         <h2>${escapar(tipoCuenta(c))}</h2>
         <p><span class="pill p-${t}">${escapar(e)}</span></p>
-        ${listaTitulares(c)}</div>
-        <div class="pl-acc"><button class="btn btn-sec" data-anexo>Descargar anexo (PDF)</button></div>
+        ${listaTitulares(c)}
+        <p class="muted pl-mini">${escapar(resumenMancomunada(c))}</p></div>
+        <div class="pl-acc"><button class="btn btn-pri" data-anexo>Descargar anexo</button></div>
       </section>
-      <nav class="pestanas pl-pestanas"><a href="#" data-pest="datos">Datos de la inversión</a><a href="#" data-pest="inversiones">Mis inversiones mancomunadas</a></nav>
-      <div data-panel="datos" class="pl-card pl-resumen">${htmlResumen(c.datos || {}, { grupo: 'cuenta', omitir: ['aceptacion'] })}</div>
-      <div data-panel="inversiones">${proximamente('mancomunadas')}</div>`;
+      ${proximamente('mancomunadas')}`;
   }
-  const mostrar = (cual) => {
-    try { sessionStorage.setItem('gf_pestana_inv', cual); } catch { /* ignorar */ }
-    document.querySelectorAll('.pl-pestanas a').forEach((a) => a.classList.toggle('activa', a.dataset.pest === cual));
-    document.querySelectorAll('[data-panel]').forEach((d) => { d.hidden = d.dataset.panel !== cual; });
-  };
-  if (document.querySelector('.pl-pestanas')) mostrar(pest);
   $('.plataforma').onclick = async (e) => {
-    const ps = e.target.closest('[data-pest]');
-    if (ps) { e.preventDefault(); return mostrar(ps.dataset.pest); }
     if (e.target.closest('[data-anexo]')) return (await pdf()).descargarAnexoCuenta(cuentas.find((x) => x.id === id));
     const ap = e.target.closest('[data-act]');
     if (ap) return (await pdf()).descargarAnexoActualizacion({ ...acts.find((x) => x.id === ap.dataset.act), ficha });
