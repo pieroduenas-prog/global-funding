@@ -9,7 +9,7 @@ import {
   registrarse, verificarRegistro, reenviarCodigoRegistro, recuperarClave, cambiarClave, alCambiarSesion, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
-  proponerCambioCuenta, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
+  proponerCambioCuenta, eliminarCuentaPendiente, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
 } from './db.js';
 import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
@@ -471,13 +471,23 @@ async function vistaInversion(id) {
         ${listaTitulares(c)}
         <p class="muted pl-mini">${escapar(resumenMancomunada(c))}</p>
         <p class="muted pl-mini">Tus datos personales se actualizan desde tu <a href="#/inversion/individual">inversión individual</a>.</p></div>
-        <div class="pl-acc">${c.codigo && !cambios.some((x) => x.cuenta_id === c.id && x.estado === 'pendiente') ? `<a class="btn btn-pri" href="#/inversion/${escapar(c.id)}/modificar">Modificar datos de la inversión</a>` : ''}<button class="btn btn-sec" data-anexo>Descargar anexo</button></div>
+        <div class="pl-acc">${c.codigo && !cambios.some((x) => x.cuenta_id === c.id && x.estado === 'pendiente') ? `<a class="btn btn-pri" href="#/inversion/${escapar(c.id)}/modificar">Modificar datos de la inversión</a>` : ''}<button class="btn btn-sec" data-anexo>Descargar anexo</button>${!c.codigo && c.abierta_por === u.id ? '<button class="btn btn-link btn-peligro" data-eliminar>Eliminar inversión</button>' : ''}</div>
       </section>
       ${tarjetaCambios(c, cambios.filter((x) => x.cuenta_id === c.id), u)}
       ${proximamente('mancomunadas')}`;
   }
   $('.plataforma').onclick = async (e) => {
     if (e.target.closest('[data-anexo]')) return (await pdf()).descargarAnexoCuenta(cuentas.find((x) => x.id === id));
+    if (e.target.closest('[data-eliminar]')) {
+      const ok = await confirmar({
+        titulo: 'Eliminar esta inversión mancomunada',
+        texto: 'Todavía no la aceptaron todos los cotitulares, así que puedes eliminarla. Se borrará junto con las invitaciones pendientes y no se podrá recuperar. Si más adelante la necesitas, podrás agregarla de nuevo.',
+        boton: 'Sí, eliminar',
+      });
+      if (!ok) return;
+      try { await eliminarCuentaPendiente(id); aviso('Eliminaste la inversión mancomunada'); location.hash = '#/'; } catch (err) { aviso(err.message, 'error'); }
+      return;
+    }
     const cbPdf = e.target.closest('[data-cambio-pdf]');
     if (cbPdf) return (await pdf()).descargarAnexoCambioCuenta({ ...cambios.find((x) => x.id === cbPdf.dataset.cambioPdf), cuenta: cuentas.find((x) => x.id === id) });
     const cbOk = e.target.closest('[data-cambio-aceptar]');
@@ -564,6 +574,24 @@ async function vistaModificarCuenta(id) {
         <div class="acciones"><a class="btn btn-pri" href="#/inversion/${escapar(id)}">Volver a la inversión</a></div></div>`, { subtitulo: `Modificar inversión ${c.codigo}` });
       return true;
     },
+  });
+}
+
+// Diálogo simple de confirmación (sin código). Devuelve true si confirma.
+function confirmar({ titulo, texto, boton = 'Confirmar' }) {
+  return new Promise((resolver) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-legal dlg-codigo';
+    dlg.innerHTML = `<div class="dlg-cuerpo"><h2>${escapar(titulo)}</h2><p>${escapar(texto)}</p></div>
+      <div class="dlg-pie"><button type="button" class="btn btn-sec" data-cancelar>Cancelar</button><button type="button" class="btn btn-pri btn-peligro-pri" data-confirmar>${escapar(boton)}</button></div>`;
+    document.body.append(dlg);
+    const cerrar = (v) => { dlg.close(); dlg.remove(); resolver(v); };
+    dlg.addEventListener('click', (e) => {
+      if (e.target.closest('[data-cancelar]')) cerrar(false);
+      else if (e.target.closest('[data-confirmar]')) cerrar(true);
+    });
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(false); });
+    dlg.showModal();
   });
 }
 

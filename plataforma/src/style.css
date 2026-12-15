@@ -588,3 +588,5 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .pl-cambio-nuevo p { margin: 4px 0 0; }
 .pl-cambios-hist ul { margin: 6px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 4px; }
 .pl-aviso-cambio { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: #9A6100; }
+.btn-peligro { color: #B42318 !important; }
+.btn-peligro-pri { background: #B42318 !important; border-color: #B42318 !important; }

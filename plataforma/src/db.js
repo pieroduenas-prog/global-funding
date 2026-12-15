@@ -178,6 +178,20 @@ export async function misActualizaciones() {
   return data;
 }
 
+// Quien agregó una mancomunada puede eliminarla mientras no tenga código (aún no la aceptaron todos).
+// Una vez con código, se mantiene. Igual que supabase/migrations/009_eliminar_mancomunada.sql.
+export async function eliminarCuentaPendiente(cuentaId) {
+  if (MODO_DEMO) {
+    const u = demo.sesion(); const l = demo.leer(LS_CUE);
+    const c = l.find((x) => x.id === cuentaId);
+    if (!c || c.tipo !== 'mancomunada' || c.codigo || c.abierta_por !== u?.id) throw new Error('Solo puedes eliminar una inversión mancomunada que agregaste y que aún no tiene código');
+    demo.escribir(l.filter((x) => x.id !== cuentaId), LS_CUE);
+    return;
+  }
+  const { error } = await supabase.rpc('eliminar_cuenta_pendiente', { p_cuenta: cuentaId });
+  if (error) throw new Error(error.message);
+}
+
 // ---------------- Cambios en una inversión mancomunada ----------------
 // Un titular propone cambiar los datos propios de la mancomunada (apoderado, moneda y cuentas bancarias).
 // Lo confirma con su código; el cambio se aplica recién cuando TODOS los titulares lo aceptaron con su propio código.
