@@ -33,7 +33,7 @@ export const TERMINOS = {
       'Proporcionar información falsa o incompleta puede dar lugar al rechazo de tu registro o a la terminación de la relación comercial, sin perjuicio de las responsabilidades legales que correspondan.',
     ]],
     ['5. Firma digital', [
-      'Una vez enviada tu ficha, recibirás un correo para firmarla mediante un proveedor de firma electrónica. La firma electrónica tiene la misma validez que la firma manuscrita, conforme a la Ley N° 27269 y su reglamento.',
+      'Una vez revisada tu ficha, el equipo de Global Funding te la hará llegar por Keynua, proveedor de firma electrónica, para que la firmes digitalmente. La firma electrónica tiene la misma validez que la firma manuscrita, conforme a la Ley N° 27269 y su reglamento.',
     ]],
     ['6. Riesgos de inversión', [
       'Toda inversión implica riesgos, incluida la posible pérdida parcial o total del capital. Las rentabilidades pasadas no garantizan rentabilidades futuras.',

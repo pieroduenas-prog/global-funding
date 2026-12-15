@@ -10,7 +10,7 @@ import {
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
   proponerCambioCuenta, eliminarCuentaPendiente, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
-  listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion,
+  listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo,
 } from './db.js';
 import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
@@ -34,6 +34,11 @@ const ESTADOS = [
 ];
 const etqEstado = (v) => (ESTADOS.find((e) => e.value === v) || { label: v }).label;
 const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Código por correo: se lee al iniciar del interruptor en Supabase (tabla "ajustes"). Apagado mientras
+// no haya correo propio (SMTP): las confirmaciones se hacen con el botón "Confirmar", sin código.
+let CON_CODIGO = true;
+const conCodigo = (t) => (CON_CODIGO ? `${t} con código` : t);
 
 let pdfMod;
 const pdf = async () => (pdfMod ||= await import('./pdf.js'));
@@ -211,7 +216,7 @@ function vistaAcceso(modo = 'crear') {
         <span class="eyebrow">Plataforma del inversionista</span>
         <h1>${crear ? 'Regístrate como cliente en Global Funding' : 'Inicia sesión en tu plataforma'}</h1>
         <ul class="acceso-pasos${crear ? '' : ' sin-num'}">${crear ? `
-          <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña, y confírmalo con el código que te enviaremos.</li>
+          <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña${CON_CODIGO ? ', y confírmalo con el código que te enviaremos' : ''}.</li>
           <li><strong>2.</strong> Llena tu ficha de cliente, que te registra para invertir de forma individual, y fírmala digitalmente.</li>
           <li><strong>3.</strong> Si quieres invertir con otras personas, agrega una inversión mancomunada desde tu plataforma.</li>` : `
           <li><strong>✓</strong> Sigue el estado de tu ficha y de tus inversiones.</li>
@@ -329,7 +334,7 @@ function vistaEnviada(datos, id, folio) {
       <div class="check" aria-hidden="true">✓</div>
       <h1>¡Gracias, ${escapar(datos.nombres || '')}!</h1>
       <p>Recibimos tu ficha de cliente${folio ? `, folio <strong>${escapar(folio)}</strong>` : ''}.</p>
-      <p>Revisaremos tus datos y te enviaremos la ficha con sus anexos a <strong>${escapar(datos.email || 'tu correo')}</strong> para que la firmes digitalmente con Keynua. No necesitas imprimir nada.</p><p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong> Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe.</p>
+      <p>Revisaremos tus datos y el equipo de Global Funding te hará llegar tu ficha con sus anexos por Keynua para que la firmes digitalmente. No necesitas imprimir nada. Mientras tanto, puedes verla en tu plataforma.</p><p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong> Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe.</p>
       <p>Con tu ficha quedas registrado para invertir de forma individual; ya lo puedes ver en tu plataforma. Si quieres invertir con otras personas, desde ahí puedes agregar una inversión mancomunada.</p>
       <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-pdf">Descargar copia en PDF</button></div>
     </div>`, { subtitulo: 'Ficha de cliente' });
@@ -339,7 +344,7 @@ function vistaEnviada(datos, id, folio) {
 // ---------------- Plataforma del inversionista ----------------
 const ESTADO_FICHA_CLIENTE = {
   enviada: ['Recibida, en revisión', 'info'], revision: ['En revisión', 'info'], observada: ['Observada: revisa y corrige', 'alerta'],
-  aprobada: ['Aprobada, pronto te llegará para firmar', 'info'], en_firma: ['Enviada a firma: revisa tu correo', 'alerta'], firmada: ['Firmada', 'ok'],
+  aprobada: ['Aprobada, pronto te llegará para firmar', 'info'], en_firma: ['Enviada a firma por Keynua', 'alerta'], firmada: ['Firmada', 'ok'],
 };
 const ESTADOS_CUENTA = {
   pendiente_cotitulares: ['Pendiente de cotitulares', 'alerta'], por_revisar: ['En revisión', 'info'], activa: ['Activa', 'ok'],
@@ -369,7 +374,7 @@ async function datosPlataforma(subtitulo) {
 // Aceptar una invitación de cotitular con el código del correo.
 async function aceptarInvitacion(cuentaId, alTerminar) {
   const ok = await pedirCodigo({
-    titulo: 'Acepta la inversión con tu código',
+    titulo: CON_CODIGO ? 'Acepta la inversión con tu código' : 'Acepta la inversión',
     texto: 'Al confirmar, aceptas ser cotitular de esta inversión y que se agregue como anexo a tu ficha de cliente.',
     accion: () => aceptarCuenta(cuentaId),
   });
@@ -380,8 +385,8 @@ const tarjetaInvitacion = (i) => `
   <section class="pl-card pl-invitacion">
     <div><span class="eyebrow">Invitación</span>
     <h2>${escapar(i.abierta_por || 'Otro cliente')} te agregó como cotitular</h2>
-    <p>${escapar(tipoCuenta(i))}${i.porcentaje != null ? ` · tu participación: ${pctTxt(i.porcentaje)}` : ''}. Para que la inversión quede activa, confirma tu participación con un código que te enviaremos a tu correo.</p></div>
-    <button class="btn btn-pri" data-aceptar="${escapar(i.cuenta_id)}">Aceptar con código</button>
+    <p>${escapar(tipoCuenta(i))}${i.porcentaje != null ? ` · tu participación: ${pctTxt(i.porcentaje)}` : ''}. Para que la inversión quede activa, confirma tu participación${CON_CODIGO ? ' con un código que te enviaremos a tu correo' : ' aquí'}.</p></div>
+    <button class="btn btn-pri" data-aceptar="${escapar(i.cuenta_id)}">${conCodigo('Aceptar')}</button>
   </section>`;
 
 const listaTitulares = (c) => `<ul class="pl-titulares">${c.titulares.map((x) => `<li><span class="${x.aceptado_at ? 'ok' : 'pend'}">${x.aceptado_at ? '✓' : '…'}</span> ${escapar(x.nombre || x.email || '')}${c.tipo === 'mancomunada' && x.porcentaje != null ? ` <span class="muted">${pctTxt(x.porcentaje)}</span>` : ''}${x.aceptado_at ? '' : ' <span class="muted">· falta aceptar</span>'}</li>`).join('')}</ul>`;
@@ -519,7 +524,7 @@ async function vistaInversion(id) {
     const cbOk = e.target.closest('[data-cambio-aceptar]');
     if (cbOk) {
       const ok = await pedirCodigo({
-        titulo: 'Acepta el cambio con tu código',
+        titulo: CON_CODIGO ? 'Acepta el cambio con tu código' : 'Acepta el cambio',
         texto: 'Al confirmar, aceptas los datos nuevos de esta inversión mancomunada y que el cambio se agregue como anexo a tu ficha de cliente. Se aplicará cuando todos los titulares lo acepten.',
         accion: () => aceptarCambioCuenta(cbOk.dataset.cambioAceptar),
       });
@@ -554,7 +559,7 @@ function tarjetaCambios(c, lista, u) {
       <h2>${acepto ? 'Esperando la aceptación de los demás titulares' : 'Revisa y acepta el cambio'}</h2>
       <p class="muted">Propuesto por ${escapar(pendiente.propuesto_por_nombre || 'un titular')} el ${fechaCorta(pendiente.created_at)}. Se aplicará cuando todos lo acepten${faltan.length ? `; falta: ${escapar(faltan.join(', '))}` : ''}. Mientras tanto se mantienen los datos vigentes.</p>
       ${tabla(pendiente)}
-      <div class="pl-acc">${acepto ? '' : `<button class="btn btn-pri" data-cambio-aceptar="${escapar(pendiente.id)}">Aceptar con código</button>`}
+      <div class="pl-acc">${acepto ? '' : `<button class="btn btn-pri" data-cambio-aceptar="${escapar(pendiente.id)}">${conCodigo('Aceptar')}</button>`}
         <button class="btn btn-sec" data-cambio-pdf="${escapar(pendiente.id)}">Ver anexo del cambio</button>
         <button class="btn btn-link" data-cambio-rechazar="${escapar(pendiente.id)}">${pendiente.propuesto_por === u.id ? 'Cancelar el cambio' : 'Rechazar el cambio'}</button></div>
     </section>`;
@@ -580,14 +585,14 @@ async function vistaModificarCuenta(id) {
     pantallas: PANTALLAS_CAMBIO_CUENTA, etapas: ETAPAS_CAMBIO_CUENTA, grupo: 'cuenta',
     claveBorrador: `gf_cambio_cuenta_${id}`, subtitulo: `Modificar inversión ${c.codigo}`, acciones: accionesUsuario(u),
     inicial: (borrador) => ({ ...structuredClone(c.datos || {}), ...(borrador || {}), tipo_titularidad: 'mancomunada', modificando: true, acepta_anexo: true }),
-    textoEnviar: 'Proponer con código',
+    textoEnviar: conCodigo('Proponer'),
     alEnviar: async (f) => {
       const datos = structuredClone(f.datos);
       const lista = cambiosCuenta(c.datos, datos);
       if (!lista.length) { aviso('No cambiaste ningún dato', 'error'); return false; }
       let r;
       const ok = await pedirCodigo({
-        titulo: 'Confirma el cambio con tu código',
+        titulo: CON_CODIGO ? 'Confirma el cambio con tu código' : 'Confirma el cambio',
         texto: `Propones cambiar ${lista.length === 1 ? '1 dato' : `${lista.length} datos`} de la inversión ${c.codigo}. Se aplicará cuando todos los titulares lo acepten:`,
         detalle: `<ul class="lista-cambios">${lista.slice(0, 6).map((x) => `<li><strong>${escapar(x.label)}</strong>: ${escapar(x.despues || '(vacío)')}</li>`).join('')}${lista.length > 6 ? `<li class="muted">y ${lista.length - 6} más</li>` : ''}</ul>`,
         accion: async () => { r = await proponerCambioCuenta(id, datos, lista, f.archivos); },
@@ -597,7 +602,7 @@ async function vistaModificarCuenta(id) {
       const aplicado = r?.estado === 'aplicado';
       marco(`<div class="tarjeta exito"><div class="check" aria-hidden="true">✓</div>
         <h1>${aplicado ? 'Cambio aplicado' : 'Propusiste el cambio'}</h1>
-        <p>${aplicado ? 'La inversión ya tiene los datos nuevos.' : 'Quedó registrado con tu código, fecha y hora. Los demás titulares lo verán en su plataforma y lo aceptarán con su propio código; cuando todos lo acepten, la inversión tomará los datos nuevos.'}</p>
+        <p>${aplicado ? 'La inversión ya tiene los datos nuevos.' : `Quedó registrado con tu ${CON_CODIGO ? 'código' : 'usuario'}, fecha y hora. Los demás titulares lo verán en su plataforma y lo aceptarán${CON_CODIGO ? ' con su propio código' : ''}; cuando todos lo acepten, la inversión tomará los datos nuevos.`}</p>
         <div class="acciones"><a class="btn btn-pri" href="#/inversion/${escapar(id)}">Volver a la inversión</a></div></div>`, { subtitulo: `Modificar inversión ${c.codigo}` });
       return true;
     },
@@ -623,7 +628,9 @@ function confirmar({ titulo, texto, boton = 'Confirmar' }) {
 }
 
 // Diálogo para confirmar con el código de 6 dígitos enviado al correo. Devuelve true si la acción se completó.
+// Con el código apagado (sin correo propio todavía), solo pide confirmar con un botón.
 function pedirCodigo({ titulo, texto, accion, detalle = '' }) {
+  if (!CON_CODIGO) return pedirConfirmacion({ titulo, texto, accion, detalle });
   return new Promise((resolver) => {
     const dlg = document.createElement('dialog');
     dlg.className = 'dlg-legal dlg-codigo';
@@ -662,6 +669,31 @@ function pedirCodigo({ titulo, texto, accion, detalle = '' }) {
   });
 }
 
+function pedirConfirmacion({ titulo, texto, accion, detalle = '' }) {
+  return new Promise((resolver) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-legal dlg-codigo';
+    dlg.innerHTML = `<div class="dlg-cuerpo">
+      <h2>${escapar(titulo)}</h2><p>${escapar(texto)}</p>${detalle}
+      <p class="muted">Quedará registrado con tu usuario, la fecha y la hora.</p>
+      <p class="cod-error" id="cod-error" hidden></p>
+    </div>
+    <div class="dlg-pie"><span></span><button type="button" class="btn btn-sec" data-cancelar>Cancelar</button><button type="button" class="btn btn-pri" data-confirmar>Confirmar</button></div>`;
+    document.body.append(dlg);
+    const cerrar = (v) => { dlg.close(); dlg.remove(); resolver(v); };
+    dlg.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-cancelar]')) return cerrar(false);
+      const b = e.target.closest('[data-confirmar]'); if (!b) return;
+      const er = $('#cod-error', dlg);
+      b.disabled = true; er.hidden = true;
+      try { await accion(); cerrar(true); } catch (err) { er.hidden = false; er.textContent = err.message; b.disabled = false; }
+    });
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(false); });
+    dlg.showModal();
+    dlg.querySelector('[data-confirmar]').focus();
+  });
+}
+
 // ---------------- Actualización de datos (anexo de la ficha, con código) ----------------
 async function vistaActualizarDatos() {
   const u = await sesionActual();
@@ -675,7 +707,7 @@ async function vistaActualizarDatos() {
   const form = vistaFlujo({
     pantallas, etapas: ETAPAS, grupo: 'cliente',
     claveBorrador: `gf_actualizacion_borrador_${u.id}`, subtitulo: 'Actualizar mis datos', acciones: accionesUsuario(u),
-    textoEnviar: 'Guardar con código',
+    textoEnviar: conCodigo('Guardar'),
     inicial: (borrador) => ({ ...ficha.datos, ...(borrador || {}), ...Object.fromEntries(BLOQUEADOS.filter((k) => lleno(ficha.datos[k])).map((k) => [k, ficha.datos[k]])), email: ficha.email }),
     alEnviar: async (f) => {
       const datos = structuredClone(f.datos);
@@ -690,7 +722,7 @@ async function vistaActualizarDatos() {
         accion: async () => { r = await actualizarMisDatos(datos, cambios, f.archivos); },
       });
       if (!ok) return false;
-      vistaDatosActualizados({ id: r.id, created_at: new Date().toISOString(), cambios, datos_nuevos: datos, constancia: { email: ficha.email, aceptado_at: new Date().toISOString() }, ficha });
+      vistaDatosActualizados({ id: r.id, created_at: new Date().toISOString(), cambios, datos_nuevos: datos, constancia: { metodo: CON_CODIGO ? 'codigo_correo' : 'confirmacion_plataforma', email: ficha.email, aceptado_at: new Date().toISOString() }, ficha });
       return true;
     },
   });
@@ -721,7 +753,7 @@ function vistaDatosActualizados(act) {
     <div class="tarjeta exito">
       <div class="check" aria-hidden="true">✓</div>
       <h1>Actualizaste tus datos</h1>
-      <p>Tu ficha de cliente ya tiene los datos nuevos. El cambio quedó registrado como anexo, con tu confirmación por código, fecha y hora. Nuestro equipo lo revisará y te escribirá si necesita algún sustento.</p>
+      <p>Tu ficha de cliente ya tiene los datos nuevos. El cambio quedó registrado como anexo, con tu confirmación${CON_CODIGO ? ' por código' : ''}, fecha y hora. Nuestro equipo lo revisará y te escribirá si necesita algún sustento.</p>
       <div class="acciones"><a class="btn btn-pri" href="#/inversion/individual">Ver mi ficha</a><button class="btn btn-sec" id="b-act-pdf">Descargar anexo (PDF)</button></div>
     </div>`, { subtitulo: 'Actualizar mis datos' });
   $('#b-act-pdf').onclick = async () => (await pdf()).descargarAnexoActualizacion(act);
@@ -737,7 +769,7 @@ async function vistaAbrirCuenta() {
     pantallas: PANTALLAS_CUENTA, etapas: ETAPAS_CUENTA, grupo: 'cuenta',
     claveBorrador: `gf_cuenta_borrador_${u.id}`, subtitulo: 'Nueva inversión mancomunada', acciones: accionesUsuario(u),
     inicial: (borrador) => ({ ...(borrador || {}), tipo_titularidad: 'mancomunada' }),
-    textoEnviar: 'Aceptar con código',
+    textoEnviar: conCodigo('Aceptar'),
     alEnviar: async (form) => {
       let r;
       const ok = await pedirCodigo({
@@ -759,8 +791,8 @@ function vistaCuentaAbierta(r, datos) {
     <div class="tarjeta exito">
       <div class="check" aria-hidden="true">✓</div>
       <h1>Agregaste tu inversión mancomunada</h1>
-      <p>Quedó registrada como anexo de tu ficha de cliente, con tu aceptación por código, fecha y hora.</p>
-      ${manc ? `<p><strong>Falta que cada cotitular la acepte.</strong> Si aún no es cliente, debe crear su usuario con el correo que indicaste (${escapar((datos.cotitulares || []).map((c) => c.email).filter(Boolean).join(', '))}) y llenar su ficha de cliente. Luego verá la invitación en su plataforma y la aceptará con su propio código. Mientras tanto, la inversión quedará pendiente; recibirá su código cuando todos la hayan aceptado.</p>` : '<p>Nuestro equipo la revisará y te avisaremos cuando esté activa.</p>'}
+      <p>Quedó registrada como anexo de tu ficha de cliente, con tu aceptación${CON_CODIGO ? ' por código' : ''}, fecha y hora.</p>
+      ${manc ? `<p><strong>Falta que cada cotitular la acepte.</strong> Si aún no es cliente, debe crear su usuario con el correo que indicaste (${escapar((datos.cotitulares || []).map((c) => c.email).filter(Boolean).join(', '))}) y llenar su ficha de cliente. Luego verá la invitación en su plataforma y la aceptará${CON_CODIGO ? ' con su propio código' : ''}. Mientras tanto, la inversión quedará pendiente; recibirá su código cuando todos la hayan aceptado.</p>` : '<p>Nuestro equipo la revisará y te avisaremos cuando esté activa.</p>'}
       <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a></div>
     </div>`, { subtitulo: 'Nueva inversión mancomunada' });
 }
@@ -1174,4 +1206,5 @@ window.addEventListener('hashchange', router);
 alCambiarSesion((evento) => { if (evento === 'PASSWORD_RECOVERY') location.hash = '#/nueva-clave'; });
 // Tras confirmar el correo o cambiar la contraseña, Supabase vuelve con ?code=…; se limpia de la barra de direcciones.
 if (new URLSearchParams(location.search).has('code')) setTimeout(() => history.replaceState(null, '', location.pathname + location.hash), 1500);
-router();
+// Lee el interruptor del código antes de pintar (si falla, queda encendido como antes).
+codigoPorCorreo().then((v) => { CON_CODIGO = v; }).catch(() => {}).finally(router);

@@ -8,7 +8,7 @@ OUT=instalar_todo.sql
   echo "-- ============================================================================"
   echo "-- Global Funding · INSTALACIÓN COMPLETA DE LA BASE DE DATOS (un solo paso)"
   echo "-- Supabase → SQL Editor → New query → pega TODO este archivo → Run."
-  echo "-- Úsalo en un proyecto NUEVO. Incluye, en orden: schema.sql, las migraciones 002 a 011"
+  echo "-- Úsalo en un proyecto NUEVO. Incluye, en orden: schema.sql, las migraciones 002 a 012"
   echo "-- de la plataforma y las tablas de la web (prospectos y reclamaciones)."
   echo "-- Generado con: sh supabase/armar_instalacion.sh (no editar a mano)."
   echo "-- ============================================================================"

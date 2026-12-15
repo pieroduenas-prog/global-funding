@@ -7,6 +7,15 @@ import fRegular from './assets/fonts/Manrope-Regular.ttf?url';
 import fSemi from './assets/fonts/Manrope-SemiBold.ttf?url';
 import fBold from './assets/fonts/Manrope-Bold.ttf?url';
 
+// Cómo aceptó un titular: con código por correo o, mientras el código está apagado, con el botón
+// "Confirmar" desde su usuario en la plataforma (constancia.metodo = 'confirmacion_plataforma').
+function comoAcepto(constancia, email, fecha) {
+  const cuando = fmtFechaHora(fecha);
+  if (constancia?.metodo === 'confirmacion_plataforma') return `Confirmó desde su usuario en la plataforma (${email || 'su correo'}) el ${cuando}`;
+  return `Aceptó con código enviado a ${email || 'su correo'} el ${cuando}`;
+}
+const NOTA_ACEPTACION = 'Cada aceptación se registró cuando el titular la confirmó desde su usuario en la plataforma (o con el código de verificación enviado a su correo electrónico registrado, cuando se indica), como manifestación de voluntad expresa por medio electrónico. No requiere firma manuscrita ni nueva firma de la ficha.';
+
 const C = {
   azul: '#0F2D48', azul2: '#34658E', gris: '#4D4B4B', grisMedio: '#7A8594',
   grisClaro: '#C5CDD6', fondo: '#F4F6F8', fondo2: '#EEF2F6', linea: '#DDE3EA',
@@ -259,7 +268,7 @@ export async function construirAnexoCuenta(c, { interno = false } = {}) {
   const contenido = [{
     text: c.inicial
       ? 'Inversión individual registrada con la ficha de registro de cliente del titular. Sus datos forman parte de dicha ficha y se aceptan con la firma de la ficha.'
-      : 'Anexo a la ficha de registro de cliente de cada titular. Se incorpora conforme a la autorización otorgada en dicha ficha y se acepta mediante un código de verificación enviado al correo electrónico registrado de cada titular.',
+      : 'Anexo a la ficha de registro de cliente de cada titular. Se incorpora conforme a la autorización otorgada en dicha ficha y se acepta mediante la confirmación electrónica de cada titular desde su usuario en la plataforma.',
     fontSize: 7.5, color: C.grisMedio, margin: [0, 2, 0, 8], lineHeight: 1.2,
   }];
   let n = 0;
@@ -278,11 +287,11 @@ export async function construirAnexoCuenta(c, { interno = false } = {}) {
     c.titulares.map((t) => [
       t.nombre, `${t.tipo_documento} ${t.numero_documento}`, t.rol === 'titular' ? 'Titular' : 'Cotitular',
       c.tipo === 'mancomunada' ? (t.porcentaje != null ? `${t.porcentaje} %` : '') : '100 %',
-      t.constancia?.metodo === 'ficha_cliente' ? 'Registrada con su ficha de registro de cliente (firma de la ficha)' : t.aceptado_at ? `Aceptó con código enviado a ${t.constancia?.email || t.email || 'su correo'} el ${fmtFechaHora(t.aceptado_at)}` : 'Pendiente',
+      t.constancia?.metodo === 'ficha_cliente' ? 'Registrada con su ficha de registro de cliente (firma de la ficha)' : t.aceptado_at ? comoAcepto(t.constancia, t.constancia?.email || t.email, t.aceptado_at) : 'Pendiente',
     ]),
   ));
   if (!c.inicial) contenido.push({
-    text: 'Cada aceptación se registró al ingresar el código de verificación enviado al correo electrónico registrado del titular, como manifestación de voluntad expresa por medio electrónico. No requiere firma manuscrita ni nueva firma de la ficha.',
+    text: NOTA_ACEPTACION,
     fontSize: 7, color: C.grisMedio, margin: [0, 2, 0, 0], lineHeight: 1.2,
   });
   const estados = { pendiente_cotitulares: 'Pendiente de cotitulares', por_revisar: 'En revisión', activa: 'Activa', observada: 'Observada', anulada: 'Anulada' };
@@ -308,7 +317,7 @@ export async function construirAnexoActualizacion(a, { interno = false } = {}) {
   const d = a.datos_nuevos || {};
   const contenido = [
     {
-      text: 'Anexo a la ficha de registro de cliente. El cliente actualizó los datos indicados desde la plataforma del inversionista, conforme a la autorización otorgada en dicha ficha, y confirmó la actualización mediante un código de verificación enviado a su correo electrónico registrado. Los demás datos de la ficha se mantienen sin cambios.',
+      text: 'Anexo a la ficha de registro de cliente. El cliente actualizó los datos indicados desde la plataforma del inversionista, conforme a la autorización otorgada en dicha ficha, y confirmó la actualización desde su usuario en la plataforma. Los demás datos de la ficha se mantienen sin cambios.',
       fontSize: 7.5, color: C.grisMedio, margin: [0, 2, 0, 8], lineHeight: 1.2,
     },
     encabezadoSeccion(1, 'Datos actualizados'),
@@ -326,7 +335,7 @@ export async function construirAnexoActualizacion(a, { interno = false } = {}) {
     },
     encabezadoSeccion(2, 'Confirmación'),
     {
-      text: `Confirmado con el código enviado a ${a.constancia?.email || f.email || 'su correo'} el ${fmtFechaHora(a.constancia?.aceptado_at || a.created_at)}, como manifestación de voluntad expresa por medio electrónico. No requiere firma manuscrita ni nueva firma de la ficha.`,
+      text: `${comoAcepto(a.constancia, a.constancia?.email || f.email, a.constancia?.aceptado_at || a.created_at).replace('Aceptó', 'Confirmado').replace('Confirmó', 'Confirmado')}, como manifestación de voluntad expresa por medio electrónico. No requiere firma manuscrita ni nueva firma de la ficha.`,
       fontSize: 8, color: C.gris, lineHeight: 1.25,
     },
   ];
@@ -347,7 +356,7 @@ export async function construirAnexoCambioCuenta(cb, { interno = false } = {}) {
   const estados = { pendiente: 'Pendiente de aceptación', aplicado: 'Aplicado', rechazado: 'Sin efecto' };
   const contenido = [
     {
-      text: 'Anexo a la ficha de registro de cliente de cada titular. Los titulares modificaron los datos indicados de esta inversión mancomunada desde la plataforma del inversionista, conforme a la autorización otorgada en dichas fichas. El cambio se aplica cuando todos los titulares lo aceptan mediante un código de verificación enviado a su correo electrónico registrado. Los demás datos de la inversión se mantienen sin cambios.',
+      text: 'Anexo a la ficha de registro de cliente de cada titular. Los titulares modificaron los datos indicados de esta inversión mancomunada desde la plataforma del inversionista, conforme a la autorización otorgada en dichas fichas. El cambio se aplica cuando todos los titulares lo aceptan desde su usuario en la plataforma. Los demás datos de la inversión se mantienen sin cambios.',
       fontSize: 7.5, color: C.grisMedio, margin: [0, 2, 0, 8], lineHeight: 1.2,
     },
     encabezadoSeccion(1, 'Datos modificados'),
@@ -367,12 +376,12 @@ export async function construirAnexoCambioCuenta(cb, { interno = false } = {}) {
     tablaSimple(['Titular', 'Documento', 'Aceptación'], c.titulares.map((t) => {
       const a = (cb.aceptaciones || []).find((x) => x.user_id && x.user_id === t.user_id);
       return [t.nombre, `${t.tipo_documento} ${t.numero_documento}`,
-        a ? `Aceptó con código enviado a ${a.email || t.email || 'su correo'} el ${fmtFechaHora(a.aceptado_at)}` : cb.estado === 'rechazado' ? '—' : 'Pendiente'];
+        a ? comoAcepto(a, a.email || t.email, a.aceptado_at) : cb.estado === 'rechazado' ? '—' : 'Pendiente'];
     })),
     {
       text: cb.estado === 'rechazado'
         ? `El cambio quedó sin efecto el ${fmtFechaHora(cb.rechazado_at)}${cb.rechazado_por_nombre ? `, a pedido de ${cb.rechazado_por_nombre}` : ''}. La inversión mantiene sus datos anteriores.`
-        : 'Cada aceptación se registró al ingresar el código de verificación enviado al correo electrónico registrado del titular, como manifestación de voluntad expresa por medio electrónico. No requiere firma manuscrita ni nueva firma de la ficha.',
+        : NOTA_ACEPTACION,
       fontSize: 7, color: C.grisMedio, margin: [0, 2, 0, 0], lineHeight: 1.2,
     },
   ];

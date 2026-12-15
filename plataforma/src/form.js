@@ -1,6 +1,7 @@
 // Renderiza el formulario a partir de SECCIONES y mantiene el estado en un objeto plano.
 import { SECCIONES, visible, esRequerido, valoresIniciales, validar, seccionesDe } from './schema.js';
 import { ILUSTRACIONES, ICONOS, ARTE, FOTOS } from './ilustraciones.js';
+import { PREFIJOS, separarCelular } from './prefijos.js';
 
 // Índice id de campo → { campo, seccion } para armar pantallas con campos de distintas secciones.
 const INDICE = {};
@@ -175,6 +176,22 @@ export function crearFormulario(contenedor, { interno = false, onCambio, pantall
         const boton = h('label', { class: 'btn btn-sec btn-mini archivo-btn', for: id, text: 'Elegir archivo o tomar foto' });
         pintarEstado();
         return { input: h('div', { class: 'archivo' }, input, boton, estado), id: null };
+      }
+      case 'celular': {
+        // Código de país + número. Se guarda como "+51 987654321" (igual que en la página web).
+        const ini = separarCelular(val);
+        const sel = h('select', { class: 'celular-pais', 'aria-label': 'Código de país', autocomplete: 'tel-country-code' },
+          PREFIJOS.map(([iso, pre, nombre]) => h('option', { value: iso, 'data-prefijo': pre, text: `${nombre} (${pre})`, selected: iso === ini.pais })));
+        const num = h('input', { id, type: 'tel', inputmode: 'numeric', autocomplete: 'off', value: ini.numero });
+        const guardar = () => {
+          num.value = num.value.replace(/\D/g, '').slice(0, sel.value === 'PE' ? 9 : 14);
+          obj[c.id] = num.value ? `${sel.selectedOptions[0].dataset.prefijo} ${num.value}` : '';
+          refrescar();
+          onCambio && onCambio(datos);
+        };
+        num.addEventListener('input', guardar);
+        sel.addEventListener('change', guardar);
+        return { input: h('div', { class: 'celular-grupo' }, sel, num), id };
       }
       case 'textarea':
         return { input: h('textarea', { id, rows: 3, oninput: (e) => { obj[c.id] = e.target.value; onCambio && onCambio(datos); } }, val || ''), id };
