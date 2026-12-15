@@ -5,4 +5,6 @@
 window.GF_CONFIG = {
   supabaseUrl: '',
   supabaseAnonKey: '',
+  // Número de WhatsApp de los asesores, con código de país y sin espacios ni signos (ej. 51987654321).
+  whatsapp: '51907857090',
 };

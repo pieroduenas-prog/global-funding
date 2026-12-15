@@ -15,7 +15,6 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
   if (!form) return;
   const ok = document.getElementById("cita-ok");
   const slides = form.querySelectorAll(".lead-form__slide");
-  const pasoTxt = document.getElementById("cita-paso");
   const btnSig = form.querySelector("[data-siguiente]");
   const btnAtras = form.querySelector("[data-atras]");
   const btn = form.querySelector("button[type=submit]");
@@ -39,7 +38,6 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
 
   const irA = (n) => {
     slides.forEach((s) => { s.hidden = s.dataset.paso !== String(n); });
-    pasoTxt.textContent = n;
     const primero = form.querySelector(`[data-paso="${n}"] input`);
     if (primero) primero.focus({ preventScroll: true });
   };
@@ -111,18 +109,45 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
       origen: "web",
       estado: "nuevo",
     };
-    if (!conectado) {
-      console.warn("[Global Funding] Supabase no está configurado en config.js: el prospecto no se guardó.", prospecto);
-      error.textContent = "Por ahora no pudimos registrar su solicitud. Inténtelo más tarde.";
+    const numeroWa = String(cfg.whatsapp || "").replace(/\D/g, "");
+    if (!numeroWa) {
+      console.warn("[Global Funding] Falta el número de WhatsApp en config.js.");
+      error.textContent = "Por ahora no pudimos abrir WhatsApp. Escríbanos a inversionista@globalfunding.com.pe.";
       error.hidden = false;
       return;
     }
-    btn.dataset.enviando = "1";
-    btn.disabled = true;
-    const texto = btn.innerHTML;
-    btn.textContent = "Enviando…";
+    // Mensaje prellenado para el asesor
+    const rango = form.querySelector("[name=monto_rango]:checked").closest(".opcion").textContent.trim();
+    const mensaje = `Hola, soy ${prospecto.nombre} (${prospecto.tipo_documento} ${prospecto.numero_documento}). ` +
+      `Quisiera conversar con un asesor de Global Funding. Monto que pienso invertir: ${rango}.`;
+    const urlWa = `https://wa.me/${numeroWa}?text=${encodeURIComponent(mensaje)}`;
+    ok.querySelector("[data-wa-link]").href = urlWa;
+    // Se abre en el mismo clic (si no, el navegador lo bloquea como ventana emergente)
+    const ventana = window.open(urlWa, "_blank");
+    if (ventana) ventana.opener = null;
+    // Prellenado de la ficha (autorización 4 de la declaración): datos no sensibles
+    try {
+      const previo = JSON.parse(localStorage.getItem("gf_ficha_borrador") || "null") || {};
+      localStorage.setItem("gf_ficha_borrador", JSON.stringify({
+        ...previo,
+        tipo_documento: prospecto.tipo_documento,
+        numero_documento: prospecto.numero_documento,
+        celular: prospecto.celular,
+        ...(prospecto.email ? { email: prospecto.email } : {}),
+      }));
+    } catch { /* sin almacenamiento */ }
+    form.hidden = true;
+    ok.hidden = false;
+    ok.focus();
+    if (!ventana) location.href = urlWa;
+    // Guarda el prospecto en Supabase sin bloquear la conversación
+    if (!conectado) {
+      console.warn("[Global Funding] Supabase no está configurado en config.js: el prospecto no se guardó.", prospecto);
+      return;
+    }
     try {
       const r = await fetch(`${cfg.supabaseUrl.replace(/\/$/, "")}/rest/v1/prospectos`, {
+        keepalive: true,
         method: "POST",
         headers: {
           apikey: cfg.supabaseAnonKey,
@@ -133,28 +158,8 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
         body: JSON.stringify(prospecto),
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      // Autorización 4 de la declaración: estos datos no sensibles prellenan la ficha (mismo dominio).
-      try {
-        const previo = JSON.parse(localStorage.getItem("gf_ficha_borrador") || "null") || {};
-        localStorage.setItem("gf_ficha_borrador", JSON.stringify({
-          ...previo,
-          tipo_documento: prospecto.tipo_documento,
-          numero_documento: prospecto.numero_documento,
-          celular: prospecto.celular,
-          ...(prospecto.email ? { email: prospecto.email } : {}),
-        }));
-      } catch { /* sin almacenamiento */ }
-      form.hidden = true;
-      ok.hidden = false;
-      ok.focus();
     } catch (err) {
       console.error("[Global Funding] No se pudo guardar el prospecto:", err);
-      error.textContent = "No pudimos enviar sus datos. Revise su conexión e inténtelo de nuevo.";
-      error.hidden = false;
-      btn.disabled = false;
-    } finally {
-      delete btn.dataset.enviando;
-      btn.innerHTML = texto;
     }
   });
 })();

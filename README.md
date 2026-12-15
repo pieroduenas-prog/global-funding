@@ -8,7 +8,7 @@ GitHub Pages desde la rama `main` (carpeta raíz).
 
 ## Formulario "Agende una reunión"
 
-El formulario del inicio capta prospectos (no es la inscripción como cliente) y
+El formulario del inicio ("Contacte a un asesor") capta prospectos y abre WhatsApp con un mensaje prellenado (número en `whatsapp` de config.js) (no es la inscripción como cliente) y
 los guarda en la tabla `prospectos` de Supabase, en el mismo proyecto que la ficha.
 Tiene 2 pasos: (1) nombres y apellidos, celular, tipo y número de documento y correo (opcional); (2) moneda y rango de monto
 a invertir, más la aceptación de los textos legales. Los rangos
