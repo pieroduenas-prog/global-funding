@@ -171,10 +171,16 @@ details.nota summary { cursor: pointer; font-weight: 600; color: var(--azul); }
 .etapas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .etapa-barra { display: block; height: 5px; border-radius: 99px; background: var(--linea); overflow: hidden; }
 .etapa-barra span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--azul), var(--azul-2)); border-radius: 99px; transition: width .35s; }
-.etapas li.hecha .etapa-barra span { width: 100% !important; }
+.etapas li.hecha .etapa-barra span, .etapas li.visitada .etapa-barra span { width: 100% !important; }
+.etapas li.visitada .etapa-barra span { opacity: .45; }
 .etapa-nombre { display: block; font-size: 11.5px; font-weight: 600; color: var(--gris-medio); margin-top: 6px; line-height: 1.3; }
 .etapas li.actual .etapa-nombre { color: var(--azul); font-weight: 800; }
 .etapas li.hecha .etapa-nombre { color: var(--azul-2); }
+/* Número de etapa y ✓ al completarla: muestra el avance de forma simple */
+.etapas { counter-reset: etapa; }
+.etapas li { counter-increment: etapa; }
+.etapa-nombre::before { content: counter(etapa) ". "; }
+.etapas li.hecha .etapa-nombre::before { content: "✓ "; font-weight: 800; }
 @media (max-width: 620px) {
   .etapa-nombre { display: none; }
   .etapas li.actual .etapa-nombre { display: block; position: absolute; }

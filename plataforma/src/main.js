@@ -122,10 +122,13 @@ function vistaFlujo(opts) {
     boton.disabled = false;
   };
 
+  let etapaMax = 0; // etapa más avanzada a la que llegó (para mostrar su avance si vuelve a revisar)
   const pintarPaso = ({ paso, pantalla: p, el, ultimo }) => {
+    etapaMax = Math.max(etapaMax, p.etapa);
     document.querySelectorAll('#p-etapas li').forEach((li) => {
       const i = Number(li.dataset.i);
-      li.className = i < p.etapa ? 'hecha' : i === p.etapa ? 'actual' : '';
+      li.className = i < p.etapa ? 'hecha' : i === p.etapa ? 'actual' : i <= etapaMax ? 'visitada' : '';
+      if (i !== p.etapa) li.querySelector('.etapa-barra span').style.width = '';
     });
     const enEtapa = pantallas.filter((x) => x.etapa === p.etapa);
     const pos = enEtapa.indexOf(p);

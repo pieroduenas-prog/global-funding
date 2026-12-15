@@ -3,7 +3,7 @@ import { soloAhorro } from './schema.js';
 // Cada pantalla de tipo 'pregunta' lista ids de campos definidos en schema.js.
 // Una pantalla se salta sola si su showIf es falso o si ninguno de sus campos aplica.
 
-export const ETAPAS = ['Información personal', 'Domicilio y situación tributaria', 'Situación laboral y financiera', 'Tu perfil', 'Tu inversión', 'Firma'];
+export const ETAPAS = ['Información personal', 'Domicilio y situación tributaria', 'Situación laboral y financiera', 'Tu perfil e inversión'];
 
 export const PANTALLAS = [
   {
@@ -102,36 +102,29 @@ export const PANTALLAS = [
   { tipo: 'pregunta', etapa: 3, titulo: '¿Qué parte de tu patrimonio quieres invertir?', campos: ['perfil_porcentaje', 'perfil_resultado'] },
   // Cuenta individual que se abre con la ficha (las mancomunadas se abren después, desde la plataforma).
   {
-    tipo: 'intro', etapa: 4, cuenta: true, ilustracion: 'inversion', foto: 'oficina', fotoPos: '60% 50%', boton: 'Continuar',
+    tipo: 'intro', etapa: 3, cuenta: true, ilustracion: 'inversion', foto: 'oficina', fotoPos: '60% 50%', boton: 'Continuar',
     titulo: 'Ahora, tu inversión individual.',
     texto: 'Con tu ficha quedas registrado para invertir de forma individual, a tu nombre. Cuéntanos si actuará un apoderado, en qué moneda invertirás y en qué cuentas bancarias te pagaremos.',
     puntos: [{ icono: 'documento', texto: 'Si luego quieres invertir con otras personas, podrás agregar una inversión mancomunada desde tu plataforma' }],
   },
-  { tipo: 'pregunta', etapa: 4, cuenta: true, titulo: '¿Actuará un apoderado en tus inversiones?', campos: ['tiene_apoderado'], ocultarEtiquetas: true },
+  { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿Actuará un apoderado en tus inversiones?', campos: ['tiene_apoderado'], ocultarEtiquetas: true },
   {
-    tipo: 'pregunta', etapa: 4, cuenta: true, titulo: 'Datos de tu apoderado',
+    tipo: 'pregunta', etapa: 3, cuenta: true, titulo: 'Datos de tu apoderado',
     campos: ['apoderado_nombre', 'apoderado_tipo_documento', 'apoderado_numero_documento', 'apoderado_fecha_nacimiento', 'apoderado_nacionalidad', 'apoderado_celular', 'apoderado_email'],
   },
   {
-    tipo: 'pregunta', etapa: 4, cuenta: true, titulo: 'Domicilio y poder de tu apoderado',
+    tipo: 'pregunta', etapa: 3, cuenta: true, titulo: 'Domicilio y poder de tu apoderado',
     campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
   },
-  { tipo: 'pregunta', etapa: 4, cuenta: true, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen', 'monto_usd'] },
-  { tipo: 'pregunta', etapa: 4, cuenta: true, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titular', 'cuentas_bancarias'] },
+  { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen', 'monto_usd'] },
+  { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titular', 'cuentas_bancarias'] },
   {
-    tipo: 'intro', etapa: 5, ilustracion: 'firma', foto: 'sala', fotoPos: '50% 85%', boton: 'Continuar',
-    titulo: 'Último paso: revisa y firma.',
-    texto: 'Confirma tus declaraciones y envía tu ficha. Te llegará por correo para firmarla digitalmente con Keynua, sin imprimir nada.',
-    puntos: [
-      { icono: 'documento', texto: 'Antes de firmar, revisa con atención la ficha y sus anexos que te enviaremos por correo' },
-    ],
-  },
-  {
-    tipo: 'pregunta', etapa: 5, id: 'declaraciones', titulo: 'Declaraciones juradas',
+    tipo: 'pregunta', etapa: 3, id: 'declaraciones', titulo: 'Declaraciones juradas',
+    sub: 'Último paso: confirma tus declaraciones y envía tu ficha. Te llegará por correo para firmarla digitalmente.',
     campos: ['dj_veracidad', 'dj_origen_licito', 'dj_residencia_fiscal', 'dj_beneficiario_final'],
   },
   {
-    tipo: 'pregunta', etapa: 5, id: 'autorizaciones', titulo: 'Autorizaciones', final: true,
+    tipo: 'pregunta', etapa: 3, id: 'autorizaciones', titulo: 'Autorizaciones', final: true,
     campos: ['autoriza_datos', 'autoriza_cuentas', 'autoriza_comercial', 'lugar_firma', 'fecha_firma', 'info_revision'],
   },
 ];
