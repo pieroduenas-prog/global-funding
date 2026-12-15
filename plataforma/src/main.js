@@ -462,8 +462,9 @@ async function vistaInversion(id) {
         <h2>${escapar(tipoCuenta(c))}</h2>
         <p><span class="pill p-${t}">${escapar(e)}</span></p>
         ${listaTitulares(c)}
-        <p class="muted pl-mini">${escapar(resumenMancomunada(c))}</p></div>
-        <div class="pl-acc"><a class="btn btn-pri" href="#/mis-datos">Actualizar mis datos</a><button class="btn btn-sec" data-anexo>Descargar anexo</button></div>
+        <p class="muted pl-mini">${escapar(resumenMancomunada(c))}</p>
+        <p class="muted pl-mini">Tus datos personales se actualizan desde tu <a href="#/inversion/individual">inversión individual</a>.</p></div>
+        <div class="pl-acc">${c.codigo && !cambios.some((x) => x.cuenta_id === c.id && x.estado === 'pendiente') ? `<a class="btn btn-pri" href="#/inversion/${escapar(c.id)}/modificar">Modificar datos de la inversión</a>` : ''}<button class="btn btn-sec" data-anexo>Descargar anexo</button></div>
       </section>
       ${tarjetaCambios(c, cambios.filter((x) => x.cuenta_id === c.id), u)}
       ${proximamente('mancomunadas')}`;
@@ -512,12 +513,6 @@ function tarjetaCambios(c, lista, u) {
       <div class="pl-acc">${acepto ? '' : `<button class="btn btn-pri" data-cambio-aceptar="${escapar(pendiente.id)}">Aceptar con código</button>`}
         <button class="btn btn-sec" data-cambio-pdf="${escapar(pendiente.id)}">Ver anexo del cambio</button>
         <button class="btn btn-link" data-cambio-rechazar="${escapar(pendiente.id)}">${pendiente.propuesto_por === u.id ? 'Cancelar el cambio' : 'Rechazar el cambio'}</button></div>
-    </section>`;
-  } else if (c.codigo) {
-    html = `<section class="pl-card pl-cambio pl-cambio-nuevo">
-      <div><span class="eyebrow">Datos de esta inversión</span>
-      <p>¿Cambió el apoderado, la moneda o las cuentas bancarias? Propón el cambio; se aplicará cuando todos los titulares lo acepten con su código.</p></div>
-      <a class="btn btn-sec" href="#/inversion/${escapar(c.id)}/modificar">Modificar datos de la inversión</a>
     </section>`;
   }
   if (historial.length) {
