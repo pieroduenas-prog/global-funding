@@ -168,7 +168,7 @@ function firmas(d) {
   };
 }
 
-export async function construirDefinicion(d, { id, interno = false, estado } = {}) {
+export async function construirDefinicion(d, { id, folio: folioFicha, interno = false, estado } = {}) {
   await cargarFuentes();
   const contenido = [];
   let n = 0;
@@ -187,7 +187,7 @@ export async function construirDefinicion(d, { id, interno = false, estado } = {
   });
   contenido.push(...anexos(d));
 
-  const folio = id ? String(id).slice(0, 8).toUpperCase() : 'BORRADOR';
+  const folio = folioFicha || (id ? 'POR ASIGNAR' : 'BORRADOR');
   return marcoDoc({
     titulo: 'FICHA DE REGISTRO DE CLIENTE', sub: 'PERSONA NATURAL',
     linea: `Folio ${folio}${d.codigo_cliente ? `  ·  Cliente ${d.codigo_cliente}` : ''}${estado ? `  ·  ${estado}` : ''}`,
@@ -254,7 +254,7 @@ const fmtFechaHora = (v) => (v ? new Date(v).toLocaleString('es-PE', { dateStyle
 export async function construirAnexoCuenta(c, { interno = false } = {}) {
   await cargarFuentes();
   const d = c.datos || {};
-  const num = String(c.numero).padStart(4, '0');
+  const num = c.codigo || 'CÓDIGO PENDIENTE';
   const titular = c.titulares.find((t) => t.rol === 'titular') || c.titulares[0] || {};
   const contenido = [{
     text: c.inicial
@@ -287,18 +287,18 @@ export async function construirAnexoCuenta(c, { interno = false } = {}) {
   });
   const estados = { pendiente_cotitulares: 'Pendiente de cotitulares', por_revisar: 'En revisión', activa: 'Activa', observada: 'Observada', anulada: 'Anulada' };
   return marcoDoc({
-    titulo: `ANEXO · INVERSIÓN N° ${num}`, sub: c.tipo === 'mancomunada' ? `INVERSIÓN MANCOMUNADA ${c.forma ? `(${c.forma})` : ''}` : 'INVERSIÓN INDIVIDUAL',
+    titulo: `ANEXO · INVERSIÓN ${num}`, sub: c.tipo === 'mancomunada' ? `INVERSIÓN MANCOMUNADA ${c.forma ? `(${c.forma})` : ''}` : 'INVERSIÓN INDIVIDUAL',
     linea: `Abierta el ${fmtFechaHora(c.created_at)}${interno ? `  ·  ${estados[c.estado] || c.estado}` : ''}`,
     nombre: c.titulares.map((t) => t.nombre).filter(Boolean).join(' · '), etiquetaNombre: c.titulares.length > 1 ? 'TITULARES' : 'TITULAR',
     doc: `${titular.tipo_documento || ''} ${titular.numero_documento || ''}`.trim(),
-    info: { title: `Anexo inversión N° ${num}`, subject: 'Anexo de registro de inversión' },
+    info: { title: `Anexo inversión ${num}`, subject: 'Anexo de registro de inversión' },
     contenido,
   });
 }
 
 export async function descargarAnexoCuenta(c, opts) {
   const def = await construirAnexoCuenta(c, opts);
-  pdfMake.createPdf(def).download(`GF_Anexo_Inversion_${String(c.numero).padStart(4, '0')}.pdf`);
+  pdfMake.createPdf(def).download(`GF_Anexo_Inversion_${c.codigo || 'pendiente'}.pdf`);
 }
 
 // ---------------- Anexo de actualización de datos ----------------

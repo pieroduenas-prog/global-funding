@@ -19,7 +19,7 @@ Todos los campos se definen en un solo archivo, `src/schema.js`: si cambias una 
 
 1. Crea un proyecto en [supabase.com](https://supabase.com) (región sugerida: São Paulo).
 2. **SQL Editor → New query**: pega el contenido de `supabase/schema.sql` y presiona **Run**. Crea la tabla `fichas_cliente`, la seguridad por filas y las vistas `v_reporte_crs` y `v_reporte_ubo`.
-3. Ejecuta también, en orden, `supabase/migrations/002_keynua.sql`, `003_documentos.sql`, `004_plataforma.sql`, `005_actualizaciones.sql` (actualización de datos) y `006_cuenta_inicial.sql` (la ficha abre la cuenta individual).
+3. Ejecuta también, en orden, `supabase/migrations/002_keynua.sql`, `003_documentos.sql`, `004_plataforma.sql`, `005_actualizaciones.sql` (actualización de datos) y `006_cuenta_inicial.sql` (la ficha abre la cuenta individual) y `007_codigos_modalidad.sql` (folio GF01 y códigos GF02).
 4. **Authentication → Sign In / Providers**: deja **activado** "Allow new users to sign up" y "Confirm email" (los clientes crean su usuario). El personal se crea en **Authentication → Users → Add user**.
 5. Autoriza a esas personas en el panel, corriendo en el SQL Editor (una vez por persona):
    ```sql

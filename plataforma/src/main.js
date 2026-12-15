@@ -300,8 +300,8 @@ async function vistaRegistro() {
     inicial: (borrador) => ({ ...(borrador || previa?.datos || {}), email: u.email }),
     alEnviar: async (form) => {
       const datos = structuredClone(form.datos);
-      const { id } = await enviarFicha(datos, form.archivos);
-      vistaEnviada(datos, id);
+      const { id, folio } = await enviarFicha(datos, form.archivos);
+      vistaEnviada(datos, id, folio);
     },
   });
   // El correo es el de su usuario: no se edita aquí.
@@ -309,18 +309,18 @@ async function vistaRegistro() {
   if (em) { em.readOnly = true; em.title = 'Es el correo de tu usuario'; }
 }
 
-function vistaEnviada(datos, id) {
+function vistaEnviada(datos, id, folio) {
   document.body.classList.remove('modo-flujo'); document.body.classList.add('modo-plataforma');
   marco(`
     <div class="tarjeta exito">
       <div class="check" aria-hidden="true">✓</div>
       <h1>¡Gracias, ${escapar(datos.nombres || '')}!</h1>
-      <p>Recibimos tu ficha de cliente. Folio <strong>${escapar(id.slice(0, 8).toUpperCase())}</strong>.</p>
+      <p>Recibimos tu ficha de cliente${folio ? `, folio <strong>${escapar(folio)}</strong>` : ''}.</p>
       <p>Revisaremos tus datos y te enviaremos la ficha con sus anexos a <strong>${escapar(datos.email || 'tu correo')}</strong> para que la firmes digitalmente con Keynua. No necesitas imprimir nada.</p><p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong> Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe.</p>
       <p>Con tu ficha quedas registrado para invertir de forma individual; ya lo puedes ver en tu plataforma. Si quieres invertir con otras personas, desde ahí puedes agregar una inversión mancomunada.</p>
       <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-pdf">Descargar copia en PDF</button></div>
     </div>`, { subtitulo: 'Ficha de cliente' });
-  $('#b-pdf').onclick = async () => (await pdf()).descargarPDF(datos, { id, estado: 'Enviada' });
+  $('#b-pdf').onclick = async () => (await pdf()).descargarPDF(datos, { id, folio, estado: 'Enviada' });
 }
 
 // ---------------- Plataforma del inversionista ----------------
@@ -330,11 +330,12 @@ const ESTADO_FICHA_CLIENTE = {
 };
 const ESTADOS_CUENTA = {
   pendiente_cotitulares: ['Pendiente de cotitulares', 'alerta'], por_revisar: ['En revisión', 'info'], activa: ['Activa', 'ok'],
-  observada: ['Observada', 'alerta'], anulada: ['Anulada', 'gris'],
+  observada: ['Observada', 'alerta'],
 };
 const FORMA = { Y: 'conjunta (Y)', O: 'indistinta (O)' };
 const tipoCuenta = (c) => (c.tipo === 'mancomunada' ? `Mancomunada ${FORMA[c.forma] || ''}` : 'Individual');
-const numCuenta = (n) => `N° ${String(n).padStart(4, '0')}`;
+// Código de la modalidad: GF01000001 (folio de la ficha) o GF02000001 (cuando todos los cotitulares aceptan).
+const codigoInv = (c) => c?.codigo || 'código pendiente';
 const fechaCorta = (v) => new Date(v).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const pctTxt = (v) => (v === '' || v == null ? '' : `${Number(v).toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`);
 
@@ -430,14 +431,14 @@ async function vistaInversion(id) {
     const ind = cuentas.find((c) => c.inicial) || null;
     $('.plataforma').innerHTML = `${volver}
       <section class="pl-card pl-det-cab">
-        <div><span class="eyebrow">Inversión individual${ind ? ` ${numCuenta(ind.numero)}` : ''}</span>
+        <div><span class="eyebrow">Inversión individual${ind?.codigo ? ` · ${escapar(ind.codigo)}` : ''}</span>
         <h2>${escapar(ficha.nombre_completo || '')}</h2>
         <p class="muted">${escapar([ficha.tipo_documento, ficha.numero_documento].filter(Boolean).join(' '))} · <span class="pill p-${tono}">${escapar(etq)}</span></p>
         ${acts.length ? `<p class="pl-act">Actualizaste tus datos el ${fechaCorta(acts[0].created_at)}. <button class="btn btn-link en-linea" data-act="${escapar(acts[0].id)}">Descargar anexo</button></p>` : ''}</div>
         <div class="pl-acc"><a class="btn btn-pri" href="#/mis-datos">Actualizar mis datos</a><button class="btn btn-sec" id="b-mi-pdf">Descargar mi ficha</button></div>
       </section>
       ${proximamente('individuales')}`;
-    $('#b-mi-pdf').onclick = async () => (await pdf()).descargarPDF(ficha.datos, { id: ficha.id, estado: etq });
+    $('#b-mi-pdf').onclick = async () => (await pdf()).descargarPDF(ficha.datos, { id: ficha.id, folio: ficha.folio, estado: etq });
   } else {
     const c = cuentas.find((x) => x.id === id);
     if (!c) { aviso('No encontramos esa inversión', 'error'); location.hash = '#/'; return; }
@@ -446,7 +447,7 @@ async function vistaInversion(id) {
     $('.plataforma').innerHTML = `${volver}
       ${inv ? tarjetaInvitacion(inv) : ''}
       <section class="pl-card pl-det-cab">
-        <div><span class="eyebrow">Inversión ${numCuenta(c.numero)}</span>
+        <div><span class="eyebrow">Inversión mancomunada · ${escapar(codigoInv(c))}</span>
         <h2>${escapar(tipoCuenta(c))}</h2>
         <p><span class="pill p-${t}">${escapar(e)}</span></p>
         ${listaTitulares(c)}</div>
@@ -609,9 +610,9 @@ function vistaCuentaAbierta(r, datos) {
   marco(`
     <div class="tarjeta exito">
       <div class="check" aria-hidden="true">✓</div>
-      <h1>Agregaste tu inversión ${numCuenta(r.numero)}</h1>
+      <h1>Agregaste tu inversión mancomunada</h1>
       <p>Quedó registrada como anexo de tu ficha de cliente, con tu aceptación por código, fecha y hora.</p>
-      ${manc ? `<p><strong>Falta que cada cotitular la acepte.</strong> Si aún no es cliente, debe crear su usuario con el correo que indicaste (${escapar((datos.cotitulares || []).map((c) => c.email).filter(Boolean).join(', '))}) y llenar su ficha de cliente. Luego verá la invitación en su plataforma y la aceptará con su propio código. Mientras tanto, la inversión quedará pendiente.</p>` : '<p>Nuestro equipo la revisará y te avisaremos cuando esté activa.</p>'}
+      ${manc ? `<p><strong>Falta que cada cotitular la acepte.</strong> Si aún no es cliente, debe crear su usuario con el correo que indicaste (${escapar((datos.cotitulares || []).map((c) => c.email).filter(Boolean).join(', '))}) y llenar su ficha de cliente. Luego verá la invitación en su plataforma y la aceptará con su propio código. Mientras tanto, la inversión quedará pendiente; recibirá su código cuando todos la hayan aceptado.</p>` : '<p>Nuestro equipo la revisará y te avisaremos cuando esté activa.</p>'}
       <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a></div>
     </div>`, { subtitulo: 'Nueva inversión mancomunada' });
 }
@@ -672,7 +673,7 @@ async function vistaCuentasAdmin(usuario) {
   try { cuentas = await listarCuentas(); } catch (err) { aviso(err.message, 'error'); }
   $('#filas').innerHTML = cuentas.length ? cuentas.map((c) => `
     <tr>
-      <td><strong>${numCuenta(c.numero)}</strong><div class="muted">${escapar(tipoCuenta(c))}${c.datos?.tiene_apoderado === 'si' ? ' · con apoderado' : ''}</div></td>
+      <td><strong>${escapar(codigoInv(c))}</strong><div class="muted">${escapar(tipoCuenta(c))}${c.datos?.tiene_apoderado === 'si' ? ' · con apoderado' : ''}</div></td>
       <td>${c.titulares.map((t) => `<div>${t.aceptado_at ? '✓' : '…'} ${t.ficha_id ? `<a href="#/admin/${escapar(t.ficha_id)}">${escapar(t.nombre || '')}</a>` : escapar(t.nombre || '')} <span class="muted">${escapar([t.tipo_documento, t.numero_documento].join(' '))}${c.tipo === 'mancomunada' ? ` · ${pctTxt(t.porcentaje)}` : ''}${t.aceptado_at ? '' : t.user_id ? ' · falta aceptar' : ' · aún no es cliente'}</span></div>`).join('')}</td>
       <td><select data-estado="${escapar(c.id)}">${Object.entries(ESTADOS_CUENTA).map(([v, [l]]) => `<option value="${v}" ${v === c.estado ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
       <td>${new Date(c.created_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
@@ -724,11 +725,11 @@ async function vistaLista(usuario) {
   try { fichas = await listarFichas(); } catch (err) { aviso(err.message, 'error'); }
   const pintar = () => {
     const q = $('#buscar').value.trim().toLowerCase();
-    const l = fichas.filter((f) => !q || `${f.nombre_completo} ${f.numero_documento}`.toLowerCase().includes(q));
+    const l = fichas.filter((f) => !q || `${f.nombre_completo} ${f.numero_documento} ${f.folio || ''}`.toLowerCase().includes(q));
     $('#filas').innerHTML = l.length ? l.map((f) => `
       <tr>
         <td><a href="#/admin/${f.id}">${escapar(f.nombre_completo || '(sin nombre)')}</a><div class="muted">${escapar(f.email || '')}</div></td>
-        <td>${escapar([f.tipo_documento, f.numero_documento].filter(Boolean).join(' '))}</td>
+        <td>${escapar([f.tipo_documento, f.numero_documento].filter(Boolean).join(' '))}${f.folio ? `<div class="muted">Folio ${escapar(f.folio)}</div>` : ''}</td>
         <td><span class="estado e-${escapar(f.estado)}">${escapar(etqEstado(f.estado))}</span></td>
         <td>${new Date(f.updated_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
         <td class="der"><button class="btn btn-link" data-pdf="${f.id}">PDF</button></td>
@@ -739,7 +740,7 @@ async function vistaLista(usuario) {
   $('#filas').onclick = async (e) => {
     const id = e.target.dataset.pdf; if (!id) return;
     const f = fichas.find((x) => x.id === id);
-    (await pdf()).descargarPDF(f.datos, { id, interno: true, estado: etqEstado(f.estado) });
+    (await pdf()).descargarPDF(f.datos, { id, folio: f.folio, interno: true, estado: etqEstado(f.estado) });
   };
   const hoy = new Date().toISOString().slice(0, 10);
   $('#x-crs').onclick = () => descargarCSV(`Reporte_CRS_${hoy}.csv`, COLUMNAS_CRS, filasCRS(fichas));
@@ -754,7 +755,7 @@ async function vistaEditor(id) {
   }
   marco(`
     <div class="lista-cab">
-      <div><a href="#/admin" class="volver">← Fichas</a><h1 id="tit">${escapar(registro?.nombre_completo || 'Nueva ficha')}</h1></div>
+      <div><a href="#/admin" class="volver">← Fichas</a><h1 id="tit">${escapar(registro?.nombre_completo || 'Nueva ficha')}</h1>${registro?.folio ? `<p class="muted">Folio ${escapar(registro.folio)}</p>` : ''}</div>
       <div class="lista-acc">
         <label class="estado-sel">Estado <select id="estado">${ESTADOS.map((e) => `<option value="${e.value}">${e.label}</option>`).join('')}</select></label>
       </div>
@@ -807,7 +808,7 @@ async function vistaEditor(id) {
   $('#b-pdf').onclick = async () => {
     const incompletos = validar(form.datos, { interno: false }).length;
     if (incompletos) aviso(`El PDF sale con ${incompletos} campo(s) pendientes`, 'error');
-    (await pdf()).descargarPDF(form.datos, { id, interno: true, estado: etqEstado($('#estado').value) });
+    (await pdf()).descargarPDF(form.datos, { id, folio: registro?.folio, interno: true, estado: etqEstado($('#estado').value) });
   };
 }
 
@@ -842,7 +843,7 @@ async function pintarVersiones(registro) {
       const internos = Object.fromEntries(seccionesDe('cliente').filter((x) => x.interno).flatMap((x) => x.campos)
         .filter((c) => c.id in (registro.datos || {})).map((c) => [c.id, registro.datos[c.id]]));
       const d = { ...v.datos, ...internos };
-      p.descargarPDF(d, { id: registro.id, interno: true, estado: `Versión ${v.n} · ${fh(v.fecha)}`, sufijo: `v${v.n}` });
+      p.descargarPDF(d, { id: registro.id, folio: registro.folio, interno: true, estado: `Versión ${v.n} · ${fh(v.fecha)}`, sufijo: `v${v.n}` });
     } else {
       p.descargarAnexoActualizacion({ ...v.act, ficha: registro }, { interno: true });
     }

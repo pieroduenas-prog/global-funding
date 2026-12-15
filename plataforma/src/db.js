@@ -99,7 +99,7 @@ function demoCuentaInicial(f) {
     titulares: [{ rol: 'titular', tipo_documento: f.tipo_documento, numero_documento: f.numero_documento, nombre: f.nombre_completo, email: f.email,
       porcentaje: 100, user_id: f.user_id, ficha_id: f.id, aceptado_at: new Date().toISOString(), constancia: { metodo: 'ficha_cliente', email: f.email } }],
   });
-  demo.escribir(cuentas, LS_CUE);
+  demo.escribir(cuentas, LS_CUE); codificar(cuentas);
 }
 
 // Envío público del cliente (solo inserta; el público no puede leer la tabla).
@@ -116,22 +116,23 @@ export async function enviarFicha(datos, archivos) {
   if (MODO_DEMO) {
     const ahora = new Date().toISOString();
     const l = demo.leer().filter((f) => f.id !== id);
-    const ficha = { id, origen: 'web', user_id: u.id, ...fila, created_at: previa?.created_at || ahora, updated_at: ahora };
+    const ficha = { id, origen: 'web', user_id: u.id, ...fila, folio: previa?.folio, created_at: previa?.created_at || ahora, updated_at: ahora };
     demo.escribir([ficha, ...l]);
-    demoCuentaInicial(ficha);
-    return { id };
+    const folio = foliar(demo.leer()).find((x) => x.id === id)?.folio;
+    demoCuentaInicial({ ...ficha, folio });
+    return { id, folio };
   }
   const { error } = previa
     ? await supabase.from(TABLA).update(fila).eq('id', id)
     : await supabase.from(TABLA).insert({ id, origen: 'web', user_id: u.id, ...fila });
   if (error) throw new Error(error.message);
-  return { id };
+  return { id, folio: (await miFicha())?.folio };
 }
 
 export async function miFicha() {
   const u = await sesionActual();
   if (!u) return null;
-  if (MODO_DEMO) { refrescarEjemplo(u); return demo.leer().find((f) => f.user_id === u.id) || null; }
+  if (MODO_DEMO) { refrescarEjemplo(u); return foliar(demo.leer()).find((f) => f.user_id === u.id) || null; }
   const { data, error } = await supabase.from(TABLA).select('*').eq('user_id', u.id).maybeSingle();
   if (error) throw new Error(error.message);
   return data;
@@ -423,12 +424,41 @@ export async function abrirCuenta(datos, archivos) {
   return data;
 }
 
+// Códigos correlativos (Piero, dic. 2026): el folio de la ficha es el código de la inversión individual, GF01 + 6 dígitos
+// (GF01000001…), y se asigna al enviar la ficha. La mancomunada recibe GF02 + 6 dígitos recién cuando todos los
+// cotitulares la aceptaron; desde ahí queda lista para usar. Igual que supabase/migrations/007_codigos_modalidad.sql.
+const correlativo = (pre, usados) => {
+  const max = Math.max(0, ...usados.filter((x) => x?.startsWith(pre)).map((x) => Number(x.slice(pre.length))));
+  return `${pre}${String(max + 1).padStart(6, '0')}`;
+};
+function foliar(fichas) {
+  let cambio = false;
+  for (const f of [...fichas].sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))) {
+    if (f.folio || f.estado === 'borrador') continue;
+    f.folio = correlativo('GF01', fichas.map((x) => x.folio)); cambio = true;
+  }
+  if (cambio) demo.escribir(fichas);
+  return fichas;
+}
+function codificar(lista) {
+  let cambio = false;
+  const fichas = foliar(demo.leer());
+  for (const c of [...lista].sort((a, b) => (a.numero ?? 0) - (b.numero ?? 0))) {
+    if (c.codigo) continue;
+    if (c.tipo === 'individual') c.codigo = fichas.find((f) => f.id === c.ficha_id)?.folio || null;
+    else if (c.estado !== 'pendiente_cotitulares') c.codigo = correlativo('GF02', lista.map((x) => x.codigo));
+    if (c.codigo) cambio = true;
+  }
+  if (cambio) demo.escribir(lista, LS_CUE);
+  return lista;
+}
+
 const ordenarTitulares = (c) => ({ ...c, titulares: [...(c.titulares || [])].sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0)) });
 
 // Cuentas de las que el usuario es miembro (titular o cotitular ya vinculado).
 export async function misCuentas() {
   const u = await sesionActual();
-  if (MODO_DEMO) return demo.leer(LS_CUE).filter((c) => c.titulares.some((t) => t.user_id === u.id));
+  if (MODO_DEMO) return codificar(demo.leer(LS_CUE)).filter((c) => c.titulares.some((t) => t.user_id === u.id));
   const { data, error } = await supabase.from('cuentas').select('*, titulares:cuenta_titulares(*)').order('numero');
   if (error) throw new Error(error.message);
   return data.map(ordenarTitulares);
@@ -459,7 +489,7 @@ export async function aceptarCuenta(cuentaId) {
     if (!t) throw new Error('No tienes una invitación pendiente para esta inversión');
     Object.assign(t, { aceptado_at: new Date().toISOString(), constancia: demo.constancia() });
     if (c.titulares.every((x) => x.aceptado_at) && c.estado === 'pendiente_cotitulares') c.estado = 'por_revisar';
-    demo.escribir(l, LS_CUE);
+    demo.escribir(l, LS_CUE); codificar(l);
     return { estado: c.estado };
   }
   const { data, error } = await supabase.rpc('aceptar_cuenta', { p_cuenta: cuentaId });
@@ -475,14 +505,14 @@ export async function esStaff() {
 }
 
 export async function listarCuentas() {
-  if (MODO_DEMO) return demo.leer(LS_CUE);
+  if (MODO_DEMO) return codificar(demo.leer(LS_CUE));
   const { data, error } = await supabase.from('cuentas').select('*, titulares:cuenta_titulares(*)').order('numero', { ascending: false });
   if (error) throw new Error(error.message);
   return data.map(ordenarTitulares);
 }
 
 export async function cambiarEstadoCuenta(id, estado) {
-  if (MODO_DEMO) { const l = demo.leer(LS_CUE); const c = l.find((x) => x.id === id); if (c) c.estado = estado; demo.escribir(l, LS_CUE); return; }
+  if (MODO_DEMO) { const l = demo.leer(LS_CUE); const c = l.find((x) => x.id === id); if (c) c.estado = estado; demo.escribir(l, LS_CUE); codificar(l); return; }
   const { error } = await supabase.from('cuentas').update({ estado }).eq('id', id);
   if (error) throw new Error(error.message);
 }
@@ -511,16 +541,16 @@ export async function salir() {
 }
 
 export async function listarFichas() {
-  if (MODO_DEMO) return demo.leer();
+  if (MODO_DEMO) return foliar(demo.leer());
   const { data, error } = await supabase.from(TABLA)
-    .select('id, created_at, updated_at, estado, origen, tipo_documento, numero_documento, nombre_completo, email, datos')
+    .select('id, folio, created_at, updated_at, estado, origen, tipo_documento, numero_documento, nombre_completo, email, datos')
     .order('updated_at', { ascending: false });
   if (error) throw new Error(error.message);
   return data;
 }
 
 export async function obtenerFicha(id) {
-  if (MODO_DEMO) return demo.leer().find((f) => f.id === id) || null;
+  if (MODO_DEMO) return foliar(demo.leer()).find((f) => f.id === id) || null;
   const { data, error } = await supabase.from(TABLA).select('*').eq('id', id).single();
   if (error) throw new Error(error.message);
   return data;
