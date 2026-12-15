@@ -1,6 +1,6 @@
 -- Global Funding · Libro de reclamaciones virtual (libro-reclamaciones.html)
 -- Ejecutar en el MISMO proyecto de Supabase que la ficha, después de supabase/schema.sql
--- del repo gf-ficha-registro (usa public.es_staff()). Supabase → SQL Editor → Run.
+-- de schema.sql (usa public.es_staff()). Supabase → SQL Editor → Run.
 
 create extension if not exists pgcrypto;
 

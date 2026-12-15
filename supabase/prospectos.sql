@@ -1,6 +1,6 @@
 -- Global Funding · Prospectos (formulario "Agende una reunión" de la web, 2 pasos)
 -- Ejecutar en el MISMO proyecto de Supabase que la ficha, después de supabase/schema.sql
--- del repo gf-ficha-registro (usa su tabla public.staff y la función public.es_staff()).
+-- de schema.sql (usa su tabla public.staff y la función public.es_staff()).
 -- Supabase → SQL Editor → New query → pegar y Run.
 
 create extension if not exists pgcrypto;

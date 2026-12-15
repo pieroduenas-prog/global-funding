@@ -1,6 +1,6 @@
 // ===== Configuración =====
 // Enlace a la ficha de registro de clientes.
-const URL_REGISTRO = "https://pieroduenas-prog.github.io/gf-ficha-registro/";
+const URL_REGISTRO = "./plataforma/";
 // ===========================
 
 document.querySelectorAll("[data-registro]").forEach((a) => {

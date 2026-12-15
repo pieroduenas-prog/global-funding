@@ -2,7 +2,7 @@
 -- Global Funding · INSTALACIÓN COMPLETA DE LA BASE DE DATOS (un solo paso)
 -- Supabase → SQL Editor → New query → pega TODO este archivo → Run.
 -- Úsalo en un proyecto NUEVO. Incluye, en orden: schema.sql, las migraciones 002 a 011
--- de la ficha y las tablas de la web (gf-web: prospectos y reclamaciones).
+-- de la plataforma y las tablas de la web (prospectos y reclamaciones).
 -- Generado con: sh supabase/armar_instalacion.sh (no editar a mano).
 -- ============================================================================
 
@@ -899,7 +899,7 @@ grant select, insert, update, delete on public.operaciones to authenticated;
 -- ----------------------------------------------------------------------------
 -- Global Funding · Prospectos (formulario "Agende una reunión" de la web, 2 pasos)
 -- Ejecutar en el MISMO proyecto de Supabase que la ficha, después de supabase/schema.sql
--- del repo gf-ficha-registro (usa su tabla public.staff y la función public.es_staff()).
+-- de schema.sql (usa su tabla public.staff y la función public.es_staff()).
 -- Supabase → SQL Editor → New query → pegar y Run.
 
 create extension if not exists pgcrypto;
@@ -951,7 +951,7 @@ grant select, insert, update, delete on public.prospectos to authenticated;
 -- ----------------------------------------------------------------------------
 -- Global Funding · Libro de reclamaciones virtual (libro-reclamaciones.html)
 -- Ejecutar en el MISMO proyecto de Supabase que la ficha, después de supabase/schema.sql
--- del repo gf-ficha-registro (usa public.es_staff()). Supabase → SQL Editor → Run.
+-- de schema.sql (usa public.es_staff()). Supabase → SQL Editor → Run.
 
 create extension if not exists pgcrypto;
 
