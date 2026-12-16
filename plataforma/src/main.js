@@ -346,8 +346,10 @@ function vistaEnviada(datos, id, folio) {
     <div class="tarjeta exito">
       <div class="check" aria-hidden="true">✓</div>
       <h1>¡Gracias, ${escapar(datos.nombres || '')}!</h1>
-      <p>Recibimos tu ficha de cliente${folio ? `, folio <strong>${escapar(folio)}</strong>` : ''}. La revisaremos y, una vez aprobada, el equipo de Global Funding te hará llegar tu ficha con sus anexos por Keynua para que la firmes digitalmente. Una vez firmada, quedarás registrado para invertir. No necesitas imprimir nada y, mientras tanto, puedes verla en tu plataforma.</p>
-      <p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong> Si encuentras algún error, puedes corregirlo directamente desde tu plataforma, en "Actualizar mis datos". Si necesitas apoyo, contacta a tu asesor(a) a cargo.</p>
+      <p>Recibimos tu ficha de cliente${folio ? `, folio <strong>${escapar(folio)}</strong>` : ''}. La revisaremos y, una vez aprobada, el equipo de Global Funding te hará llegar tu ficha con sus anexos por Keynua para que la firmes digitalmente.</p>
+      <p>Una vez firmada, quedarás registrado para invertir. No necesitas imprimir nada y, mientras tanto, puedes verla en tu plataforma.</p>
+      <p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong></p>
+      <p>Si encuentras algún error, puedes corregirlo directamente desde tu plataforma, en "Actualizar mis datos". Si necesitas apoyo, contacta a tu asesor(a) a cargo.</p>
       <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-pdf">Descargar copia en PDF</button></div>
     </div>`, { subtitulo: 'Ficha de cliente' });
   $('#b-pdf').onclick = async () => (await pdf()).descargarPDF(datos, { id, folio, estado: 'Enviada' });
