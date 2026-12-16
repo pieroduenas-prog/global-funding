@@ -605,7 +605,7 @@ export async function construirSimulacion({ d, r }) {
   await cargarFuentes();
   const m = (v) => `${SIMBOLOS[d.moneda] || d.moneda} ${Number(v).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const pct = (x) => `${(x * 100).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
-  const conIR = r.tasaIR > 0;
+  const conIR = true; // Siempre bruto, retención y neto (con 0 % cuando no hay retención).
   const plazoTxt = PLAZOS.find((x) => x.value === String(r.plazoMeses))?.label || `${r.plazoMeses} meses`;
   const kpi = (label, valor, nota, destacado) => ({
     table: { widths: ['*'], body: [[{
@@ -620,17 +620,17 @@ export async function construirSimulacion({ d, r }) {
   });
   const kpis = [
     kpi(conIR ? 'Cupón bruto' : 'Cupón', m(r.cuponBruto), `${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}`),
-    ...(conIR ? [kpi(`Retención IR (${irTxt(r.tasaIR)})`, m(r.ir), 'por cupón'), kpi('Cupón neto', m(r.cuponNeto), 'por cupón', true)] : []),
+    ...(conIR ? [kpi(`Retención IR (${irTxt(r.tasaIR)})`, m(r.ir), r.tasaIR ? 'por cupón' : 'sin retención'), kpi('Cupón neto', m(r.cuponNeto), 'por cupón', true)] : []),
   ];
   const cab = ['N°', 'Fecha de pago', 'Días', conIR ? 'Cupón bruto' : 'Cupón', ...(conIR ? [`IR ${irTxt(r.tasaIR)}`, 'Cupón neto'] : []), 'Capital', 'Total a recibir'];
   const der = (t, extra = {}) => ({ text: t, alignment: 'right', ...extra });
   const head = cab.map((t, i) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3], alignment: i >= 2 ? 'right' : 'left' }));
   const body = r.filas.map((x, i) => [
     String(x.n), fmtFecha(x.fecha), der(String(x.dias)), der(m(x.bruto)),
-    ...(conIR ? [der(`−${m(x.ir)}`), der(m(x.neto))] : []),
+    ...(conIR ? [der(`${x.ir ? "−" : ""}${m(x.ir)}`), der(m(x.neto))] : []),
     der(x.capital ? m(x.capital) : '—'), der(m(x.totalNeto), { bold: true }),
   ].map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, margin: [3, 3, 3, 3], fillColor: i % 2 ? C.fondo2 : C.fondo })));
-  const total = [{ text: 'Total', colSpan: 3 }, '', '', der(m(r.interesBruto)), ...(conIR ? [der(`−${m(r.irTotal)}`), der(m(r.interesNeto))] : []), der(m(r.monto)), der(m(r.totalNeto))]
+  const total = [{ text: 'Total', colSpan: 3 }, '', '', der(m(r.interesBruto)), ...(conIR ? [der(`${r.irTotal ? "−" : ""}${m(r.irTotal)}`), der(m(r.interesNeto))] : []), der(m(r.monto)), der(m(r.totalNeto))]
     .map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, bold: true, color: C.azul, margin: [3, 4, 3, 4], fillColor: C.fondo2 }));
   const contenido = [
     { text: `${PRODUCTOS[d.producto] || ''} · simulación referencial`, fontSize: 7.5, color: C.grisMedio, margin: [0, 0, 0, 8] },
