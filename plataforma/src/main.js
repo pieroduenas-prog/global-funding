@@ -13,6 +13,7 @@ import {
   listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo, aceptoEnRegistro,
 } from './db.js';
 import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
+import { PLAZOS, PRODUCTOS, TIPOS_INVERSIONISTA, frecuenciasPara, simular, irTxt } from './simulador.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -824,12 +825,85 @@ async function vistaAdmin(ruta) {
   const [, , id] = ruta.split('/');
   if (id === 'cuentas') return vistaCuentasAdmin(usuario);
   if (id === 'actualizaciones') return vistaActualizacionesAdmin(usuario);
+  if (id === 'herramientas') return vistaSimulador(usuario);
   if (id === 'operaciones') return vistaOperacionesAdmin(usuario, ruta.split('/')[3]);
   if (id) return vistaEditor(id === 'nueva' ? null : id);
   return vistaLista(usuario);
 }
 
-const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Inversiones</a><a href="#/admin/actualizaciones" class="${activa === 'actualizaciones' ? 'activa' : ''}">Actualizaciones</a><a href="#/admin/operaciones" class="${activa === 'operaciones' ? 'activa' : ''}">Operaciones</a></nav>`;
+const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Inversiones</a><a href="#/admin/actualizaciones" class="${activa === 'actualizaciones' ? 'activa' : ''}">Actualizaciones</a><a href="#/admin/operaciones" class="${activa === 'operaciones' ? 'activa' : ''}">Operaciones</a><a href="#/admin/herramientas" class="${activa === 'herramientas' ? 'activa' : ''}">Herramientas comerciales</a></nav>`;
+
+// ---------------- Herramientas comerciales: simulador de renta fija (solo equipo) ----------------
+const SIM_GUARDADO = 'gf_simulador';
+const pct = (x, d = 2) => `${(x * 100).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d })} %`;
+function vistaSimulador(usuario) {
+  const acciones = `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}`;
+  const hoy = new Date(); const hoyISO = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+  let p = { nombre: '', tipo: 'pn_domiciliada', producto: 'icp', moneda: 'PEN', monto: '100000', plazo: '12', frecuencia: 'mensual', emision: hoyISO, tasa: '10' };
+  try { p = { ...p, ...JSON.parse(sessionStorage.getItem(SIM_GUARDADO) || '{}') }; } catch { /* sin datos previos */ }
+  const opts = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${escapar(l)}</option>`).join('');
+  marco(`${pestanasAdmin('herramientas')}
+    <div class="lista-cab"><div><h1>Simulador de renta fija</h1><p class="muted">ICP y bonos · tasa nominal, mes de 30 días y año de 360 días · cupones iguales los días 25</p></div></div>
+    <form class="tarjeta sim-form" id="f-sim" autocomplete="off">
+      <div class="grid">
+        <div class="campo w6"><label class="label" for="s-nombre">Nombre del inversionista</label><input id="s-nombre" name="nombre" value="${escapar(p.nombre)}" placeholder="Ej. Marvin Duran"></div>
+        <div class="campo w6"><label class="label" for="s-tipo">Tipo de inversionista</label><select id="s-tipo" name="tipo">${opts(TIPOS_INVERSIONISTA, p.tipo)}</select></div>
+        <div class="campo w4"><label class="label" for="s-producto">Producto</label><select id="s-producto" name="producto">${opts(PRODUCTOS, p.producto)}</select></div>
+        <div class="campo w3"><label class="label" for="s-moneda">Moneda</label><select id="s-moneda" name="moneda">${opts({ PEN: 'Soles (S/)', USD: 'Dólares (US$)' }, p.moneda)}</select></div>
+        <div class="campo w5"><label class="label" for="s-monto">Monto a invertir</label><input id="s-monto" name="monto" type="number" min="1" step="0.01" value="${escapar(p.monto)}" required></div>
+        <div class="campo w3"><label class="label" for="s-plazo">Plazo</label><select id="s-plazo" name="plazo">${opts(Object.fromEntries(PLAZOS.map((x) => [x.value, x.label])), p.plazo)}</select></div>
+        <div class="campo w3"><label class="label" for="s-frec">Pago de intereses</label><select id="s-frec" name="frecuencia"></select></div>
+        <div class="campo w3"><label class="label" for="s-emision">Fecha de inicio (emisión)</label><input id="s-emision" name="emision" type="date" value="${escapar(p.emision)}" required></div>
+        <div class="campo w3"><label class="label" for="s-tasa">Tasa nominal anual (%)</label><input id="s-tasa" name="tasa" type="number" min="0" max="100" step="0.01" value="${escapar(p.tasa)}" required></div>
+      </div>
+    </form>
+    <div id="sim-res"></div>`, { subtitulo: 'Panel interno', acciones });
+  enlazarSalir();
+  const f = $('#f-sim');
+  const pintarFrecuencias = () => {
+    const sel = $('#s-frec'); const actual = sel.value || p.frecuencia;
+    const lista = frecuenciasPara(Number($('#s-plazo').value));
+    sel.innerHTML = lista.map((x) => `<option value="${x.value}" ${x.value === actual ? 'selected' : ''}>${x.label}</option>`).join('');
+    if (!lista.some((x) => x.value === actual)) sel.value = lista[0].value;
+  };
+  let ultimo = null;
+  const calcular = () => {
+    const d = Object.fromEntries(new FormData(f));
+    sessionStorage.setItem(SIM_GUARDADO, JSON.stringify(d));
+    const r = simular(d);
+    const caja = $('#sim-res');
+    if (!r) { ultimo = null; caja.innerHTML = '<p class="muted sim-vacio">Completa monto, tasa y fecha de inicio para ver la simulación.</p>'; return; }
+    ultimo = { d, r };
+    const m = (v) => montoTxt(d.moneda, v);
+    const conIR = r.tasaIR > 0;
+    const plazoTxt = PLAZOS.find((x) => x.value === d.plazo)?.label;
+    caja.innerHTML = `
+      <section class="sim-res">
+        <div class="sim-res-cab">
+          <div><span class="eyebrow">Simulación ${escapar(PRODUCTOS[d.producto])}</span><h2>${escapar(d.nombre || 'Inversionista')}</h2>
+            <p class="muted">${m(r.monto)} · ${escapar(plazoTxt)} · pago ${escapar(r.frecuencia.label.toLowerCase())} · tasa nominal anual ${pct(r.tasa)} · del ${fechaISO(r.emision)} al ${fechaISO(r.vencimiento)}</p></div>
+          <button class="btn btn-pri" id="b-sim-pdf" type="button">Descargar PDF</button>
+        </div>
+        <div class="sim-kpis">
+          <div class="sim-kpi"><span>Cupón ${conIR ? 'bruto' : ''}</span><strong>${m(r.cuponBruto)}</strong><small>${r.filas.length} cupón${r.filas.length > 1 ? 'es' : ''} iguales</small></div>
+          ${conIR ? `<div class="sim-kpi"><span>Retención IR (${irTxt(r.tasaIR)})</span><strong>${m(r.ir)}</strong><small>por cupón</small></div>
+          <div class="sim-kpi destacado"><span>Cupón neto</span><strong>${m(r.cuponNeto)}</strong><small>lo que recibe por cupón</small></div>` : ''}
+          <div class="sim-kpi"><span>Intereses ${conIR ? 'netos' : 'totales'}</span><strong>${m(r.interesNeto)}</strong><small>${conIR ? `brutos ${m(r.interesBruto)}` : 'en todo el plazo'}</small></div>
+          <div class="sim-kpi"><span>TEA ${conIR ? 'neta' : ''}</span><strong>${pct(r.teaNeta)}</strong><small>${conIR ? `bruta ${pct(r.teaBruta)}` : 'tasa efectiva anual'}</small></div>
+        </div>
+        <div class="tabla-wrap"><table class="tabla sim-tabla"><thead><tr><th>N°</th><th>Fecha de pago</th><th class="der">Días</th><th class="der">Cupón${conIR ? ' bruto' : ''}</th>${conIR ? `<th class="der">IR ${irTxt(r.tasaIR)}</th><th class="der">Cupón neto</th>` : ''}<th class="der">Capital</th><th class="der">Total a recibir</th></tr></thead><tbody>
+          ${r.filas.map((x) => `<tr><td>${x.n}</td><td>${fechaISO(x.fecha)}${x.capital ? ' <span class="chip">Vencimiento</span>' : ''}</td><td class="der">${x.dias}</td><td class="der">${m(x.bruto)}</td>${conIR ? `<td class="der">−${m(x.ir)}</td><td class="der">${m(x.neto)}</td>` : ''}<td class="der">${x.capital ? m(x.capital) : '—'}</td><td class="der"><strong>${m(x.totalNeto)}</strong></td></tr>`).join('')}
+        </tbody><tfoot><tr><td colspan="3">Total</td><td class="der">${m(r.interesBruto)}</td>${conIR ? `<td class="der">−${m(r.irTotal)}</td><td class="der">${m(r.interesNeto)}</td>` : ''}<td class="der">${m(r.monto)}</td><td class="der"><strong>${m(r.totalNeto)}</strong></td></tr></tfoot></table></div>
+        <p class="muted sim-nota">Simulación referencial. Cupones calculados con tasa nominal anual, mes de 30 días y año de 360 días; todos los cupones tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la emisión. El último cupón y el capital se pagan en la fecha de vencimiento. ${conIR ? `Retención del Impuesto a la Renta de ${irTxt(r.tasaIR)} sobre los intereses (${TIPOS_INVERSIONISTA[r.tipo].toLowerCase()}). ` : ''}La TEA se calcula con los flujos y fechas reales de pago.</p>
+      </section>`;
+    $('#b-sim-pdf').onclick = async () => (await pdf()).descargarSimulacion(ultimo);
+  };
+  pintarFrecuencias();
+  $('#s-plazo').onchange = () => { pintarFrecuencias(); calcular(); };
+  f.oninput = calcular; f.onchange = calcular;
+  f.onsubmit = (e) => e.preventDefault();
+  calcular();
+}
 
 // ---------------- Operaciones (títulos valor por modalidad) ----------------
 const tasaTxt = (o) => (o.tasa_anual == null ? '—' : `${Number(o.tasa_anual).toLocaleString('es-PE', { maximumFractionDigits: 4 })} %`);
