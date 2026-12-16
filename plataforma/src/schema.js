@@ -308,7 +308,7 @@ export const SECCIONES = [
   {
     id: 'perfil',
     titulo: 'Perfil del inversionista',
-    intro: 'Sus respuestas nos permiten ofrecerle inversiones acordes con sus objetivos y tolerancia al riesgo.',
+    intro: 'Sus respuestas describen sus objetivos, su experiencia y su tolerancia al riesgo, y se registran como parte de esta ficha. El perfil resultante es referencial.',
     campos: [
       {
         id: 'objetivo_inversion', label: '¿Cuál es el objetivo principal de su inversión?', type: 'radio', w: 12, req: true,
@@ -359,7 +359,8 @@ export const SECCIONES = [
           { value: '4', label: 'Menos del 10 %' },
         ],
       },
-      { id: 'perfil_resultado', label: 'Perfil resultante', type: 'computed', w: 12, calc: (d) => calcularPerfil(d)?.texto, vacio: 'Responda las preguntas anteriores' },
+      { id: 'perfil_resultado', label: 'Perfil referencial', type: 'computed', w: 12, calc: (d) => calcularPerfil(d)?.texto, vacio: 'Responda las preguntas anteriores' },
+      { id: 'note_perfil_referencial', type: 'note', w: 12, text: 'Este perfil es referencial: solo resume las respuestas anteriores. No constituye asesoría ni una recomendación de inversión personalizada, y no reemplaza la evaluación propia del inversionista antes de invertir.' },
     ],
   },
   {
@@ -601,9 +602,9 @@ export function calcularPerfil(d) {
   const vals = PERFIL_PREGUNTAS.map((k) => puntosPregunta(d, k));
   if (vals.some((v) => !v)) return null;
   const puntos = vals.reduce((a, b) => a + b, 0);
-  const max = PERFIL_PREGUNTAS.length * 4;
+  // El puntaje se guarda para uso interno (perfil_puntos); al cliente solo se le muestra el perfil, como referencia.
   const perfil = puntos <= 8 ? 'Conservador' : puntos <= 12 ? 'Moderado' : 'Agresivo';
-  return { puntos, perfil, texto: `${perfil} (${puntos} de ${max} puntos)` };
+  return { puntos, perfil, texto: perfil };
 }
 
 // Antes era una casilla (true); ahora es Sí / No.

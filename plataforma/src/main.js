@@ -333,9 +333,9 @@ function vistaEnviada(datos, id, folio) {
     <div class="tarjeta exito">
       <div class="check" aria-hidden="true">✓</div>
       <h1>¡Gracias, ${escapar(datos.nombres || '')}!</h1>
-      <p>Recibimos tu ficha de cliente${folio ? `, folio <strong>${escapar(folio)}</strong>` : ''}.</p>
-      <p>Revisaremos tus datos y el equipo de Global Funding te hará llegar tu ficha con sus anexos por Keynua para que la firmes digitalmente. No necesitas imprimir nada. Mientras tanto, puedes verla en tu plataforma.</p><p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong> Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe.</p>
-      <p>Con tu ficha quedas registrado para invertir de forma individual; ya lo puedes ver en tu plataforma. Si quieres invertir con otras personas, desde ahí puedes agregar una inversión mancomunada.</p>
+      <p>Recibimos tu ficha de cliente${folio ? `, folio <strong>${escapar(folio)}</strong>` : ''}. La revisaremos y, una vez firmada y aprobada, quedarás registrado para invertir.</p>
+      <p>El equipo de Global Funding te hará llegar tu ficha con sus anexos por Keynua para que la firmes digitalmente. No necesitas imprimir nada. Mientras tanto, puedes verla en tu plataforma.</p><p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong> Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe.</p>
+      <p>Si luego quieres invertir con otras personas, desde tu plataforma puedes agregar una inversión mancomunada.</p>
       <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-pdf">Descargar copia en PDF</button></div>
     </div>`, { subtitulo: 'Ficha de cliente' });
   $('#b-pdf').onclick = async () => (await pdf()).descargarPDF(datos, { id, folio, estado: 'Enviada' });

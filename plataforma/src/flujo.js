@@ -60,7 +60,7 @@ export const PANTALLAS = [
   {
     tipo: 'intro', etapa: 2, ilustracion: 'metas', foto: 'sala', fotoPos: '50% 60%', boton: 'Continuar registro',
     titulo: 'Cuéntanos sobre tu actividad y tus finanzas.',
-    texto: 'Para ofrecerte las inversiones que mejor se adapten a ti, necesitamos conocer tu punto de partida.',
+    texto: 'Te pediremos algunos datos sobre tu trabajo, tus ingresos y tu patrimonio. Forman parte de tu registro como cliente.',
   },
   {
     tipo: 'pregunta', etapa: 2, titulo: '¿Cuál es tu situación laboral actual?',
@@ -92,19 +92,19 @@ export const PANTALLAS = [
   {
     tipo: 'intro', etapa: 3, ilustracion: 'inversion', foto: 'oficina', fotoPos: '85% 50%', boton: 'Continuar',
     titulo: 'Ahora, conozcamos tu perfil.',
-    texto: 'Unas preguntas rápidas para conocer tu perfil como inversionista.',
+    texto: 'Unas preguntas rápidas sobre tus objetivos y tu experiencia. El perfil que resulte es solo referencial y no es una recomendación de inversión.',
   },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuál es el objetivo principal de tu inversión?', campos: ['objetivo_inversion'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿Por cuánto tiempo puedes mantener tu dinero invertido sin necesitarlo?', campos: ['perfil_horizonte'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 3, titulo: '¿En qué has invertido antes?', sub: 'Puedes marcar más de una opción.', campos: ['perfil_experiencia'], ocultarEtiquetas: true },
   // Si marcó "Solo ahorré, no invertí", la respuesta es "Ninguna" y esta pantalla se salta.
   { tipo: 'pregunta', etapa: 3, titulo: '¿Cuántos años de experiencia tienes invirtiendo?', campos: ['perfil_conocimiento'], ocultarEtiquetas: true, showIf: (d) => !soloAhorro(d) },
-  { tipo: 'pregunta', etapa: 3, titulo: '¿Qué parte de tu patrimonio quieres invertir?', campos: ['perfil_porcentaje', 'perfil_resultado'] },
+  { tipo: 'pregunta', etapa: 3, titulo: '¿Qué parte de tu patrimonio quieres invertir?', campos: ['perfil_porcentaje', 'perfil_resultado', 'note_perfil_referencial'] },
   // Cuenta individual que se abre con la ficha (las mancomunadas se abren después, desde la plataforma).
   {
     tipo: 'intro', etapa: 3, cuenta: true, ilustracion: 'inversion', foto: 'oficina', fotoPos: '60% 50%', boton: 'Continuar',
     titulo: 'Cuéntanos cómo quieres invertir.',
-    texto: 'Con tu ficha quedas registrado para invertir de forma individual, a tu nombre. Cuéntanos si actuará un apoderado, en qué moneda invertirás y en qué cuentas bancarias te pagaremos.',
+    texto: 'Una vez firmada y aprobada, tu ficha te registra para invertir de forma individual, a tu nombre. Cuéntanos si actuará un apoderado, en qué moneda invertirás y en qué cuentas bancarias te pagaremos.',
     puntos: [{ icono: 'documento', texto: 'Si luego quieres invertir con otras personas, podrás agregar una inversión mancomunada desde tu plataforma' }],
   },
   { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿Actuará un apoderado en tus inversiones?', campos: ['tiene_apoderado'], ocultarEtiquetas: true },
