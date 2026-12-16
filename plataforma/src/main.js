@@ -10,7 +10,7 @@ import {
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
   proponerCambioCuenta, eliminarCuentaPendiente, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
-  listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo,
+  listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo, aceptoEnRegistro,
 } from './db.js';
 import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
@@ -39,6 +39,13 @@ const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;
 // no haya correo propio (SMTP): las confirmaciones se hacen con el botón "Confirmar", sin código.
 let CON_CODIGO = true;
 const conCodigo = (t) => (CON_CODIGO ? `${t} con código` : t);
+
+// Aceptaciones al crear el usuario (mismas de la primera pantalla de la ficha, que ya no se repiten).
+const casillaAcepta = (texto, href, ver) => `<div class="campo w12 declaracion"><label class="opcion opcion-larga"><input type="checkbox" data-acepta><span>${texto} <span class="req">*</span></span></label><a class="enlace-legal" href="${href}">${ver}</a></div>`;
+const ACEPTACIONES_REGISTRO = `<label class="opcion marcar-todo"><input type="checkbox" id="acepta-todas"><span><strong>Marcar todas</strong></span></label>
+  ${casillaAcepta('He leído y acepto los Términos y Condiciones.', '#/terminos', 'Ver Términos y Condiciones')}
+  ${casillaAcepta('He leído y acepto la Política de Privacidad y Tratamiento de Datos Personales, que incluye el tratamiento de mis datos de identificación, contacto, económicos y financieros.', '#/privacidad', 'Ver Política de Privacidad')}
+  ${casillaAcepta('Acepto la Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital.', '#/declaracion', 'Ver Declaración')}`;
 
 let pdfMod;
 const pdf = async () => (pdfMod ||= await import('./pdf.js'));
@@ -229,7 +236,7 @@ function vistaAcceso(modo = 'crear') {
           <div class="campo w12"><label class="label" for="em">Correo electrónico</label><input id="em" type="email" autocomplete="email" required value="${escapar(correoPrevio)}"></div>
           <div class="campo w12"><label class="label" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" required minlength="8">${crear ? '<div class="help">Mínimo 8 caracteres.</div>' : ''}</div>
           ${crear ? '<div class="campo w12"><label class="label" for="pw2">Repite tu contraseña</label><input id="pw2" type="password" autocomplete="new-password" required></div>' : ''}
-          ${crear ? '<div class="campo w12 declaracion"><label class="opcion opcion-larga"><input type="checkbox" id="acepta-priv"><span>He leído y acepto la <a href="#/privacidad">Política de Privacidad y Tratamiento de Datos Personales</a> de Global Funding, que incluye el tratamiento de mis datos de identificación, contacto, económicos y financieros. <span class="req">*</span></span></label></div>' : ''}
+          ${crear ? ACEPTACIONES_REGISTRO : ''}
           <div class="w12"><button class="btn btn-pri ancho" id="b-acceso">${crear ? 'Crear usuario y continuar' : 'Ingresar'}</button></div>
           ${crear ? '' : '<div class="w12 centro"><button type="button" class="btn btn-link" id="b-olvide">¿Olvidaste tu contraseña?</button></div>'}
         </form>
@@ -248,7 +255,7 @@ function vistaAcceso(modo = 'crear') {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return aviso('Ingresa un correo válido', 'error');
     if (pw.length < 8) return aviso('La contraseña debe tener al menos 8 caracteres', 'error');
     if (crear && pw !== $('#pw2').value) return aviso('Las contraseñas no coinciden', 'error');
-    if (crear && !$('#acepta-priv').checked) return aviso('Para crear tu usuario, acepta la Política de Privacidad', 'error');
+    if (crear && [...document.querySelectorAll('[data-acepta]')].some((x) => !x.checked)) return aviso('Para crear tu usuario, acepta los Términos, la Política de Privacidad y la Declaración', 'error');
     const b = $('#b-acceso'); b.disabled = true;
     try {
       if (crear) {
@@ -259,6 +266,12 @@ function vistaAcceso(modo = 'crear') {
     } catch (err) { aviso(err.message, 'error'); }
     b.disabled = false;
   };
+  const todas = $('#acepta-todas');
+  if (todas) {
+    const cajas = [...document.querySelectorAll('[data-acepta]')];
+    todas.onchange = () => cajas.forEach((x) => { x.checked = todas.checked; });
+    cajas.forEach((x) => { x.onchange = () => { todas.checked = cajas.every((y) => y.checked); }; });
+  }
   document.querySelectorAll('[data-invitado]').forEach((b) => {
     b.onclick = async () => { try { await entrarComoInvitado(Number(b.dataset.invitado)); location.hash = '#/'; router(); } catch (err) { aviso(err.message, 'error'); } };
   });
@@ -314,10 +327,14 @@ async function vistaRegistro() {
   if (!u) { location.hash = '#/registrate'; return; }
   const previa = await miFicha().catch(() => null);
   if (previa && previa.estado !== 'observada') { location.hash = '#/'; return; }
+  // Si aceptó Términos, Política y Declaración al crear su usuario, la ficha no las vuelve a pedir
+  // (se copian como aceptadas). Usuarios creados antes siguen viendo esa primera pantalla.
+  const yaAcepto = aceptoEnRegistro(u);
+  const aceptaciones = yaAcepto ? { acepta_terminos: true, acepta_privacidad: true, acepta_declaracion: true } : {};
   vistaFlujo({
-    pantallas: PANTALLAS, etapas: ETAPAS, grupo: 'cliente',
+    pantallas: yaAcepto ? PANTALLAS.filter((p) => p.id !== 'correo') : PANTALLAS, etapas: ETAPAS, grupo: 'cliente',
     claveBorrador: BORRADOR, subtitulo: 'Ficha de cliente · Persona natural', acciones: accionesUsuario(u),
-    inicial: (borrador) => ({ ...(borrador || previa?.datos || {}), email: u.email }),
+    inicial: (borrador) => ({ ...(borrador || previa?.datos || {}), ...aceptaciones, email: u.email }),
     alEnviar: async (form) => {
       const datos = structuredClone(form.datos);
       const { id, folio } = await enviarFicha(datos, form.archivos);

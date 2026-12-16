@@ -627,3 +627,4 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .celular-grupo { display: flex; gap: 6px; }
 .celular-grupo .celular-pais { flex: 0 0 auto; width: 9.5em; }
 .celular-grupo input { flex: 1 1 auto; min-width: 0; }
+.acceso-form .marcar-todo { grid-column: span 12; white-space: nowrap; }

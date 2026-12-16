@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { limpiar, nombreCompleto } from './schema.js';
 import { BLOQUEADOS } from './cambios.js';
-import { PRIVACIDAD } from './legal.js';
+import { TERMINOS, PRIVACIDAD, DECLARACION } from './legal.js';
 
 // Prioridad: variables de entorno del build (Vercel/Netlify) y, si no hay, el archivo config.js del sitio.
 const CFG = (typeof window !== 'undefined' && window.GF_CONFIG) || {};
@@ -472,16 +472,24 @@ const traducir = (m) => ({
 const LS_REG = 'gf_demo_registro_pendiente';
 const codigoDemo = () => String(Math.floor(100000 + Math.random() * 900000));
 
+// Constancia de las aceptaciones hechas al crear el usuario (Términos, Política de Privacidad y Declaración).
+// Quedan en los datos del usuario; la ficha las toma de ahí y ya no las vuelve a pedir.
+const aceptacionesRegistro = () => ({
+  acepta_terminos: true, acepta_privacidad: true, acepta_declaracion: true,
+  aceptaciones_at: new Date().toISOString(),
+  version_terminos: TERMINOS.actualizado, version_privacidad: PRIVACIDAD.actualizado, version_declaracion: DECLARACION.actualizado,
+});
+export const aceptoEnRegistro = (u) => !!(u?.user_metadata?.acepta_terminos && u.user_metadata.acepta_privacidad && u.user_metadata.acepta_declaracion);
+
 export async function registrarse(email, password) {
   if (MODO_DEMO) {
     const us = demo.leer(LS_USU);
     if (us.some((x) => x.email === email)) throw new Error(traducir('User already registered'));
     const codigo = codigoDemo();
-    localStorage.setItem(LS_REG, JSON.stringify({ email, password, codigo }));
+    localStorage.setItem(LS_REG, JSON.stringify({ email, password, codigo, user_metadata: aceptacionesRegistro() }));
     return { codigo: true, demo: codigo };
   }
-  // Constancia de la aceptación de la Política de Privacidad al crear el usuario (queda en los datos del usuario).
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { acepta_privacidad: true, acepta_privacidad_at: new Date().toISOString(), version_privacidad: PRIVACIDAD.actualizado } } });
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: aceptacionesRegistro() } });
   if (error) throw new Error(traducir(error.message));
   return { codigo: !data.session };
 }
@@ -490,10 +498,10 @@ export async function verificarRegistro(email, codigo) {
   if (MODO_DEMO) {
     let p = null; try { p = JSON.parse(localStorage.getItem(LS_REG) || 'null'); } catch { /* ignorar */ }
     if (!p || p.email !== email || p.codigo !== codigo.trim()) throw new Error(traducir('Token has expired or is invalid'));
-    const u = { id: crypto.randomUUID(), email, password: p.password };
+    const u = { id: crypto.randomUUID(), email, password: p.password, user_metadata: p.user_metadata };
     demo.escribir([...demo.leer(LS_USU), u], LS_USU);
     localStorage.removeItem(LS_REG);
-    demo.guardarSesion({ id: u.id, email });
+    demo.guardarSesion({ id: u.id, email, user_metadata: u.user_metadata });
     return;
   }
   const { error } = await supabase.auth.verifyOtp({ email, token: codigo.trim(), type: 'signup' });
@@ -693,7 +701,7 @@ export async function cambiarEstadoCuenta(id, estado) {
 
 // ---- Personal de Global Funding ----
 export async function sesionActual() {
-  if (MODO_DEMO) { const s = demo.sesion(); return s ? { id: s.id, email: s.email } : null; }
+  if (MODO_DEMO) { const s = demo.sesion(); return s ? { id: s.id, email: s.email, user_metadata: s.user_metadata || {} } : null; }
   const { data } = await supabase.auth.getSession();
   return data.session?.user || null;
 }
@@ -702,7 +710,7 @@ export async function ingresar(email, password) {
   if (MODO_DEMO) {
     const u = demo.leer(LS_USU).find((x) => x.email === email && x.password === password);
     if (!u) throw new Error(traducir('Invalid login credentials'));
-    demo.guardarSesion({ id: u.id, email });
+    demo.guardarSesion({ id: u.id, email, user_metadata: u.user_metadata });
     return;
   }
   const { error } = await supabase.auth.signInWithPassword({ email, password });
