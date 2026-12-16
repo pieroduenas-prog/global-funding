@@ -2,7 +2,7 @@
 import pdfMake from 'pdfmake/build/pdfmake.js';
 import { seccionesDe, visible, nombreCompleto, PEP_CATEGORIAS, tieneOtraResidencia } from './schema.js';
 import { etiqueta, PAISES, TIPOS_DOC, gentilicio } from './catalogos.js';
-import { PRODUCTOS, PLAZOS, SIMBOLOS } from './simulador.js';
+import { PRODUCTOS, PLAZOS, SIMBOLOS, TIPOS_INVERSIONISTA, irTxt } from './simulador.js';
 import logoNegativo from './assets/logo-negativo.svg?raw';
 import fRegular from './assets/fonts/Manrope-Regular.ttf?url';
 import fSemi from './assets/fonts/Manrope-SemiBold.ttf?url';
@@ -620,11 +620,11 @@ export async function construirSimulacion({ d, r }) {
   });
   const kpis = [
     kpi(conIR ? 'Cupón bruto' : 'Cupón', m(r.cuponBruto), `${r.filas.length} cupón${r.filas.length > 1 ? 'es' : ''} iguales`),
-    ...(conIR ? [kpi('Retención IR (5 %)', m(r.ir), 'por cupón'), kpi('Cupón neto', m(r.cuponNeto), 'por cupón', true)] : []),
+    ...(conIR ? [kpi(`Retención IR (${irTxt(r.tasaIR)})`, m(r.ir), 'por cupón'), kpi('Cupón neto', m(r.cuponNeto), 'por cupón', true)] : []),
     kpi(conIR ? 'Intereses netos' : 'Intereses totales', m(r.interesNeto), conIR ? `brutos ${m(r.interesBruto)}` : 'en todo el plazo'),
     kpi(conIR ? 'TEA neta' : 'TEA', pct(r.teaNeta), conIR ? `bruta ${pct(r.teaBruta)}` : 'tasa efectiva anual'),
   ];
-  const cab = ['N°', 'Fecha de pago', 'Días', conIR ? 'Cupón bruto' : 'Cupón', ...(conIR ? ['IR 5 %', 'Cupón neto'] : []), 'Capital', 'Total a recibir'];
+  const cab = ['N°', 'Fecha de pago', 'Días', conIR ? 'Cupón bruto' : 'Cupón', ...(conIR ? [`IR ${irTxt(r.tasaIR)}`, 'Cupón neto'] : []), 'Capital', 'Total a recibir'];
   const der = (t, extra = {}) => ({ text: t, alignment: 'right', ...extra });
   const head = cab.map((t, i) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3], alignment: i >= 2 ? 'right' : 'left' }));
   const body = r.filas.map((x, i) => [
@@ -640,14 +640,14 @@ export async function construirSimulacion({ d, r }) {
     ...cuadro([
       dato('Monto a invertir', m(r.monto), 4), dato('Plazo', `${plazoTxt} (${r.diasPlazo} días calendario)`, 4), dato('Pago de intereses', r.frecuencia.label, 4),
       dato('Fecha de inicio (emisión)', fmtFecha(r.emision), 4), dato('Fecha de vencimiento', fmtFecha(r.vencimiento), 4), dato('Tasa nominal anual', pct(r.tasa), 4),
-      dato('Tipo de inversionista', conIR ? 'Persona natural domiciliada' : 'Otro', 6), dato('Retención del Impuesto a la Renta', conIR ? '5 % de cada cupón' : 'No se aplica en esta simulación', 6),
+      dato('Tipo de inversionista', conIR ? TIPOS_INVERSIONISTA[r.tipo] : 'Otro', 6), dato('Retención del Impuesto a la Renta', conIR ? `${irTxt(r.tasaIR)} de cada cupón` : 'No se aplica en esta simulación', 6),
     ]),
     encabezadoSeccion(2, 'Resumen'),
     { columns: kpis.map((k) => ({ width: '*', ...k })), columnGap: 5, margin: [0, 0, 0, 10] },
     encabezadoSeccion(3, 'Cronograma de pagos'),
     { table: { headerRows: 1, widths: cab.map((_, i) => (i === 0 ? 18 : i === 2 ? 26 : '*')), body: [head, ...body, total] }, layout: 'noBorders', margin: [0, 0, 0, 10] },
     {
-      text: `Simulación referencial, sujeta a las condiciones de cada emisión; no constituye una oferta ni una obligación de Global Funding. Los cupones se calculan con la tasa nominal anual, considerando meses de 30 días y años de 360 días; todos tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la fecha de emisión. El último cupón y el capital se pagan en la fecha de vencimiento.${conIR ? ' Para personas naturales domiciliadas se retiene el Impuesto a la Renta de 5 % sobre los intereses.' : ''} La TEA se calcula con los flujos y las fechas reales de pago. Montos redondeados a dos decimales.`,
+      text: `Simulación referencial, sujeta a las condiciones de cada emisión; no constituye una oferta ni una obligación de Global Funding. Los cupones se calculan con la tasa nominal anual, considerando meses de 30 días y años de 360 días; todos tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la fecha de emisión. El último cupón y el capital se pagan en la fecha de vencimiento.${conIR ? ` Para ${TIPOS_INVERSIONISTA[r.tipo].toLowerCase().replace('persona natural', 'personas naturales').replace(/domiciliada$/, 'domiciliadas')} se retiene el Impuesto a la Renta de ${irTxt(r.tasaIR)} sobre los intereses.` : ''} La TEA se calcula con los flujos y las fechas reales de pago. Montos redondeados a dos decimales.`,
       fontSize: 7, color: C.grisMedio, lineHeight: 1.25, alignment: 'justify',
     },
   ];

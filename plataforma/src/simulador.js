@@ -5,7 +5,7 @@
 // - Los cupones se pagan el día 25. Sea cual sea la fecha de emisión, el primero se paga el 25 del mes siguiente
 //   (o del mes en que termina el primer periodo, si el pago no es mensual).
 // - El último cupón se paga junto con el capital en la fecha de vencimiento (emisión + plazo en meses).
-// - Retención del Impuesto a la Renta: 5 % de cada cupón si el inversionista es persona natural domiciliada.
+// - Retención del Impuesto a la Renta sobre cada cupón: 5 % persona natural domiciliada, 4.99 % persona natural no domiciliada.
 
 export const PLAZOS = [
   { value: '3', meses: 3, label: '90 días' },
@@ -27,9 +27,12 @@ export const FRECUENCIAS = [
 export const PRODUCTOS = { icp: 'Instrumento de corto plazo (ICP)', bono: 'Bono corporativo' };
 export const TIPOS_INVERSIONISTA = {
   pn_domiciliada: 'Persona natural domiciliada',
+  pn_no_domiciliada: 'Persona natural no domiciliada',
   otro: 'Otro (sin retención en esta simulación)',
 };
-export const TASA_IR_PN = 0.05;
+export const TASAS_IR = { pn_domiciliada: 0.05, pn_no_domiciliada: 0.0499, otro: 0 };
+// Texto de la tasa de IR, p. ej. "5 %" o "4.99 %".
+export const irTxt = (t) => `${(t * 100).toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`;
 export const SIMBOLOS = { PEN: 'S/', USD: 'US$' };
 
 // Una frecuencia aplica si divide el plazo en periodos enteros.
@@ -63,7 +66,7 @@ export function tir(flujos) {
 }
 
 /**
- * @param {{ monto:number, tasa:number (en %), plazo:string|number (meses), frecuencia:string, emision:'AAAA-MM-DD', retencion:boolean }} p
+ * @param {{ monto:number, tasa:number (en %), plazo:string|number (meses), frecuencia:string, emision:'AAAA-MM-DD', tipo:string }} p
  */
 export function simular(p) {
   const monto = Number(p.monto);
@@ -75,7 +78,7 @@ export function simular(p) {
   const emision = aFecha(p.emision);
   const vencimiento = sumarMeses(emision, n);
   const periodos = n / k;
-  const tasaIR = p.retencion ? TASA_IR_PN : 0;
+  const tasaIR = TASAS_IR[p.tipo] || 0;
   const cuponBruto = r2(monto * tasa * k / 12);
   const ir = r2(cuponBruto * tasaIR);
   const cuponNeto = r2(cuponBruto - ir);
@@ -95,7 +98,7 @@ export function simular(p) {
   const teaBruta = tir(flujo('totalBruto'));
   const teaNeta = tir(flujo('totalNeto'));
   return {
-    monto, tasa, plazoMeses: n, frecuencia: frec, emision: p.emision, vencimiento: aISO(vencimiento),
+    tipo: p.tipo, monto, tasa, plazoMeses: n, frecuencia: frec, emision: p.emision, vencimiento: aISO(vencimiento),
     diasPlazo: dias(emision, vencimiento), tasaIR, cuponBruto, ir, cuponNeto, filas,
     interesBruto: r2(cuponBruto * periodos), irTotal: r2(ir * periodos), interesNeto: r2(cuponNeto * periodos),
     totalBruto: r2(monto + cuponBruto * periodos), totalNeto: r2(monto + cuponNeto * periodos),

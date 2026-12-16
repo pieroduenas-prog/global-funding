@@ -13,7 +13,7 @@ import {
   listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo, aceptoEnRegistro,
 } from './db.js';
 import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
-import { PLAZOS, PRODUCTOS, TIPOS_INVERSIONISTA, frecuenciasPara, simular } from './simulador.js';
+import { PLAZOS, PRODUCTOS, TIPOS_INVERSIONISTA, frecuenciasPara, simular, irTxt } from './simulador.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -870,7 +870,7 @@ function vistaSimulador(usuario) {
   const calcular = () => {
     const d = Object.fromEntries(new FormData(f));
     sessionStorage.setItem(SIM_GUARDADO, JSON.stringify(d));
-    const r = simular({ ...d, retencion: d.tipo === 'pn_domiciliada' });
+    const r = simular(d);
     const caja = $('#sim-res');
     if (!r) { ultimo = null; caja.innerHTML = '<p class="muted sim-vacio">Completa monto, tasa y fecha de inicio para ver la simulación.</p>'; return; }
     ultimo = { d, r };
@@ -886,15 +886,15 @@ function vistaSimulador(usuario) {
         </div>
         <div class="sim-kpis">
           <div class="sim-kpi"><span>Cupón ${conIR ? 'bruto' : ''}</span><strong>${m(r.cuponBruto)}</strong><small>${r.filas.length} cupón${r.filas.length > 1 ? 'es' : ''} iguales</small></div>
-          ${conIR ? `<div class="sim-kpi"><span>Retención IR (5 %)</span><strong>${m(r.ir)}</strong><small>por cupón</small></div>
+          ${conIR ? `<div class="sim-kpi"><span>Retención IR (${irTxt(r.tasaIR)})</span><strong>${m(r.ir)}</strong><small>por cupón</small></div>
           <div class="sim-kpi destacado"><span>Cupón neto</span><strong>${m(r.cuponNeto)}</strong><small>lo que recibe por cupón</small></div>` : ''}
           <div class="sim-kpi"><span>Intereses ${conIR ? 'netos' : 'totales'}</span><strong>${m(r.interesNeto)}</strong><small>${conIR ? `brutos ${m(r.interesBruto)}` : 'en todo el plazo'}</small></div>
           <div class="sim-kpi"><span>TEA ${conIR ? 'neta' : ''}</span><strong>${pct(r.teaNeta)}</strong><small>${conIR ? `bruta ${pct(r.teaBruta)}` : 'tasa efectiva anual'}</small></div>
         </div>
-        <div class="tabla-wrap"><table class="tabla sim-tabla"><thead><tr><th>N°</th><th>Fecha de pago</th><th class="der">Días</th><th class="der">Cupón${conIR ? ' bruto' : ''}</th>${conIR ? '<th class="der">IR 5 %</th><th class="der">Cupón neto</th>' : ''}<th class="der">Capital</th><th class="der">Total a recibir</th></tr></thead><tbody>
+        <div class="tabla-wrap"><table class="tabla sim-tabla"><thead><tr><th>N°</th><th>Fecha de pago</th><th class="der">Días</th><th class="der">Cupón${conIR ? ' bruto' : ''}</th>${conIR ? `<th class="der">IR ${irTxt(r.tasaIR)}</th><th class="der">Cupón neto</th>` : ''}<th class="der">Capital</th><th class="der">Total a recibir</th></tr></thead><tbody>
           ${r.filas.map((x) => `<tr><td>${x.n}</td><td>${fechaISO(x.fecha)}${x.capital ? ' <span class="chip">Vencimiento</span>' : ''}</td><td class="der">${x.dias}</td><td class="der">${m(x.bruto)}</td>${conIR ? `<td class="der">−${m(x.ir)}</td><td class="der">${m(x.neto)}</td>` : ''}<td class="der">${x.capital ? m(x.capital) : '—'}</td><td class="der"><strong>${m(x.totalNeto)}</strong></td></tr>`).join('')}
         </tbody><tfoot><tr><td colspan="3">Total</td><td class="der">${m(r.interesBruto)}</td>${conIR ? `<td class="der">−${m(r.irTotal)}</td><td class="der">${m(r.interesNeto)}</td>` : ''}<td class="der">${m(r.monto)}</td><td class="der"><strong>${m(r.totalNeto)}</strong></td></tr></tfoot></table></div>
-        <p class="muted sim-nota">Simulación referencial. Cupones calculados con tasa nominal anual, mes de 30 días y año de 360 días; todos los cupones tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la emisión. El último cupón y el capital se pagan en la fecha de vencimiento. ${conIR ? 'Retención del Impuesto a la Renta de 5 % sobre los intereses, aplicable a personas naturales domiciliadas. ' : ''}La TEA se calcula con los flujos y fechas reales de pago.</p>
+        <p class="muted sim-nota">Simulación referencial. Cupones calculados con tasa nominal anual, mes de 30 días y año de 360 días; todos los cupones tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la emisión. El último cupón y el capital se pagan en la fecha de vencimiento. ${conIR ? `Retención del Impuesto a la Renta de ${irTxt(r.tasaIR)} sobre los intereses (${TIPOS_INVERSIONISTA[r.tipo].toLowerCase()}). ` : ''}La TEA se calcula con los flujos y fechas reales de pago.</p>
       </section>`;
     $('#b-sim-pdf').onclick = async () => (await pdf()).descargarSimulacion(ultimo);
   };
