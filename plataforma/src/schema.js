@@ -314,7 +314,7 @@ export const SECCIONES = [
         id: 'objetivo_inversion', label: '¿Cuál es el objetivo principal de su inversión?', type: 'radio', w: 12, req: true,
         options: [
           { value: 'preservar', label: 'Proteger mi capital' },
-          { value: 'ingresos', label: 'Recibir intereses periódicos' },
+          { value: 'ingresos', label: 'Recibir rendimientos de forma periódica' },
           { value: 'crecimiento', label: 'Hacer crecer mi capital en el tiempo' },
         ],
       },
@@ -379,11 +379,11 @@ export const SECCIONES = [
     titulo: 'Cuentas bancarias para pagos',
     // Singular en la ficha (inversión individual); plural en la inversión mancomunada.
     intro: (d) => (d?.tipo_titularidad === 'mancomunada'
-      ? 'Las cuentas bancarias deben estar a nombre de los titulares de la inversión. Se usarán para los pagos y devoluciones que correspondan a sus inversiones.'
-      : 'Las cuentas bancarias deben estar a nombre del titular. Se usarán para los pagos y devoluciones que correspondan a sus inversiones.'),
+      ? 'Las cuentas bancarias deben estar a nombre de los titulares de la inversión. Se usarán para los pagos de rendimientos y de capital que correspondan a sus inversiones.'
+      : 'Las cuentas bancarias deben estar a nombre del titular. Se usarán para los pagos de rendimientos y de capital que correspondan a sus inversiones.'),
     campos: [
-      { id: 'info_cuentas_titular', type: 'info', w: 12, titulo: 'Las cuentas bancarias deben estar a nombre del titular', text: 'No aceptamos cuentas de terceros, aunque sean de familiares. Las usaremos para los pagos y devoluciones de esta inversión. Los estados de cuenta llegarán solo al correo registrado.', showIf: (d) => d.tipo_titularidad !== 'mancomunada' },
-      { id: 'info_cuentas_titulares', type: 'info', w: 12, titulo: 'Las cuentas bancarias deben estar a nombre de los titulares', text: 'No aceptamos cuentas de terceros, aunque sean de familiares. Las usaremos para los pagos y devoluciones de esta inversión. Los estados de cuenta llegarán solo al correo registrado.', showIf: (d) => d.tipo_titularidad === 'mancomunada' },
+      { id: 'info_cuentas_titular', type: 'info', w: 12, titulo: 'Las cuentas bancarias deben estar a nombre del titular', text: 'No aceptamos cuentas de terceros, aunque sean de familiares. Las usaremos para los pagos de rendimientos y de capital que correspondan a esta inversión. Los estados de cuenta llegarán solo al correo registrado.', showIf: (d) => d.tipo_titularidad !== 'mancomunada' },
+      { id: 'info_cuentas_titulares', type: 'info', w: 12, titulo: 'Las cuentas bancarias deben estar a nombre de los titulares', text: 'No aceptamos cuentas de terceros, aunque sean de familiares. Las usaremos para los pagos de rendimientos y de capital que correspondan a esta inversión. Los estados de cuenta llegarán solo al correo registrado.', showIf: (d) => d.tipo_titularidad === 'mancomunada' },
       {
         id: 'cuentas_bancarias', label: 'Cuentas bancarias', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar cuenta',
         campos: [

@@ -104,7 +104,7 @@ export const PANTALLAS = [
   {
     tipo: 'intro', etapa: 3, cuenta: true, ilustracion: 'inversion', foto: 'oficina', fotoPos: '60% 50%', boton: 'Continuar',
     titulo: 'Cuéntanos cómo quieres invertir.',
-    texto: 'Una vez firmada y aprobada, tu ficha te registra para invertir de forma individual, a tu nombre. Cuéntanos si actuará un apoderado, en qué moneda invertirás y en qué cuentas bancarias te pagaremos.',
+    texto: 'Una vez firmada y aprobada, tu ficha te registra para invertir de forma individual, a tu nombre. Cuéntanos si actuará un apoderado, en qué moneda invertirás y en qué cuentas bancarias recibirás los pagos de rendimientos y de capital que correspondan a tu inversión.',
     puntos: [{ icono: 'documento', texto: 'Si luego quieres invertir con otras personas, podrás agregar una inversión mancomunada desde tu plataforma' }],
   },
   { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿Actuará un apoderado en tus inversiones?', campos: ['tiene_apoderado'], ocultarEtiquetas: true },
@@ -117,7 +117,7 @@ export const PANTALLAS = [
     campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
   },
   { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen', 'monto_usd'] },
-  { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titular', 'cuentas_bancarias'] },
+  { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿En qué cuentas recibirás tus pagos?', campos: ['info_cuentas_titular', 'cuentas_bancarias'] },
   {
     tipo: 'pregunta', etapa: 3, id: 'declaraciones', titulo: 'Declaraciones juradas',
     sub: 'Último paso: confirma tus declaraciones y envía tu ficha. El equipo de Global Funding te la hará llegar por Keynua para que la firmes digitalmente.',
@@ -149,7 +149,7 @@ export const PANTALLAS_CUENTA = [
     campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
   },
   { tipo: 'pregunta', etapa: 2, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen', 'monto_usd'] },
-  { tipo: 'pregunta', etapa: 2, titulo: '¿En qué cuentas te pagaremos?', campos: ['info_cuentas_titulares', 'cuentas_bancarias'] },
+  { tipo: 'pregunta', etapa: 2, titulo: '¿En qué cuentas recibirás tus pagos?', campos: ['info_cuentas_titulares', 'cuentas_bancarias'] },
   { tipo: 'pregunta', etapa: 3, titulo: 'Revisa y acepta', final: true, campos: ['acepta_anexo', 'info_codigo'] },
 ];
 
