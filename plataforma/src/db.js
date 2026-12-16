@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { limpiar, nombreCompleto } from './schema.js';
 import { BLOQUEADOS } from './cambios.js';
+import { PRIVACIDAD } from './legal.js';
 
 // Prioridad: variables de entorno del build (Vercel/Netlify) y, si no hay, el archivo config.js del sitio.
 const CFG = (typeof window !== 'undefined' && window.GF_CONFIG) || {};
@@ -479,7 +480,8 @@ export async function registrarse(email, password) {
     localStorage.setItem(LS_REG, JSON.stringify({ email, password, codigo }));
     return { codigo: true, demo: codigo };
   }
-  const { data, error } = await supabase.auth.signUp({ email, password });
+  // Constancia de la aceptación de la Política de Privacidad al crear el usuario (queda en los datos del usuario).
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { acepta_privacidad: true, acepta_privacidad_at: new Date().toISOString(), version_privacidad: PRIVACIDAD.actualizado } } });
   if (error) throw new Error(traducir(error.message));
   return { codigo: !data.session };
 }

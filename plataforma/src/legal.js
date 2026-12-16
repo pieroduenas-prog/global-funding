@@ -86,10 +86,13 @@ export const PRIVACIDAD = {
       'Estas finalidades son necesarias para la relación contigo, por lo que no requieren un consentimiento adicional.',
     ]],
     ['4. Finalidades adicionales (opcionales)', [
-      'Solo si lo autorizas marcando la casilla correspondiente, usaremos tus datos para enviarte información comercial, novedades y ofertas de productos de Global Funding. Puedes retirar esta autorización en cualquier momento, sin que afecte tu relación como cliente.',
+      'Solo si lo autorizas marcando la casilla correspondiente, usaremos tus datos de identificación y contacto para enviarte información comercial, publicidad, novedades y ofertas de productos y servicios de Global Funding y de las demás empresas del Grupo Global, al que pertenece Global Funding.',
+      'Para esta finalidad, Global Funding podrá compartir esos datos con las empresas del Grupo Global, que los usarán solo para enviarte su información comercial. No compartiremos con ellas tus datos económicos, financieros ni tributarios.',
+      'Puedes retirar esta autorización en cualquier momento escribiendo al correo indicado en la sección 8, sin que afecte tu relación como cliente.',
     ]],
     ['5. Destinatarios y transferencias', [
       'Podremos compartir tus datos con autoridades competentes cuando la ley lo exija (por ejemplo, SUNAT o la Unidad de Inteligencia Financiera), y con proveedores que nos prestan servicios bajo contrato y deber de confidencialidad, como Supabase (alojamiento de datos en la nube) y Keynua (firma electrónica).',
+      'Si autorizaste las finalidades adicionales de la sección 4, también con las empresas del Grupo Global, solo para esa finalidad.',
       'Algunos de estos proveedores pueden almacenar datos fuera del Perú. En esos casos, Global Funding exigirá niveles de protección adecuados conforme a la normativa vigente.',
     ]],
     ['6. Plazo de conservación', [
