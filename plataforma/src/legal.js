@@ -20,7 +20,7 @@ export const TERMINOS = {
       'GLOBAL FUNDING S.A.C. es una Sociedad Gestora de Fondos de Inversión exclusivamente privados. No es una entidad licenciada ni supervisada por la Superintendencia del Mercado de Valores (SMV), y los fondos que administra no son supervisados por la SMV y se colocan exclusivamente por oferta privada.',
     ]],
     ['2. Objeto de la Plataforma', [
-      'La Plataforma permite a personas naturales registrarse como clientes de Global Funding, completar su ficha de registro, declarar la información requerida por la normativa aplicable y firmar digitalmente su ficha.',
+      'La Plataforma permite a personas naturales registrarse como clientes de Global Funding, completar su ficha de registro, declarar la información requerida por la normativa aplicable y firmar digitalmente su ficha. Una vez registrados, permite también actualizar sus datos, agregar inversiones mancomunadas y ver sus inversiones.',
       'El registro no implica la aceptación automática como cliente ni la realización de una inversión. Global Funding evaluará la información recibida y podrá solicitar documentos adicionales o rechazar la solicitud conforme a sus políticas internas.',
     ]],
     ['3. Requisitos para registrarte', [
@@ -33,7 +33,8 @@ export const TERMINOS = {
       'Proporcionar información falsa o incompleta puede dar lugar al rechazo de tu registro o a la terminación de la relación comercial, sin perjuicio de las responsabilidades legales que correspondan.',
     ]],
     ['5. Firma digital', [
-      'Una vez revisada tu ficha, el equipo de Global Funding te la hará llegar por Keynua, proveedor de firma electrónica, para que la firmes digitalmente. La firma electrónica tiene la misma validez que la firma manuscrita, conforme a la Ley N° 27269 y su reglamento.',
+      'Una vez revisada y aprobada tu ficha, el equipo de Global Funding te la hará llegar por Keynua, proveedor de firma electrónica, para que la firmes digitalmente. La firma electrónica tiene la misma validez que la firma manuscrita, conforme a la Ley N° 27269 y su reglamento.',
+      'Las actualizaciones de datos y las inversiones mancomunadas que agregues después se incorporan como anexos de tu ficha con tu aceptación desde la Plataforma, sin una nueva firma.',
     ]],
     ['6. Riesgos de inversión', [
       'Toda inversión implica riesgos, incluida la posible pérdida parcial o total del capital. Las rentabilidades pasadas no garantizan rentabilidades futuras.',
@@ -75,10 +76,13 @@ export const PRIVACIDAD = {
       'Datos tributarios: residencia fiscal, número de identificación tributaria, RUC y condición de US Person (FATCA).',
       'Datos laborales, económicos y financieros: actividad, ingresos, patrimonio, origen de fondos, cuentas bancarias y perfil de inversionista.',
       'Datos de firma electrónica y de navegación necesarios para la seguridad de la Plataforma.',
-      'Si antes te registraste en el formulario de contacto de nuestra página web y lo autorizaste, usaremos tu nombre, documento de identidad, celular y correo para completar automáticamente tu ficha. Podrás revisarlos y modificarlos.',
+      'Si nos dejas tus datos en el formulario de contacto de nuestra página web, recopilamos tu nombre, documento de identidad, celular, correo, moneda y monto referencial sobre el que deseas recibir información.',
+      'Si antes te registraste en ese formulario y lo autorizaste, usaremos tu nombre, documento de identidad, celular y correo para completar automáticamente tu ficha. Podrás revisarlos y modificarlos.',
     ]],
     ['3. Finalidades necesarias', [
+      'Contactarte por WhatsApp, teléfono o correo para brindarte la información que solicitaste en nuestra página web.',
       'Evaluar y gestionar tu registro y tu relación contractual como cliente.',
+      'Permitirte actualizar tus datos y gestionar tus inversiones desde la Plataforma.',
       'Cumplir obligaciones legales de debida diligencia, prevención del lavado de activos y del financiamiento del terrorismo, e identificación de personas expuestas políticamente.',
       'Identificar y reportar beneficiarios finales ante la SUNAT y cumplir el intercambio automático de información financiera (CRS y FATCA).',
       'Gestionar la firma electrónica de tu ficha y de los documentos de tus inversiones.',
@@ -88,10 +92,10 @@ export const PRIVACIDAD = {
     ['4. Finalidades adicionales (opcionales)', [
       'Solo si lo autorizas marcando la casilla correspondiente, usaremos tus datos de identificación y contacto para enviarte información comercial, publicidad, novedades y ofertas de productos y servicios de Global Funding y de las demás empresas del Grupo Global, al que pertenece Global Funding.',
       'Para esta finalidad, Global Funding podrá compartir esos datos con las empresas del Grupo Global, que los usarán solo para enviarte su información comercial. No compartiremos con ellas tus datos económicos, financieros ni tributarios.',
-      'Puedes retirar esta autorización en cualquier momento escribiendo al correo indicado en la sección 8, sin que afecte tu relación como cliente.',
+      'Puedes retirar esta autorización en cualquier momento desde "Actualizar mis datos" en la Plataforma o escribiendo al correo indicado en la sección 8, sin que afecte tu relación como cliente.',
     ]],
     ['5. Destinatarios y transferencias', [
-      'Podremos compartir tus datos con autoridades competentes cuando la ley lo exija (por ejemplo, SUNAT o la Unidad de Inteligencia Financiera), y con proveedores que nos prestan servicios bajo contrato y deber de confidencialidad, como Supabase (alojamiento de datos en la nube) y Keynua (firma electrónica).',
+      'Podremos compartir tus datos con autoridades competentes cuando la ley lo exija (por ejemplo, SUNAT o la Unidad de Inteligencia Financiera), y con proveedores que nos prestan servicios bajo contrato y deber de confidencialidad, como Supabase (alojamiento de datos en la nube), Keynua (firma electrónica) y WhatsApp, de Meta (mensajería para atender tus consultas).',
       'Si autorizaste las finalidades adicionales de la sección 4, también con las empresas del Grupo Global, solo para esa finalidad.',
       'Algunos de estos proveedores pueden almacenar datos fuera del Perú. En esos casos, Global Funding exigirá niveles de protección adecuados conforme a la normativa vigente.',
     ]],
@@ -117,9 +121,9 @@ export const DECLARACION = {
   intro: `Al marcar la casilla de aceptación en el formulario de Global Funding, la persona que registra sus datos (en adelante, "yo" o "el Prospecto") declara lo siguiente ante ${ENTIDAD.razon}, con RUC ${ENTIDAD.ruc} (en adelante, "Global Funding"):`,
   secciones: [
     ['1. Supervisión', ['Conozco que GLOBAL FUNDING S.A.C. es una Sociedad Gestora de Fondos de Inversión exclusivamente privados, que no es una entidad licenciada ni supervisada por la Superintendencia del Mercado de Valores (SMV), y que los fondos que administra no son supervisados por la SMV y se colocan exclusivamente por oferta privada.']],
-    ['2. Interés en recibir información', ['Manifiesto mi interés en solicitar y recibir información sobre las alternativas y productos de inversión que ofrece o comercializa Global Funding, y autorizo que me contacten por teléfono o correo electrónico para agendar una cita informativa.']],
+    ['2. Interés en recibir información', ['Manifiesto mi interés en solicitar y recibir información sobre las alternativas y productos de inversión que ofrece o comercializa Global Funding, y autorizo que me contacten por WhatsApp, teléfono o correo electrónico para brindarme información sobre esas alternativas.']],
     ['3. Uso exclusivo de la información', ['Conozco que la información que Global Funding me envíe está dirigida solo a mí. Me comprometo a no difundirla a terceros, bajo mi responsabilidad y sin perjuicio de las acciones legales que correspondan.']],
-    ['4. Uso de mis datos para el registro', ['Autorizo que los datos no sensibles que registre en este formulario (nombre, documento de identidad, celular y correo) se usen para completar automáticamente mi Ficha de Registro de Cliente de Global Funding, con el fin de agilizar mi registro. Podré revisar y modificar esos datos al llenar la ficha.']],
+    ['4. Uso de mis datos para el registro', ['Autorizo que los datos no sensibles que registre (por ejemplo, nombre, documento de identidad, celular y correo) se usen para completar automáticamente mi Ficha de Registro de Cliente de Global Funding, con el fin de agilizar mi registro. Podré revisar y modificar esos datos al llenar la ficha.']],
   ],
   cierre: [
     'Asimismo, dejo constancia de que, al firmar mi Ficha de Registro de Cliente, confirmaré haber revisado y validado toda la información que contiene, independientemente de quién me haya asistido en su llenado, y expresaré mi conformidad con sus términos.',
