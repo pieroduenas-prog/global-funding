@@ -224,7 +224,7 @@ function vistaAcceso(modo = 'crear') {
         <h1>${crear ? 'Regístrate como cliente en Global Funding' : 'Inicia sesión en tu plataforma'}</h1>
         <ul class="acceso-pasos${crear ? '' : ' sin-num'}">${crear ? `
           <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña${CON_CODIGO ? ', y confírmalo con el código que te enviaremos' : ''}.</li>
-          <li><strong>2.</strong> Llena tu ficha de cliente y fírmala digitalmente. Una vez aprobada, quedarás registrado para invertir de forma individual.</li>
+          <li><strong>2.</strong> Llena tu ficha de cliente. Una vez revisada y aprobada, te la haremos llegar por Keynua para que la firmes digitalmente. Una vez firmada, quedarás registrado(a) para invertir de forma individual.</li>
           <li><strong>3.</strong> Si quieres invertir con otras personas, agrega una inversión mancomunada desde tu plataforma.</li>` : `
           <li><strong>✓</strong> Sigue el estado de tu ficha y de tus inversiones.</li>
           <li><strong>✓</strong> Actualiza tus datos cuando cambien.</li>`}
@@ -856,7 +856,7 @@ function dialogoOperacion(c, op = null) {
         <div class="campo w4"><label class="label">Monto invertido *</label><input type="number" name="monto" min="0.01" step="0.01" value="${v('monto')}" required></div>
         <div class="campo w4"><label class="label">N° de valores <span class="opcional">(opcional)</span></label><input type="number" name="numero_valores" min="1" step="1" value="${v('numero_valores')}"></div>
         <div class="campo w4"><label class="label">Tasa anual % <span class="opcional">(opcional)</span></label><input type="number" name="tasa_anual" min="0" step="0.0001" value="${v('tasa_anual')}"></div>
-        <div class="campo w4"><label class="label">Pago de intereses <span class="opcional">(opcional)</span></label><select name="periodicidad_pago"><option value="">—</option>${sel('periodicidad_pago', PERIODICIDAD)}</select></div>
+        <div class="campo w4"><label class="label">Periodicidad de pago <span class="opcional">(opcional)</span></label><select name="periodicidad_pago"><option value="">—</option>${sel('periodicidad_pago', PERIODICIDAD)}</select></div>
         <div class="campo w4"><label class="label">Estado</label><select name="estado">${sel('estado', ESTADOS_OPE)}</select></div>
         <div class="campo w12"><label class="label">Notas <span class="opcional">(opcional)</span></label><input name="notas" value="${v('notas')}"></div>
       </div>

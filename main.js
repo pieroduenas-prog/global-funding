@@ -133,7 +133,7 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     }
     // Mensaje prellenado para el asesor
     const rango = RANGOS[prospecto.moneda].find(([v]) => v === prospecto.monto_rango)[2];
-    const mensaje = `Hola, mi nombre es ${prospecto.nombre}. Estoy interesado en invertir ${rango}. ` +
+    const mensaje = `Hola, mi nombre es ${prospecto.nombre}. Estoy interesado(a) en invertir ${rango}. ` +
       "¿Me puedes brindar mayor información sobre los productos de inversión de Global Funding?";
     const urlWa = `https://wa.me/${numeroWa}?text=${encodeURIComponent(mensaje)}`;
     ok.querySelector("[data-wa-link]").href = urlWa;
