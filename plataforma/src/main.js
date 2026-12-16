@@ -47,6 +47,13 @@ const ACEPTACIONES_REGISTRO = `<div class="w12 acepta-caja">
   <label class="acepta-check"><input type="checkbox" data-acepta><span>Acepto la <a href="#/declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span></label>
 </div>`;
 
+// Textos completos que se confirman en la ventana al crear el usuario.
+const WORDINGS_REGISTRO = `<ul class="lista-aceptaciones">
+  <li>He leído y acepto los <a href="#/terminos">Términos y Condiciones</a> de la plataforma de Global Funding.</li>
+  <li>He leído y acepto la <a href="#/privacidad">Política de Privacidad y Tratamiento de Datos Personales</a> de Global Funding, que incluye el tratamiento de mis datos de identificación, contacto, económicos y financieros.</li>
+  <li>Acepto la <a href="#/declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</li>
+</ul>`;
+
 let pdfMod;
 const pdf = async () => (pdfMod ||= await import('./pdf.js'));
 
@@ -259,7 +266,14 @@ function vistaAcceso(modo = 'crear') {
     const b = $('#b-acceso'); b.disabled = true;
     try {
       if (crear) {
-        const r = await registrarse(email, pw);
+        // Antes de crear el usuario, se muestran completos los textos que acepta y los confirma.
+        let r = null;
+        const ok = await pedirConfirmacion({
+          titulo: 'Confirma tus aceptaciones', texto: 'Al crear tu usuario, declaras lo siguiente:',
+          detalle: WORDINGS_REGISTRO, boton: 'Aceptar y crear usuario',
+          accion: async () => { r = await registrarse(email, pw); },
+        });
+        if (!ok) { b.disabled = false; return; }
         if (r.codigo) { pasoCodigoRegistro(email, r.demo); return; }
       } else await ingresar(email, pw);
       location.hash = '#/'; router();
@@ -682,7 +696,7 @@ function pedirCodigo({ titulo, texto, accion, detalle = '' }) {
   });
 }
 
-function pedirConfirmacion({ titulo, texto, accion, detalle = '' }) {
+function pedirConfirmacion({ titulo, texto, accion, detalle = '', boton = 'Confirmar' }) {
   return new Promise((resolver) => {
     const dlg = document.createElement('dialog');
     dlg.className = 'dlg-legal dlg-codigo';
@@ -691,7 +705,7 @@ function pedirConfirmacion({ titulo, texto, accion, detalle = '' }) {
       <p class="muted">Quedará registrado con tu usuario, la fecha y la hora.</p>
       <p class="cod-error" id="cod-error" hidden></p>
     </div>
-    <div class="dlg-pie"><span></span><button type="button" class="btn btn-sec" data-cancelar>Cancelar</button><button type="button" class="btn btn-pri" data-confirmar>Confirmar</button></div>`;
+    <div class="dlg-pie"><span></span><button type="button" class="btn btn-sec" data-cancelar>Cancelar</button><button type="button" class="btn btn-pri" data-confirmar>${escapar(boton)}</button></div>`;
     document.body.append(dlg);
     const cerrar = (v) => { dlg.close(); dlg.remove(); resolver(v); };
     dlg.addEventListener('click', async (e) => {
@@ -1210,7 +1224,7 @@ function abrirLegal(clave) {
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#/terminos"], a[href^="#/privacidad"], a[href^="#/declaracion"]');
-  if (!a || !a.closest('#ficha, #dlg-legal, .acceso-form')) return;
+  if (!a || !a.closest('#ficha, #dlg-legal, .acceso-form, .dlg-codigo')) return;
   e.preventDefault();
   abrirLegal(a.getAttribute('href').slice(2));
 });
