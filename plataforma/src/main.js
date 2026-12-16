@@ -741,7 +741,7 @@ async function vistaActualizarDatos() {
     },
   });
   // Datos de identidad y de nacimiento: no se cambian aquí (se piden al equipo, con sustento).
-  const nota = 'Tu documento, nombre y datos de nacimiento no se cambian desde aquí. Si hay un error, escríbenos a inversionista@globalfunding.com.pe';
+  const nota = 'Tu documento, nombre y datos de nacimiento no se cambian desde aquí. Si hay un error en ellos, contacta a tu asesor(a) a cargo.';
   const grids = new Set();
   for (const k of BLOQUEADOS) {
     const cont = document.querySelector(`#ficha [data-ruta="${k}"]`);

@@ -549,7 +549,7 @@ export const SECCIONES = [
       },
       { id: 'lugar_firma', label: 'Lugar', type: 'text', w: 6, req: true, def: 'Lima' },
       { id: 'fecha_firma', label: 'Fecha', type: 'date', w: 6, req: true, def: () => new Date().toISOString().slice(0, 10) },
-      { id: 'info_revision', type: 'info', w: 12, titulo: 'Antes de firmar', text: 'El equipo de Global Funding te hará llegar por Keynua tu ficha completa junto con sus anexos, para que la firmes digitalmente. También podrás verla en tu plataforma. Revísalos con atención antes de firmarlos. Si encuentras algún error, escríbenos a inversionista@globalfunding.com.pe y lo corregiremos.' },
+      { id: 'info_revision', type: 'info', w: 12, titulo: 'Antes de firmar', text: 'Una vez revisada y aprobada, el equipo de Global Funding te hará llegar por Keynua tu ficha junto con sus anexos para que la firmes digitalmente. Revísalos con atención antes de firmar. Si encuentras algún error, puedes corregirlo directamente desde tu plataforma, en "Actualizar mis datos". Si necesitas apoyo, contacta a tu asesor(a) a cargo.' },
     ],
   },
   {
