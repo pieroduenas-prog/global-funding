@@ -619,7 +619,7 @@ export async function construirSimulacion({ d, r }) {
     layout: 'noBorders',
   });
   const kpis = [
-    kpi(conIR ? 'Cupón bruto' : 'Cupón', m(r.cuponBruto), `${r.filas.length} cupón${r.filas.length > 1 ? 'es' : ''} iguales`),
+    kpi(conIR ? 'Cupón bruto' : 'Cupón', m(r.cuponBruto), `${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}`),
     ...(conIR ? [kpi(`Retención IR (${irTxt(r.tasaIR)})`, m(r.ir), 'por cupón'), kpi('Cupón neto', m(r.cuponNeto), 'por cupón', true)] : []),
     kpi(conIR ? 'Intereses netos' : 'Intereses totales', m(r.interesNeto), conIR ? `brutos ${m(r.interesBruto)}` : 'en todo el plazo'),
     kpi(conIR ? 'TEA neta' : 'TEA', pct(r.teaNeta), conIR ? `bruta ${pct(r.teaBruta)}` : 'tasa efectiva anual'),
@@ -640,7 +640,7 @@ export async function construirSimulacion({ d, r }) {
     ...cuadro([
       dato('Monto a invertir', m(r.monto), 4), dato('Plazo', `${plazoTxt} (${r.diasPlazo} días calendario)`, 4), dato('Pago de intereses', r.frecuencia.label, 4),
       dato('Fecha de inicio (emisión)', fmtFecha(r.emision), 4), dato('Fecha de vencimiento', fmtFecha(r.vencimiento), 4), dato('Tasa nominal anual', pct(r.tasa), 4),
-      dato('Tipo de inversionista', conIR ? TIPOS_INVERSIONISTA[r.tipo] : 'Otro', 6), dato('Retención del Impuesto a la Renta', conIR ? `${irTxt(r.tasaIR)} de cada cupón` : 'No se aplica en esta simulación', 6),
+      dato('Tipo de inversionista', r.tipo === 'otro' ? 'Otro' : TIPOS_INVERSIONISTA[r.tipo], 6), dato('Retención del Impuesto a la Renta', conIR ? `${irTxt(r.tasaIR)} de cada cupón` : r.tipo === 'pj_domiciliada' ? 'Sin retención (recibe el 100 % de los intereses)' : 'No se aplica en esta simulación', 6),
     ]),
     encabezadoSeccion(2, 'Resumen'),
     { columns: kpis.map((k) => ({ width: '*', ...k })), columnGap: 5, margin: [0, 0, 0, 10] },
