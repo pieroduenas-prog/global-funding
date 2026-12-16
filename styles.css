@@ -589,3 +589,6 @@ html { scroll-padding-top: var(--hdr, 73px); }
 /* v50: celular con código de país */
 .lead-form__tel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; }
 .lead-form__tel select, .lead-form__tel input { height: 44px; }
+
+/* v52: aceptaciones antes de llenar el formulario */
+.lead-form__acepta { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #EEF4FA; border: 1px solid #D6E4F2; }

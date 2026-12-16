@@ -57,9 +57,9 @@ document.querySelectorAll("[data-registro]").forEach((a) => {
     }
     return errores;
   };
-  const completo1 = () => ["nombre", "celular", "numero_documento"].every((n) => valor(n));
-  const completo2 = () => Boolean(form.querySelector("[name=moneda]:checked") && form.querySelector("[name=monto_rango]:checked")) &&
-    campo("acepta_terminos").checked && campo("acepta_declaracion").checked;
+  const completo1 = () => campo("acepta_terminos").checked && campo("acepta_declaracion").checked &&
+    ["nombre", "celular", "numero_documento"].every((n) => valor(n));
+  const completo2 = () => completo1() && Boolean(form.querySelector("[name=moneda]:checked") && form.querySelector("[name=monto_rango]:checked"));
   const actualizar = () => { btnSig.disabled = !completo1(); btn.disabled = !completo2(); };
   const limpiar = () => {
     error1.hidden = true; error.hidden = true;
