@@ -64,16 +64,6 @@
 
         <fieldset class="lead-form__slide" data-paso="1">
           <legend class="sr-only">Sus datos</legend>
-          <div class="lead-form__acepta">
-            <label class="check">
-              <input type="checkbox" name="acepta_terminos" required>
-              <span>Acepto los <a href="#terminos" data-legal="terminos">Términos y Condiciones</a> y la <a href="#privacidad" data-legal="privacidad">Política de Privacidad</a>.</span>
-            </label>
-            <label class="check">
-              <input type="checkbox" name="acepta_declaracion" required>
-              <span>Acepto la <a href="#declaracion" data-legal="declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span>
-            </label>
-          </div>
           <label class="field">
             <span>Nombres y apellidos <b>*</b></span>
             <input name="nombre" autocomplete="name" placeholder="Ingresar nombres y apellidos" required>
@@ -344,6 +334,16 @@
             <label class="field">
               <span>Número de documento <b>*</b></span>
               <input name="numero_documento" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Ingresar número" required>
+            </label>
+          </div>
+          <div class="lead-form__acepta">
+            <label class="check">
+              <input type="checkbox" name="acepta_terminos" required>
+              <span>Acepto los <a href="#terminos" data-legal="terminos">Términos y Condiciones</a> y la <a href="#privacidad" data-legal="privacidad">Política de Privacidad</a>.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" name="acepta_declaracion" required>
+              <span>Acepto la <a href="#declaracion" data-legal="declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span>
             </label>
           </div>
           <p class="lead-form__error" data-error="1" role="alert" hidden></p>
