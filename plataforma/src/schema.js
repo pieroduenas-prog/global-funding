@@ -360,7 +360,7 @@ export const SECCIONES = [
         ],
       },
       { id: 'perfil_resultado', label: 'Perfil referencial', type: 'computed', w: 12, calc: (d) => calcularPerfil(d)?.texto, vacio: 'Responda las preguntas anteriores' },
-      { id: 'note_perfil_referencial', type: 'note', w: 12, text: 'Este perfil es referencial: solo resume las respuestas anteriores. No constituye asesoría ni una recomendación de inversión personalizada, y no reemplaza la evaluación propia del inversionista antes de invertir.' },
+      { id: 'note_perfil_referencial', type: 'note', w: 12, text: 'Este perfil es referencial. No constituye asesoría ni una recomendación de inversión personalizada, y no reemplaza la evaluación propia del inversionista antes de invertir.' },
     ],
   },
   {
