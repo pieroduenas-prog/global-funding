@@ -17,6 +17,11 @@ import { PLAZOS, plazosPara, PRODUCTOS, TIPOS_INVERSIONISTA, frecuenciasPara, si
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
 
 const $ = (s, r = document) => r.querySelector(s);
+// El panel del equipo vive en su propia dirección (/intranet), separada del registro e ingreso de inversionistas
+// (/plataforma). Es la misma aplicación: en /intranet todo lleva al panel interno.
+const EN_INTRANET = /\/intranet(\/|$)/.test(location.pathname);
+const EN_PLATAFORMA = /\/plataforma(\/|$)/.test(location.pathname);
+if (EN_INTRANET) document.title = 'Intranet · Global Funding';
 const app = $('#app');
 const BORRADOR = 'gf_ficha_borrador';
 // Validaciones de campos obligatorios (reactivadas a pedido de Piero, 15/12/2026).
@@ -66,7 +71,7 @@ function marco(contenido, { subtitulo = 'Persona natural', acciones = '' } = {})
       <div class="cabecera-in">
         <a href="#/" class="logo" aria-label="Global Funding">${logoColor}</a>
         <div class="cabecera-tit">
-          <span class="eyebrow">Plataforma del inversionista</span>
+          <span class="eyebrow">${EN_INTRANET ? 'Intranet Global Funding' : 'Plataforma del inversionista'}</span>
           <span class="sub">${escapar(subtitulo)}</span>
         </div>
         <div class="cabecera-acc">${acciones}</div>
@@ -1276,6 +1281,10 @@ function router() {
   document.body.classList.remove('modo-flujo', 'modo-acceso', 'modo-plataforma', 'modo-actualizar');
   const ruta = location.hash.replace(/^#/, '') || '/';
   window.scrollTo(0, 0);
+  const legales = ['/terminos', '/privacidad', '/declaracion', '/nueva-clave'];
+  // El panel del equipo ya no se abre desde la plataforma de inversionistas: se va a /intranet.
+  if (EN_PLATAFORMA && ruta.startsWith('/admin')) { location.replace(location.pathname.replace(/\/plataforma(\/.*)?$/, '/intranet/') + location.hash); return; }
+  if (EN_INTRANET && !ruta.startsWith('/admin') && !legales.includes(ruta)) { history.replaceState(null, '', '#/admin'); vistaAdmin('/admin'); return; }
   if (ruta.startsWith('/admin')) vistaAdmin(ruta);
   else if (ruta === '/terminos') marco(htmlLegal(TERMINOS), { subtitulo: 'Términos y condiciones' });
   else if (ruta === '/privacidad') marco(htmlLegal(PRIVACIDAD), { subtitulo: 'Política de privacidad' });

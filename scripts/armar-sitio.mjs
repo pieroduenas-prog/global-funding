@@ -1,6 +1,7 @@
 // Arma el sitio completo en _site/ para GitHub Pages:
 //   - la página web (archivos de la raíz) en _site/
-//   - la ficha y plataforma ya compilada (plataforma/dist) en _site/plataforma/
+//   - la ficha y plataforma ya compilada (plataforma/dist) en _site/plataforma/ (inversionistas)
+//     y otra copia en _site/intranet/ (panel del equipo)
 //   - legal.js de la web generado desde plataforma/src/legal.js (los textos legales viven en un solo lugar)
 //   - las llaves de Supabase (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) escritas en _site/config.js
 // Uso: (cd plataforma && npm run build) && node scripts/armar-sitio.mjs
@@ -20,6 +21,8 @@ for (const nombre of readdirSync(raiz)) {
   if (!NO_PUBLICAR.has(nombre)) cpSync(join(raiz, nombre), join(salida, nombre), { recursive: true });
 }
 cpSync(dist, join(salida, 'plataforma'), { recursive: true });
+// Panel del equipo (intranet): la misma aplicación servida en /intranet, que abre directo el panel interno.
+cpSync(dist, join(salida, 'intranet'), { recursive: true });
 
 // Textos legales: la web usa los mismos de la plataforma.
 const { DOCUMENTOS } = await import(pathToFileURL(join(raiz, 'plataforma', 'src', 'legal.js')).href);
