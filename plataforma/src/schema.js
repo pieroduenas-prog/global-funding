@@ -537,7 +537,7 @@ export const SECCIONES = [
       },
       {
         id: 'autoriza_datos', type: 'checkbox', w: 12, req: true,
-        label: 'Autorizo a Global Funding a tratar mis datos personales para la gestión de mi relación como cliente, la evaluación de mi perfil, el cumplimiento de obligaciones legales y regulatorias, y su conservación una vez concluida la relación por el plazo legal, conforme a la Ley N° 29733 y su Reglamento. Puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición en cualquier momento.',
+        label: 'Autorizo a Global Funding a tratar mis datos personales, incluidos mis datos de identificación y contacto, y mis datos económicos y financieros (actividad, ingresos, patrimonio, origen de fondos, cuentas bancarias y perfil de inversionista), así como mis datos tributarios, para la gestión de mi relación como cliente, la evaluación de mi perfil, el cumplimiento de obligaciones legales y regulatorias, y su conservación una vez concluida la relación por el plazo legal, conforme a la Ley N° 29733 y su Reglamento. Puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición en cualquier momento.',
       },
       {
         id: 'autoriza_cuentas', type: 'checkbox', w: 12, req: true,
@@ -545,7 +545,7 @@ export const SECCIONES = [
       },
       {
         id: 'autoriza_comercial', type: 'checkbox', w: 12,
-        label: '(Opcional) Autorizo el envío de información comercial sobre productos y servicios de Global Funding y del Grupo Global.',
+        label: '(Opcional) Autorizo a Global Funding a usar mis datos de identificación y contacto para enviarme información comercial y publicidad sobre productos y servicios de Global Funding y de las empresas del Grupo Global, y a compartirlos con dichas empresas solo para esa finalidad, conforme a la Política de Privacidad.',
       },
       { id: 'lugar_firma', label: 'Lugar', type: 'text', w: 6, req: true, def: 'Lima' },
       { id: 'fecha_firma', label: 'Fecha', type: 'date', w: 6, req: true, def: () => new Date().toISOString().slice(0, 10) },

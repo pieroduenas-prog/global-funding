@@ -10,7 +10,7 @@ import {
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
   proponerCambioCuenta, eliminarCuentaPendiente, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
-  listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo,
+  listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo, aceptoEnRegistro,
 } from './db.js';
 import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
 import { COLUMNAS_CRS, COLUMNAS_UBO, filasCRS, filasUBO, descargarCSV } from './reportes.js';
@@ -39,6 +39,14 @@ const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;
 // no haya correo propio (SMTP): las confirmaciones se hacen con el botón "Confirmar", sin código.
 let CON_CODIGO = true;
 const conCodigo = (t) => (CON_CODIGO ? `${t} con código` : t);
+
+// Aceptaciones al crear el usuario, con el mismo estilo del formulario de la web
+// (la ficha ya no las repite).
+const ACEPTACIONES_REGISTRO = `<div class="w12 acepta-caja">
+  <label class="acepta-check"><input type="checkbox" data-acepta><span>He leído y acepto los <a href="#/terminos">Términos y Condiciones</a>.</span></label>
+  <label class="acepta-check"><input type="checkbox" data-acepta><span>He leído y acepto la <a href="#/privacidad">Política de Privacidad y Tratamiento de Datos Personales</a> de Global Funding, que incluye el tratamiento de mis datos de identificación, contacto, económicos y financieros.</span></label>
+  <label class="acepta-check"><input type="checkbox" data-acepta><span>Acepto la <a href="#/declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span></label>
+</div>`;
 
 let pdfMod;
 const pdf = async () => (pdfMod ||= await import('./pdf.js'));
@@ -217,7 +225,7 @@ function vistaAcceso(modo = 'crear') {
         <h1>${crear ? 'Regístrate como cliente en Global Funding' : 'Inicia sesión en tu plataforma'}</h1>
         <ul class="acceso-pasos${crear ? '' : ' sin-num'}">${crear ? `
           <li><strong>1.</strong> Crea tu usuario con tu correo y una contraseña${CON_CODIGO ? ', y confírmalo con el código que te enviaremos' : ''}.</li>
-          <li><strong>2.</strong> Llena tu ficha de cliente, que te registra para invertir de forma individual, y fírmala digitalmente.</li>
+          <li><strong>2.</strong> Llena tu ficha de cliente y fírmala digitalmente. Una vez aprobada, quedarás registrado para invertir de forma individual.</li>
           <li><strong>3.</strong> Si quieres invertir con otras personas, agrega una inversión mancomunada desde tu plataforma.</li>` : `
           <li><strong>✓</strong> Sigue el estado de tu ficha y de tus inversiones.</li>
           <li><strong>✓</strong> Actualiza tus datos cuando cambien.</li>`}
@@ -229,6 +237,7 @@ function vistaAcceso(modo = 'crear') {
           <div class="campo w12"><label class="label" for="em">Correo electrónico</label><input id="em" type="email" autocomplete="email" required value="${escapar(correoPrevio)}"></div>
           <div class="campo w12"><label class="label" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" required minlength="8">${crear ? '<div class="help">Mínimo 8 caracteres.</div>' : ''}</div>
           ${crear ? '<div class="campo w12"><label class="label" for="pw2">Repite tu contraseña</label><input id="pw2" type="password" autocomplete="new-password" required></div>' : ''}
+          ${crear ? ACEPTACIONES_REGISTRO : ''}
           <div class="w12"><button class="btn btn-pri ancho" id="b-acceso">${crear ? 'Crear usuario y continuar' : 'Ingresar'}</button></div>
           ${crear ? '' : '<div class="w12 centro"><button type="button" class="btn btn-link" id="b-olvide">¿Olvidaste tu contraseña?</button></div>'}
         </form>
@@ -247,6 +256,7 @@ function vistaAcceso(modo = 'crear') {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return aviso('Ingresa un correo válido', 'error');
     if (pw.length < 8) return aviso('La contraseña debe tener al menos 8 caracteres', 'error');
     if (crear && pw !== $('#pw2').value) return aviso('Las contraseñas no coinciden', 'error');
+    if (crear && [...document.querySelectorAll('[data-acepta]')].some((x) => !x.checked)) return aviso('Para crear tu usuario, marca las tres casillas de aceptación', 'error');
     const b = $('#b-acceso'); b.disabled = true;
     try {
       if (crear) {
@@ -312,10 +322,14 @@ async function vistaRegistro() {
   if (!u) { location.hash = '#/registrate'; return; }
   const previa = await miFicha().catch(() => null);
   if (previa && previa.estado !== 'observada') { location.hash = '#/'; return; }
+  // Si aceptó Términos, Política y Declaración al crear su usuario, la ficha no las vuelve a pedir
+  // (se copian como aceptadas). Usuarios creados antes siguen viendo esa primera pantalla.
+  const yaAcepto = aceptoEnRegistro(u);
+  const aceptaciones = yaAcepto ? { acepta_terminos: true, acepta_privacidad: true, acepta_declaracion: true } : {};
   vistaFlujo({
-    pantallas: PANTALLAS, etapas: ETAPAS, grupo: 'cliente',
+    pantallas: yaAcepto ? PANTALLAS.filter((p) => p.id !== 'correo') : PANTALLAS, etapas: ETAPAS, grupo: 'cliente',
     claveBorrador: BORRADOR, subtitulo: 'Ficha de cliente · Persona natural', acciones: accionesUsuario(u),
-    inicial: (borrador) => ({ ...(borrador || previa?.datos || {}), email: u.email }),
+    inicial: (borrador) => ({ ...(borrador || previa?.datos || {}), ...aceptaciones, email: u.email }),
     alEnviar: async (form) => {
       const datos = structuredClone(form.datos);
       const { id, folio } = await enviarFicha(datos, form.archivos);
@@ -1197,7 +1211,7 @@ function abrirLegal(clave) {
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#/terminos"], a[href^="#/privacidad"], a[href^="#/declaracion"]');
-  if (!a || !a.closest('#ficha, #dlg-legal')) return;
+  if (!a || !a.closest('#ficha, #dlg-legal, .acceso-form')) return;
   e.preventDefault();
   abrirLegal(a.getAttribute('href').slice(2));
 });

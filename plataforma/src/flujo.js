@@ -125,6 +125,7 @@ export const PANTALLAS = [
   },
   {
     tipo: 'pregunta', etapa: 3, id: 'autorizaciones', titulo: 'Autorizaciones', final: true,
+    sub: 'Revisa cómo usaremos tus datos, incluidos tus datos económicos y financieros, y marca tus autorizaciones.',
     campos: ['autoriza_datos', 'autoriza_cuentas', 'autoriza_comercial', 'lugar_firma', 'fecha_firma', 'info_revision'],
   },
 ];
