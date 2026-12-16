@@ -419,7 +419,6 @@ body.modo-plataforma .pie { color: var(--gris-claro); }
 .btn-claro:hover { background: #E8EFF6; }
 
 /* Acceso */
-body.modo-acceso .contenido { justify-content: center; }
 .acceso { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(24px, 5vw, 64px); align-items: center; max-width: 980px; margin: auto; width: 100%; }
 .acceso-texto { color: #DCE6F0; }
 .acceso-texto .eyebrow { color: #8FB4D3; }
@@ -520,12 +519,6 @@ body.modo-plataforma .pie { flex: none; padding: 0 16px 12px; letter-spacing: .0
 .pl-cuentas { gap: 14px; }
 .pl-titulares { margin: 10px 0 4px; }
 .pl-nueva { min-height: 120px; }
-
-/* Acceso: el lado izquierdo no se mueve al cambiar entre Crear cuenta e Ingresar */
-@media (min-width: 821px) {
-  .acceso { align-items: start; min-height: 640px; }
-  .acceso-texto { padding-top: 150px; }
-}
 
 /* Actualización de datos */
 .pl-mini { margin: 8px 0 0; font-size: .9rem; }
