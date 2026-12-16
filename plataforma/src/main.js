@@ -41,9 +41,10 @@ let CON_CODIGO = true;
 const conCodigo = (t) => (CON_CODIGO ? `${t} con código` : t);
 
 // Aceptaciones al crear el usuario, con el mismo estilo del formulario de la web
-// (la ficha ya no las repite). La casilla de Términos y Política cuenta para ambos documentos.
+// (la ficha ya no las repite).
 const ACEPTACIONES_REGISTRO = `<div class="w12 acepta-caja">
-  <label class="acepta-check"><input type="checkbox" data-acepta><span>Acepto los <a href="#/terminos">Términos y Condiciones</a> y la <a href="#/privacidad">Política de Privacidad</a>.</span></label>
+  <label class="acepta-check"><input type="checkbox" data-acepta><span>He leído y acepto los <a href="#/terminos">Términos y Condiciones</a>.</span></label>
+  <label class="acepta-check"><input type="checkbox" data-acepta><span>He leído y acepto la <a href="#/privacidad">Política de Privacidad y Tratamiento de Datos Personales</a> de Global Funding, que incluye el tratamiento de mis datos de identificación, contacto, económicos y financieros.</span></label>
   <label class="acepta-check"><input type="checkbox" data-acepta><span>Acepto la <a href="#/declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span></label>
 </div>`;
 
@@ -255,7 +256,7 @@ function vistaAcceso(modo = 'crear') {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return aviso('Ingresa un correo válido', 'error');
     if (pw.length < 8) return aviso('La contraseña debe tener al menos 8 caracteres', 'error');
     if (crear && pw !== $('#pw2').value) return aviso('Las contraseñas no coinciden', 'error');
-    if (crear && [...document.querySelectorAll('[data-acepta]')].some((x) => !x.checked)) return aviso('Para crear tu usuario, marca las dos casillas de aceptación', 'error');
+    if (crear && [...document.querySelectorAll('[data-acepta]')].some((x) => !x.checked)) return aviso('Para crear tu usuario, marca las tres casillas de aceptación', 'error');
     const b = $('#b-acceso'); b.disabled = true;
     try {
       if (crear) {
