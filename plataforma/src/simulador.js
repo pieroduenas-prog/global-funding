@@ -4,17 +4,21 @@
 // - Todos los cupones tienen el mismo monto.
 // - Los cupones se pagan el día 25. Sea cual sea la fecha de emisión, el primero se paga el 25 del mes siguiente
 //   (o del mes en que termina el primer periodo, si el pago no es mensual).
-// - El último cupón se paga junto con el capital en la fecha de vencimiento (emisión + plazo en meses).
-// - Retención del Impuesto a la Renta sobre cada cupón: 5 % persona natural domiciliada, 4.99 % persona natural no domiciliada.
+// - El último cupón se paga junto con el capital en la fecha de vencimiento:
+//   ICP = emisión + días exactos (90, 180 o 360); bonos = aniversario (emisión + 18, 24 o 36 meses).
+// - Retención del Impuesto a la Renta sobre cada cupón: 5 % persona natural domiciliada, 4.99 % persona natural no domiciliada;
+//   persona jurídica domiciliada sin retención (recibe el 100 % de los intereses y los declara como renta de tercera categoría).
 
 export const PLAZOS = [
-  { value: '3', meses: 3, label: '90 días' },
-  { value: '6', meses: 6, label: '180 días' },
-  { value: '12', meses: 12, label: '360 días' },
-  { value: '18', meses: 18, label: '18 meses' },
-  { value: '24', meses: 24, label: '24 meses' },
-  { value: '36', meses: 36, label: '36 meses' },
+  { value: '3', meses: 3, dias: 90, label: '90 días', producto: 'icp' },
+  { value: '6', meses: 6, dias: 180, label: '180 días', producto: 'icp' },
+  { value: '12', meses: 12, dias: 360, label: '360 días', producto: 'icp' },
+  { value: '18', meses: 18, label: '18 meses', producto: 'bono' },
+  { value: '24', meses: 24, label: '24 meses', producto: 'bono' },
+  { value: '36', meses: 36, label: '36 meses', producto: 'bono' },
 ];
+// ICP: hasta 360 días; bonos: 18 a 36 meses.
+export const plazosPara = (producto) => PLAZOS.filter((x) => x.producto === producto);
 
 export const FRECUENCIAS = [
   { value: 'mensual', meses: 1, label: 'Mensual' },
@@ -28,9 +32,10 @@ export const PRODUCTOS = { icp: 'Instrumento de corto plazo (ICP)', bono: 'Bono 
 export const TIPOS_INVERSIONISTA = {
   pn_domiciliada: 'Persona natural domiciliada',
   pn_no_domiciliada: 'Persona natural no domiciliada',
+  pj_domiciliada: 'Persona jurídica domiciliada',
   otro: 'Otro (sin retención en esta simulación)',
 };
-export const TASAS_IR = { pn_domiciliada: 0.05, pn_no_domiciliada: 0.0499, otro: 0 };
+export const TASAS_IR = { pn_domiciliada: 0.05, pn_no_domiciliada: 0.0499, pj_domiciliada: 0, otro: 0 };
 // Texto de la tasa de IR, p. ej. "5 %" o "4.99 %".
 export const irTxt = (t) => `${(t * 100).toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`;
 export const SIMBOLOS = { PEN: 'S/', USD: 'US$' };
@@ -53,30 +58,19 @@ function sumarMeses(f, n) {
 const dia25 = (f, n) => { const x = sumarMeses(new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), 1)), n); return new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), 25)); };
 const dias = (a, b) => Math.round((b - a) / 86400000);
 
-// XIRR (días reales / 365), igual que Excel.
-export function tir(flujos) {
-  const t0 = flujos[0].fecha;
-  const vpn = (r) => flujos.reduce((s, f) => s + f.monto / (1 + r) ** (dias(t0, f.fecha) / 365), 0);
-  let lo = -0.99; let hi = 10;
-  for (let i = 0; i < 200; i++) {
-    const mid = (lo + hi) / 2;
-    if (vpn(mid) > 0) lo = mid; else hi = mid;
-  }
-  return (lo + hi) / 2;
-}
-
 /**
  * @param {{ monto:number, tasa:number (en %), plazo:string|number (meses), frecuencia:string, emision:'AAAA-MM-DD', tipo:string }} p
  */
 export function simular(p) {
-  const monto = Number(p.monto);
+  const monto = Number(String(p.monto).replace(/,/g, ''));
   const tasa = Number(p.tasa) / 100;
   const n = Number(p.plazo);
   const frec = FRECUENCIAS.find((f) => f.value === p.frecuencia) || FRECUENCIAS[0];
   const k = frec.meses || n;
   if (!(monto > 0) || !(tasa >= 0) || !n || !p.emision || n % k) return null;
   const emision = aFecha(p.emision);
-  const vencimiento = sumarMeses(emision, n);
+  const plazo = PLAZOS.find((x) => x.meses === n);
+  const vencimiento = plazo?.dias ? new Date(emision.getTime() + plazo.dias * 86400000) : sumarMeses(emision, n);
   const periodos = n / k;
   const tasaIR = TASAS_IR[p.tipo] || 0;
   const cuponBruto = r2(monto * tasa * k / 12);
@@ -94,14 +88,10 @@ export function simular(p) {
     });
     anterior = fecha;
   }
-  const flujo = (campo) => [{ fecha: emision, monto: -monto }, ...filas.map((f) => ({ fecha: aFecha(f.fecha), monto: f[campo] }))];
-  const teaBruta = tir(flujo('totalBruto'));
-  const teaNeta = tir(flujo('totalNeto'));
   return {
     tipo: p.tipo, monto, tasa, plazoMeses: n, frecuencia: frec, emision: p.emision, vencimiento: aISO(vencimiento),
     diasPlazo: dias(emision, vencimiento), tasaIR, cuponBruto, ir, cuponNeto, filas,
     interesBruto: r2(cuponBruto * periodos), irTotal: r2(ir * periodos), interesNeto: r2(cuponNeto * periodos),
     totalBruto: r2(monto + cuponBruto * periodos), totalNeto: r2(monto + cuponNeto * periodos),
-    teaBruta, teaNeta,
   };
 }

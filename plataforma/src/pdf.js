@@ -605,7 +605,7 @@ export async function construirSimulacion({ d, r }) {
   await cargarFuentes();
   const m = (v) => `${SIMBOLOS[d.moneda] || d.moneda} ${Number(v).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const pct = (x) => `${(x * 100).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
-  const conIR = r.tasaIR > 0;
+  const conIR = true; // Siempre bruto, retención y neto (con 0 % cuando no hay retención).
   const plazoTxt = PLAZOS.find((x) => x.value === String(r.plazoMeses))?.label || `${r.plazoMeses} meses`;
   const kpi = (label, valor, nota, destacado) => ({
     table: { widths: ['*'], body: [[{
@@ -619,35 +619,33 @@ export async function construirSimulacion({ d, r }) {
     layout: 'noBorders',
   });
   const kpis = [
-    kpi(conIR ? 'Cupón bruto' : 'Cupón', m(r.cuponBruto), `${r.filas.length} cupón${r.filas.length > 1 ? 'es' : ''} iguales`),
-    ...(conIR ? [kpi(`Retención IR (${irTxt(r.tasaIR)})`, m(r.ir), 'por cupón'), kpi('Cupón neto', m(r.cuponNeto), 'por cupón', true)] : []),
-    kpi(conIR ? 'Intereses netos' : 'Intereses totales', m(r.interesNeto), conIR ? `brutos ${m(r.interesBruto)}` : 'en todo el plazo'),
-    kpi(conIR ? 'TEA neta' : 'TEA', pct(r.teaNeta), conIR ? `bruta ${pct(r.teaBruta)}` : 'tasa efectiva anual'),
+    kpi(conIR ? 'Cupón bruto' : 'Cupón', m(r.cuponBruto), `${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}`),
+    ...(conIR ? [kpi(`Retención IR (${irTxt(r.tasaIR)})`, m(r.ir), r.tasaIR ? 'por cupón' : 'sin retención'), kpi('Cupón neto', m(r.cuponNeto), 'por cupón', true)] : []),
   ];
   const cab = ['N°', 'Fecha de pago', 'Días', conIR ? 'Cupón bruto' : 'Cupón', ...(conIR ? [`IR ${irTxt(r.tasaIR)}`, 'Cupón neto'] : []), 'Capital', 'Total a recibir'];
   const der = (t, extra = {}) => ({ text: t, alignment: 'right', ...extra });
   const head = cab.map((t, i) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3], alignment: i >= 2 ? 'right' : 'left' }));
   const body = r.filas.map((x, i) => [
     String(x.n), fmtFecha(x.fecha), der(String(x.dias)), der(m(x.bruto)),
-    ...(conIR ? [der(`−${m(x.ir)}`), der(m(x.neto))] : []),
+    ...(conIR ? [der(`${x.ir ? "−" : ""}${m(x.ir)}`), der(m(x.neto))] : []),
     der(x.capital ? m(x.capital) : '—'), der(m(x.totalNeto), { bold: true }),
   ].map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, margin: [3, 3, 3, 3], fillColor: i % 2 ? C.fondo2 : C.fondo })));
-  const total = [{ text: 'Total', colSpan: 3 }, '', '', der(m(r.interesBruto)), ...(conIR ? [der(`−${m(r.irTotal)}`), der(m(r.interesNeto))] : []), der(m(r.monto)), der(m(r.totalNeto))]
+  const total = [{ text: 'Total', colSpan: 3 }, '', '', der(m(r.interesBruto)), ...(conIR ? [der(`${r.irTotal ? "−" : ""}${m(r.irTotal)}`), der(m(r.interesNeto))] : []), der(m(r.monto)), der(m(r.totalNeto))]
     .map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, bold: true, color: C.azul, margin: [3, 4, 3, 4], fillColor: C.fondo2 }));
   const contenido = [
     { text: `${PRODUCTOS[d.producto] || ''} · simulación referencial`, fontSize: 7.5, color: C.grisMedio, margin: [0, 0, 0, 8] },
     encabezadoSeccion(1, 'Condiciones'),
     ...cuadro([
-      dato('Monto a invertir', m(r.monto), 4), dato('Plazo', `${plazoTxt} (${r.diasPlazo} días calendario)`, 4), dato('Pago de intereses', r.frecuencia.label, 4),
+      dato('Monto a invertir', m(r.monto), 4), dato('Plazo', r.plazoMeses >= 18 ? `${plazoTxt} (${r.diasPlazo} días calendario)` : plazoTxt, 4), dato('Pago de intereses', r.frecuencia.label, 4),
       dato('Fecha de inicio (emisión)', fmtFecha(r.emision), 4), dato('Fecha de vencimiento', fmtFecha(r.vencimiento), 4), dato('Tasa nominal anual', pct(r.tasa), 4),
-      dato('Tipo de inversionista', conIR ? TIPOS_INVERSIONISTA[r.tipo] : 'Otro', 6), dato('Retención del Impuesto a la Renta', conIR ? `${irTxt(r.tasaIR)} de cada cupón` : 'No se aplica en esta simulación', 6),
+      dato('Tipo de inversionista', r.tipo === 'otro' ? 'Otro' : TIPOS_INVERSIONISTA[r.tipo], 6), dato('Retención del Impuesto a la Renta', conIR ? `${irTxt(r.tasaIR)} de cada cupón` : r.tipo === 'pj_domiciliada' ? 'Sin retención (recibe el 100 % de los intereses)' : 'No se aplica en esta simulación', 6),
     ]),
     encabezadoSeccion(2, 'Resumen'),
-    { columns: kpis.map((k) => ({ width: '*', ...k })), columnGap: 5, margin: [0, 0, 0, 10] },
+    { columns: [...kpis, ...Array(3 - kpis.length).fill({ text: '' })].map((k) => ({ width: '*', ...k })), columnGap: 5, margin: [0, 0, 0, 10] },
     encabezadoSeccion(3, 'Cronograma de pagos'),
     { table: { headerRows: 1, widths: cab.map((_, i) => (i === 0 ? 18 : i === 2 ? 26 : '*')), body: [head, ...body, total] }, layout: 'noBorders', margin: [0, 0, 0, 10] },
     {
-      text: `Simulación referencial, sujeta a las condiciones de cada emisión; no constituye una oferta ni una obligación de Global Funding. Los cupones se calculan con la tasa nominal anual, considerando meses de 30 días y años de 360 días; todos tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la fecha de emisión. El último cupón y el capital se pagan en la fecha de vencimiento.${conIR ? ` Para ${TIPOS_INVERSIONISTA[r.tipo].toLowerCase().replace('persona natural', 'personas naturales').replace(/domiciliada$/, 'domiciliadas')} se retiene el Impuesto a la Renta de ${irTxt(r.tasaIR)} sobre los intereses.` : ''} La TEA se calcula con los flujos y las fechas reales de pago. Montos redondeados a dos decimales.`,
+      text: `Simulación referencial, sujeta a las condiciones de cada emisión; no constituye una oferta ni una obligación de Global Funding. Los cupones se calculan con la tasa nominal anual, considerando meses de 30 días y años de 360 días; todos tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la fecha de emisión. El último cupón y el capital se pagan en la fecha de vencimiento (ICP: emisión más los días del plazo; bonos: aniversario de la emisión). Retención del Impuesto a la Renta sobre los intereses: 5 % para personas naturales domiciliadas y 4.99 % para personas naturales no domiciliadas. Las personas jurídicas domiciliadas no tienen retención: reciben el 100 % de los intereses y los declaran como renta de tercera categoría (29.5 %). Montos redondeados a dos decimales.`,
       fontSize: 7, color: C.grisMedio, lineHeight: 1.25, alignment: 'justify',
     },
   ];
