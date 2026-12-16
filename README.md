@@ -5,7 +5,7 @@ Un solo repositorio con todo lo de Global Funding:
 | Carpeta | Qué es | Dirección publicada |
 | --- | --- | --- |
 | raíz (`index.html`, `main.js`, `styles.css`…) | Página web pública (HTML, CSS y JS sin compilar) | https://pieroduenas-prog.github.io/global-funding/ |
-| `plataforma/` | Ficha de registro, plataforma del inversionista y panel interno (Vite) — ver `plataforma/README.md` | https://pieroduenas-prog.github.io/global-funding/plataforma/ (panel: `#/admin`) |
+| `plataforma/` | Ficha de registro, plataforma del inversionista y panel interno (Vite) — ver `plataforma/README.md` | https://pieroduenas-prog.github.io/global-funding/plataforma/ (inversionistas) · panel del equipo: https://pieroduenas-prog.github.io/global-funding/intranet/ |
 | `supabase/` | Base de datos de ambas: `instalar_todo.sql` instala todo en un proyecto nuevo | — |
 | `scripts/armar-sitio.mjs` | Une la web y la plataforma compilada en `_site/` para publicar | — |
 

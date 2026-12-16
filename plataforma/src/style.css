@@ -434,7 +434,7 @@ body.modo-plataforma .pie { color: var(--gris-claro); }
 .pestanas { display: flex; gap: 4px; background: var(--fondo-2); border-radius: 10px; padding: 4px; }
 .pestanas a { flex: 1; text-align: center; padding: 9px 12px; border-radius: 8px; font-weight: 700; font-size: 14px; color: var(--gris); text-decoration: none; }
 .pestanas a.activa { background: var(--blanco); color: var(--azul); box-shadow: 0 1px 3px rgba(15,45,72,.12); }
-.admin-tabs { max-width: 620px; margin-bottom: 18px; }
+.admin-tabs { width: fit-content; max-width: 100%; overflow-x: auto; margin-bottom: 18px; }
 .admin-tabs a { white-space: nowrap; }
 @media (max-width: 820px) {
   .acceso { grid-template-columns: 1fr; gap: 18px; }
