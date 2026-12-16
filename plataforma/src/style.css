@@ -627,4 +627,8 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .celular-grupo { display: flex; gap: 6px; }
 .celular-grupo .celular-pais { flex: 0 0 auto; width: 9.5em; }
 .celular-grupo input { flex: 1 1 auto; min-width: 0; }
-.acceso-form .marcar-todo { grid-column: span 12; white-space: nowrap; }
+/* Aceptaciones al crear el usuario (como en el formulario de la web) */
+.acepta-caja { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; background: #EEF4FA; border: 1px solid #D6E4F2; }
+.acepta-check { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; font-size: 13.5px; line-height: 1.5; cursor: pointer; color: var(--gris); }
+.acepta-check input { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 2px 0 0; accent-color: var(--azul-2); }
+.acepta-check a { color: var(--azul-2); font-weight: 600; text-decoration: underline; }

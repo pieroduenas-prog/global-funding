@@ -40,12 +40,12 @@ const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;
 let CON_CODIGO = true;
 const conCodigo = (t) => (CON_CODIGO ? `${t} con código` : t);
 
-// Aceptaciones al crear el usuario (mismas de la primera pantalla de la ficha, que ya no se repiten).
-const casillaAcepta = (texto, href, ver) => `<div class="campo w12 declaracion"><label class="opcion opcion-larga"><input type="checkbox" data-acepta><span>${texto} <span class="req">*</span></span></label><a class="enlace-legal" href="${href}">${ver}</a></div>`;
-const ACEPTACIONES_REGISTRO = `<label class="opcion marcar-todo"><input type="checkbox" id="acepta-todas"><span><strong>Marcar todas</strong></span></label>
-  ${casillaAcepta('He leído y acepto los Términos y Condiciones.', '#/terminos', 'Ver Términos y Condiciones')}
-  ${casillaAcepta('He leído y acepto la Política de Privacidad y Tratamiento de Datos Personales, que incluye el tratamiento de mis datos de identificación, contacto, económicos y financieros.', '#/privacidad', 'Ver Política de Privacidad')}
-  ${casillaAcepta('Acepto la Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital.', '#/declaracion', 'Ver Declaración')}`;
+// Aceptaciones al crear el usuario, con el mismo estilo del formulario de la web
+// (la ficha ya no las repite). La casilla de Términos y Política cuenta para ambos documentos.
+const ACEPTACIONES_REGISTRO = `<div class="w12 acepta-caja">
+  <label class="acepta-check"><input type="checkbox" data-acepta><span>Acepto los <a href="#/terminos">Términos y Condiciones</a> y la <a href="#/privacidad">Política de Privacidad</a>.</span></label>
+  <label class="acepta-check"><input type="checkbox" data-acepta><span>Acepto la <a href="#/declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span></label>
+</div>`;
 
 let pdfMod;
 const pdf = async () => (pdfMod ||= await import('./pdf.js'));
@@ -255,7 +255,7 @@ function vistaAcceso(modo = 'crear') {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return aviso('Ingresa un correo válido', 'error');
     if (pw.length < 8) return aviso('La contraseña debe tener al menos 8 caracteres', 'error');
     if (crear && pw !== $('#pw2').value) return aviso('Las contraseñas no coinciden', 'error');
-    if (crear && [...document.querySelectorAll('[data-acepta]')].some((x) => !x.checked)) return aviso('Para crear tu usuario, acepta los Términos, la Política de Privacidad y la Declaración', 'error');
+    if (crear && [...document.querySelectorAll('[data-acepta]')].some((x) => !x.checked)) return aviso('Para crear tu usuario, marca las dos casillas de aceptación', 'error');
     const b = $('#b-acceso'); b.disabled = true;
     try {
       if (crear) {
@@ -266,12 +266,6 @@ function vistaAcceso(modo = 'crear') {
     } catch (err) { aviso(err.message, 'error'); }
     b.disabled = false;
   };
-  const todas = $('#acepta-todas');
-  if (todas) {
-    const cajas = [...document.querySelectorAll('[data-acepta]')];
-    todas.onchange = () => cajas.forEach((x) => { x.checked = todas.checked; });
-    cajas.forEach((x) => { x.onchange = () => { todas.checked = cajas.every((y) => y.checked); }; });
-  }
   document.querySelectorAll('[data-invitado]').forEach((b) => {
     b.onclick = async () => { try { await entrarComoInvitado(Number(b.dataset.invitado)); location.hash = '#/'; router(); } catch (err) { aviso(err.message, 'error'); } };
   });
