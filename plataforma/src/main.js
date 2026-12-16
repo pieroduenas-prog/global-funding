@@ -40,19 +40,12 @@ const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;
 let CON_CODIGO = true;
 const conCodigo = (t) => (CON_CODIGO ? `${t} con código` : t);
 
-// Aceptaciones al crear el usuario, con el mismo estilo del formulario de la web
-// (la ficha ya no las repite). La casilla de Términos y Política cuenta para ambos documentos.
+// Aceptaciones al crear el usuario, con el texto completo (la ficha ya no las repite).
+// La primera casilla cuenta para Términos y Política de Privacidad.
 const ACEPTACIONES_REGISTRO = `<div class="w12 acepta-caja">
-  <label class="acepta-check"><input type="checkbox" data-acepta><span>Acepto los <a href="#/terminos">Términos y Condiciones</a> y la <a href="#/privacidad">Política de Privacidad</a>.</span></label>
+  <label class="acepta-check"><input type="checkbox" data-acepta><span>He leído y acepto los <a href="#/terminos">Términos y Condiciones</a> y la <a href="#/privacidad">Política de Privacidad y Tratamiento de Datos Personales</a> de Global Funding, que incluye el tratamiento de mis datos de identificación, contacto, económicos y financieros.</span></label>
   <label class="acepta-check"><input type="checkbox" data-acepta><span>Acepto la <a href="#/declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span></label>
 </div>`;
-
-// Textos completos que se confirman en la ventana al crear el usuario.
-const WORDINGS_REGISTRO = `<ul class="lista-aceptaciones">
-  <li>He leído y acepto los <a href="#/terminos">Términos y Condiciones</a> de la plataforma de Global Funding.</li>
-  <li>He leído y acepto la <a href="#/privacidad">Política de Privacidad y Tratamiento de Datos Personales</a> de Global Funding, que incluye el tratamiento de mis datos de identificación, contacto, económicos y financieros.</li>
-  <li>Acepto la <a href="#/declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</li>
-</ul>`;
 
 let pdfMod;
 const pdf = async () => (pdfMod ||= await import('./pdf.js'));
@@ -266,14 +259,7 @@ function vistaAcceso(modo = 'crear') {
     const b = $('#b-acceso'); b.disabled = true;
     try {
       if (crear) {
-        // Antes de crear el usuario, se muestran completos los textos que acepta y los confirma.
-        let r = null;
-        const ok = await pedirConfirmacion({
-          titulo: 'Confirma tus aceptaciones', texto: 'Al crear tu usuario, declaras lo siguiente:',
-          detalle: WORDINGS_REGISTRO, boton: 'Aceptar y crear usuario',
-          accion: async () => { r = await registrarse(email, pw); },
-        });
-        if (!ok) { b.disabled = false; return; }
+        const r = await registrarse(email, pw);
         if (r.codigo) { pasoCodigoRegistro(email, r.demo); return; }
       } else await ingresar(email, pw);
       location.hash = '#/'; router();
