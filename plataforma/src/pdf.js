@@ -617,7 +617,7 @@ export async function construirSimulacion({ d, r }) {
         { text: valor, fontSize: 12, bold: true, color: destacado ? '#FFFFFF' : C.azul, margin: [0, 2, 0, 1] },
         { text: nota || ' ', fontSize: 6.5, color: destacado ? C.grisClaro : C.grisMedio },
       ],
-      fillColor: destacado ? C.azul : C.fondo, margin: [7, 6, 7, 6],
+      fillColor: destacado ? C.azul : C.fondo, margin: [7, 6, 7, 6], alignment: 'center',
     }]] },
     layout: 'noBorders',
   });
@@ -627,12 +627,12 @@ export async function construirSimulacion({ d, r }) {
   ];
   const cab = ['N°', 'Fecha de pago', conIR ? 'Cupón bruto' : 'Cupón', ...(conIR ? [`IR ${irTxt(r.tasaIR)}`, 'Cupón neto'] : []), 'Capital', 'Total a recibir'];
   const der = (t, extra = {}) => ({ text: t, alignment: 'center', ...extra });
-  const head = cab.map((t, i) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3], alignment: 'center' }));
+  const head = cab.map((t) => ({ text: t.toUpperCase(), fontSize: 6, bold: true, color: C.grisMedio, characterSpacing: 0.6, margin: [3, 5, 3, 5], alignment: 'center' }));
   const body = r.filas.map((x, i) => [
-    String(x.n), fmtFecha(x.fecha), der(m(x.bruto)),
+    String(x.n), x.capital ? { text: [fmtFecha(x.fecha), { text: '  Vencimiento ', fontSize: 6.5, bold: true, color: C.azul, background: C.fondo2 }] } : fmtFecha(x.fecha), der(m(x.bruto)),
     ...(conIR ? [der(`${x.ir ? "−" : ""}${m(x.ir)}`), der(m(x.neto))] : []),
     der(x.capital ? m(x.capital) : '—'), der(m(x.totalNeto), { bold: true }),
-  ].map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, alignment: 'center', margin: [3, 2, 3, 2], fillColor: i % 2 ? C.fondo2 : C.fondo })));
+  ].map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, alignment: 'center', margin: [3, 3.2, 3, 3.2] })));
   const total = [{ text: 'Total', colSpan: 2 }, '', der(m(r.interesBruto)), ...(conIR ? [der(`${r.irTotal ? "−" : ""}${m(r.irTotal)}`), der(m(r.interesNeto))] : []), der(m(r.monto)), der(m(r.totalNeto))]
     .map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, bold: true, color: C.azul, alignment: 'center', margin: [3, 4, 3, 4], fillColor: C.fondo2 }));
   const contenido = [
@@ -647,7 +647,17 @@ export async function construirSimulacion({ d, r }) {
     encabezadoSeccion(2, 'Resumen'),
     { columns: kpis.map((k) => ({ width: '*', ...k })), columnGap: 5, margin: [0, 0, 0, 10] },
     encabezadoSeccion(3, 'Cronograma de pagos'),
-    { table: { headerRows: 1, widths: cab.map((_, i) => (i === 0 ? 18 : '*')), body: [head, ...body, total] }, layout: 'noBorders', margin: [0, 0, 0, 10] },
+    {
+      table: { headerRows: 1, widths: cab.map((_, i) => (i === 0 ? 18 : i === 1 ? 104 : '*')), body: [head, ...body, total] },
+      // Como en pantalla: filas blancas con una línea fina entre ellas, borde exterior suave y total sombreado.
+      layout: {
+        hLineWidth: (i, nodo) => (i === 0 || i === nodo.table.body.length ? 0.8 : 0.5),
+        vLineWidth: (i, nodo) => (i === 0 || i === nodo.table.widths.length ? 0.8 : 0),
+        hLineColor: (i) => (i === 1 ? C.linea : i === 0 ? C.linea : '#EEF2F6'),
+        vLineColor: () => C.linea,
+      },
+      margin: [0, 0, 0, 10],
+    },
     {
       text: `Simulación referencial, sujeta a las condiciones de cada emisión; no constituye una oferta ni una obligación de Global Funding. Los cupones se calculan con la tasa nominal anual, considerando meses de 30 días y años de 360 días; todos tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la fecha de emisión. El último cupón y el capital se pagan en la fecha de vencimiento (ICP: emisión más los días del plazo; bonos: aniversario de la emisión). Retención del Impuesto a la Renta sobre los intereses: 5 % para personas naturales domiciliadas y 4.99 % para personas naturales no domiciliadas. Las personas jurídicas domiciliadas no tienen retención: reciben el 100 % de los intereses y los declaran como renta de tercera categoría (29.5 %). Montos redondeados a dos decimales.`,
       fontSize: 7, color: C.grisMedio, lineHeight: 1.25, alignment: 'justify',
