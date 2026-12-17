@@ -858,7 +858,7 @@ function vistaSimulador(usuario) {
     <div class="lista-cab"><div><h1>Simulador de renta fija</h1><p class="muted">ICP y bonos · tasa nominal, mes de 30 días y año de 360 días · cupones iguales los días 25</p></div></div>
     <form class="tarjeta sim-form" id="f-sim" autocomplete="off">
       <div class="grid">
-        <div class="campo w6"><label class="label" for="s-nombre">Nombre del inversionista</label><input id="s-nombre" name="nombre" value="${escapar(p.nombre)}" placeholder="Ingresar nombre del inversionista"></div>
+        <div class="campo w6"><label class="label" for="s-nombre">Nombre del inversionista</label><input id="s-nombre" name="nombre" value="${escapar(p.nombre)}" placeholder="Ingresar nombre del prospecto"></div>
         <div class="campo w6"><label class="label" for="s-tipo">Tipo de inversionista</label><select id="s-tipo" name="tipo">${opts(TIPOS_INVERSIONISTA, p.tipo)}</select></div>
         <div class="campo w4"><label class="label" for="s-producto">Producto</label><select id="s-producto" name="producto">${opts(PRODUCTOS, p.producto)}</select></div>
         <div class="campo w3"><label class="label" for="s-moneda">Moneda</label><select id="s-moneda" name="moneda">${opts({ PEN: 'Soles (S/)', USD: 'Dólares (US$)' }, p.moneda)}</select></div>
