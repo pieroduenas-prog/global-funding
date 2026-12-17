@@ -913,7 +913,7 @@ function vistaSimulador(usuario) {
         </div>
         <div class="sim-kpis">
           <div class="sim-kpi destacado"><span>Cupón neto</span><strong>${m(r.cuponNeto)}</strong><small>${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}${r.tasaIR ? `, después de la retención de IR (${irTxt(r.tasaIR)})` : ', sin retención de IR'}</small></div>
-          <div class="sim-kpi"><span>Ganancia total bruta</span><strong>${m(r.interesBruto)}</strong><small>intereses en todo el plazo, antes de la retención de IR</small></div>
+          <div class="sim-kpi"><span>Ganancia total neta</span><strong>${m(r.interesNeto)}</strong><small>intereses en todo el plazo${r.tasaIR ? ', después de la retención de IR' : ''}</small></div>
         </div>
         <div class="tabla-wrap"><table class="tabla sim-tabla"><thead><tr><th>N°</th><th>Fecha de pago</th><th class="der">Cupón${conIR ? ' bruto' : ''}</th>${conIR ? `<th class="der">IR ${irTxt(r.tasaIR)}</th><th class="der">Cupón neto</th>` : ''}<th class="der">Capital</th><th class="der">Total a recibir</th></tr></thead><tbody>
           ${r.filas.map((x) => `<tr><td>${x.n}</td><td>${fechaISO(x.fecha)}${x.capital ? ' <span class="chip">Vencimiento</span>' : ''}</td><td class="der">${m(x.bruto)}</td>${conIR ? `<td class="der">${x.ir ? "−" : ""}${m(x.ir)}</td><td class="der">${m(x.neto)}</td>` : ''}<td class="der">${x.capital ? m(x.capital) : '—'}</td><td class="der"><strong>${m(x.totalNeto)}</strong></td></tr>`).join('')}

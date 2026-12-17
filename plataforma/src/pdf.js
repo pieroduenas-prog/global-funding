@@ -208,7 +208,7 @@ export async function construirDefinicion(d, { id, folio: folioFicha, interno = 
 }
 
 // Página con la marca: banda azul con logo, título a la derecha, titular arriba y pie con páginas.
-function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNombre = 'TITULAR', etiquetaDoc = 'DOCUMENTO', sinDoc = false }) {
+function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNombre = 'TITULAR', etiquetaDoc = 'DOCUMENTO', sinDoc = false, sinNombre = false }) {
   const generado = new Date().toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
   return {
     pageSize: 'A4',
@@ -224,11 +224,12 @@ function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNo
         { width: 112, svg: logoNegativo, fit: [112, 34] },
         {
           width: '*', alignment: 'right',
-          stack: [
+          // Solo con título (sin subtítulo ni línea), se centra verticalmente con el logo.
+          stack: sub || linea ? [
             { text: titulo, fontSize: 11, bold: true, color: '#FFFFFF', characterSpacing: 1 },
             { text: sub, fontSize: 7.5, color: C.grisClaro, characterSpacing: 1.5, margin: [0, 2, 0, 0] },
             { text: linea, fontSize: 7, color: C.grisClaro, margin: [0, 3, 0, 0] },
-          ],
+          ] : [{ text: titulo, fontSize: 11, bold: true, color: '#FFFFFF', characterSpacing: 1, margin: [0, 9.5, 0, 0] }],
         },
       ],
     }),
@@ -240,6 +241,7 @@ function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNo
       ],
     }),
     content: [
+      ...(sinNombre ? [] : [
       {
         columns: [
           { width: '*', stack: [
@@ -253,6 +255,7 @@ function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNo
         ],
         margin: [0, 0, 0, 4],
       },
+      ]),
       ...contenido,
     ],
   };
@@ -614,13 +617,13 @@ export async function construirSimulacion({ d, r }) {
         { text: valor, fontSize: 12, bold: true, color: destacado ? '#FFFFFF' : C.azul, margin: [0, 2, 0, 1] },
         { text: nota || ' ', fontSize: 6.5, color: destacado ? C.grisClaro : C.grisMedio },
       ],
-      fillColor: destacado ? C.azul : C.fondo, margin: [7, 6, 7, 6],
+      fillColor: destacado ? C.azul : C.fondo, margin: [7, 6, 7, 6], alignment: 'center',
     }]] },
     layout: 'noBorders',
   });
   const kpis = [
     kpi('Cupón neto', m(r.cuponNeto), `${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}${r.tasaIR ? `, después de la retención de IR (${irTxt(r.tasaIR)})` : ', sin retención de IR'}`, true),
-    kpi('Ganancia total bruta', m(r.interesBruto), 'intereses en todo el plazo, antes de la retención de IR'),
+    kpi('Ganancia total neta', m(r.interesNeto), r.tasaIR ? 'intereses en todo el plazo, después de la retención de IR' : 'intereses en todo el plazo'),
   ];
   const cab = ['N°', 'Fecha de pago', conIR ? 'Cupón bruto' : 'Cupón', ...(conIR ? [`IR ${irTxt(r.tasaIR)}`, 'Cupón neto'] : []), 'Capital', 'Total a recibir'];
   const der = (t, extra = {}) => ({ text: t, alignment: 'right', ...extra });
@@ -633,7 +636,7 @@ export async function construirSimulacion({ d, r }) {
   const total = [{ text: 'Total', colSpan: 2 }, '', der(m(r.interesBruto)), ...(conIR ? [der(`${r.irTotal ? "−" : ""}${m(r.irTotal)}`), der(m(r.interesNeto))] : []), der(m(r.monto)), der(m(r.totalNeto))]
     .map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, bold: true, color: C.azul, margin: [3, 4, 3, 4], fillColor: C.fondo2 }));
   const contenido = [
-    { text: `Estimado(a) ${d.nombre || 'inversionista'}:`, fontSize: 9, bold: true, color: C.azul, margin: [0, 2, 0, 3] },
+    { text: `Estimado(a) ${d.nombre || 'inversionista'}:`, fontSize: 11, bold: true, color: C.azul, margin: [0, 2, 0, 3] },
     { text: 'En atención a su solicitud, le presentamos la simulación de cronograma de pagos considerando las siguientes características:', fontSize: 8.5, color: '#1B2430', lineHeight: 1.3, margin: [0, 0, 0, 4] },
     encabezadoSeccion(1, 'Condiciones'),
     ...cuadro([
@@ -652,7 +655,7 @@ export async function construirSimulacion({ d, r }) {
   ];
   return marcoDoc({
     titulo: 'SIMULACIÓN DE CRONOGRAMA DE PAGOS', sub: '', linea: '',
-    nombre: d.nombre || 'Inversionista', etiquetaNombre: 'INVERSIONISTA', sinDoc: true,
+    nombre: d.nombre || 'Inversionista', etiquetaNombre: 'INVERSIONISTA', sinDoc: true, sinNombre: true,
     info: { title: `Simulación ${d.nombre || ''}`.trim(), subject: 'Simulación de renta fija' },
     contenido,
   });
