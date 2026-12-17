@@ -2,7 +2,7 @@
 import pdfMake from 'pdfmake/build/pdfmake.js';
 import { seccionesDe, visible, nombreCompleto, PEP_CATEGORIAS, tieneOtraResidencia } from './schema.js';
 import { etiqueta, PAISES, TIPOS_DOC, gentilicio } from './catalogos.js';
-import { PRODUCTOS, PLAZOS, SIMBOLOS, TIPOS_INVERSIONISTA, irTxt } from './simulador.js';
+import { PRODUCTOS, PLAZOS, SIMBOLOS, TIPOS_INVERSIONISTA, irTxt, AVISO_SIMULACION } from './simulador.js';
 import logoNegativo from './assets/logo-negativo.svg?raw';
 import fRegular from './assets/fonts/Manrope-Regular.ttf?url';
 import fSemi from './assets/fonts/Manrope-SemiBold.ttf?url';
@@ -674,7 +674,7 @@ function armarSimulacion({ d, r }, alturas) {
   const body = r.filas.map((x) => [
     cel(String(x.n)), x.capital ? cel([fmtFecha(x.fecha), { text: '  Vencimiento ', fontSize: 6.5, bold: true, color: C.azul, background: C.fondo2 }]) : cel(fmtFecha(x.fecha)), cel(m(x.bruto)),
     cel(`${x.ir ? '−' : ''}${m(x.ir)}`), cel(m(x.neto)), cel(x.capital ? m(x.capital) : '—'), cel(m(x.totalNeto), { bold: true }),
-  ].map((c) => ({ ...c, fontSize: 8, margin: [3, 3.2, 3, 3.2] })));
+  ].map((c) => ({ ...c, fontSize: 8, margin: [3, 2.2, 3, 2.2] })));
   const hTabla = alturas?.tabla;
   const total = [{ text: 'Total', colSpan: 2 }, '', cel(m(r.interesBruto)), cel(`${r.irTotal ? '−' : ''}${m(r.irTotal)}`), cel(m(r.interesNeto)), cel(m(r.monto)), cel(m(r.totalNeto))]
     .map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, bold: true, color: C.azul, alignment: 'center', margin: [3, 4, 3, 4], ...(hTabla ? {} : { fillColor: C.fondo2 }) }));
@@ -708,9 +708,10 @@ function armarSimulacion({ d, r }, alturas) {
     ] } : { id: 'tabla', ...tabla },
     marca('tabla', 10),
     {
-      text: `Simulación referencial, sujeta a las condiciones de cada emisión; no constituye una oferta ni una obligación de Global Funding. Los cupones se calculan con la tasa nominal anual, considerando meses de 30 días y años de 360 días; todos tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la fecha de emisión. El último cupón y el capital se pagan en la fecha de vencimiento (ICP: emisión más los días del plazo; bonos: aniversario de la emisión). Retención del Impuesto a la Renta sobre los intereses: 5 % para personas naturales domiciliadas y 4.99 % para personas naturales no domiciliadas. Las personas jurídicas domiciliadas no tienen retención: reciben el 100 % de los intereses y los declaran como renta de tercera categoría (29.5 %). Montos redondeados a dos decimales.`,
-      fontSize: 7, color: C.grisMedio, lineHeight: 1.25, alignment: 'justify',
+      text: `Los cupones se calculan con la tasa nominal anual, considerando meses de 30 días y años de 360 días; todos tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la fecha de emisión. El último cupón y el capital se pagan en la fecha de vencimiento (ICP: emisión más los días del plazo; bonos: aniversario de la emisión). Retención del Impuesto a la Renta sobre los intereses: 5 % para personas naturales domiciliadas y 4.99 % para personas naturales no domiciliadas. Las personas jurídicas domiciliadas no tienen retención: reciben el 100 % de los intereses y los declaran como renta de tercera categoría (29.5 %). Montos redondeados a dos decimales.`,
+      fontSize: 6.5, color: C.grisMedio, lineHeight: 1.15, alignment: 'justify',
     },
+    { text: AVISO_SIMULACION, fontSize: 6.5, color: C.grisMedio, lineHeight: 1.15, alignment: 'justify', italics: false, margin: [0, 4, 0, 0], bold: true },
   ];
   return marcoDoc({
     titulo: 'SIMULACIÓN DE CRONOGRAMA DE PAGOS', sub: '', linea: '',
