@@ -1115,16 +1115,28 @@ async function vistaCuentasAdmin(usuario) {
 }
 
 function vistaLogin() {
+  // Mismo estilo que el ingreso de inversionistas: fondo azul con imagen y formulario centrado.
   marco(`
-    <div class="tarjeta login">
-      <h1>Acceso Global Funding</h1>
-      <p>Ingresa con tu cuenta de personal autorizado.</p>
-      <form id="login" class="grid">
-        <div class="campo w12"><label class="label" for="em">Correo</label><input id="em" type="email" autocomplete="username" required></div>
-        <div class="campo w12"><label class="label" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" required></div>
-        <div class="w12"><button class="btn btn-pri ancho">Ingresar</button></div>
-      </form>
+    <div class="acceso">
+      <div class="acceso-texto">
+        <span class="eyebrow">Intranet Global Funding</span>
+        <h1>Panel interno del equipo</h1>
+        <ul class="acceso-pasos sin-num">
+          <li><strong>✓</strong> Revisa las fichas de clientes, sus inversiones y actualizaciones.</li>
+          <li><strong>✓</strong> Vincula operaciones y usa las herramientas comerciales.</li>
+        </ul>
+      </div>
+      <div class="tarjeta acceso-form">
+        <h2 class="acceso-titulo">Inicia sesión</h2>
+        <form id="login" class="grid">
+          <div class="campo w12"><label class="label" for="em">Correo</label><input id="em" type="email" autocomplete="username" required></div>
+          <div class="campo w12"><label class="label" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" required></div>
+          <div class="w12"><button class="btn btn-pri ancho">Ingresar</button></div>
+        </form>
+        <p class="acceso-otro">Solo para personal autorizado de Global Funding.</p>
+      </div>
     </div>`, { subtitulo: 'Panel interno' });
+  document.body.classList.add('modo-flujo', 'modo-acceso');
   $('#login').onsubmit = async (e) => {
     e.preventDefault();
     try { await ingresar($('#em').value, $('#pw').value); router(); } catch (err) { aviso(err.message, 'error'); }
