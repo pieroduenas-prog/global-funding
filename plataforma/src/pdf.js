@@ -707,11 +707,7 @@ function armarSimulacion({ d, r }, alturas) {
       tabla,
     ] } : { id: 'tabla', ...tabla },
     marca('tabla', 10),
-    {
-      text: `Los cupones se calculan con la tasa nominal anual, considerando meses de 30 días y años de 360 días; todos tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la fecha de emisión. El último cupón y el capital se pagan en la fecha de vencimiento (ICP: emisión más los días del plazo; bonos: aniversario de la emisión). Retención del Impuesto a la Renta sobre los intereses: 5 % para personas naturales domiciliadas y 4.99 % para personas naturales no domiciliadas. Las personas jurídicas domiciliadas no tienen retención: reciben el 100 % de los intereses y los declaran como renta de tercera categoría (29.5 %). Montos redondeados a dos decimales.`,
-      fontSize: 6.5, color: C.grisMedio, lineHeight: 1.15, alignment: 'justify',
-    },
-    { text: AVISO_SIMULACION, fontSize: 6.5, color: C.grisMedio, lineHeight: 1.15, alignment: 'justify', italics: false, margin: [0, 4, 0, 0], bold: true },
+    { text: AVISO_SIMULACION, fontSize: 7, color: C.grisMedio, lineHeight: 1.25, alignment: 'justify' },
   ];
   return marcoDoc({
     titulo: 'SIMULACIÓN DE CRONOGRAMA DE PAGOS', sub: '', linea: '',
