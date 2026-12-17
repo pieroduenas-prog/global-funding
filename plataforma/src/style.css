@@ -137,7 +137,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
 .muted { color: var(--gris-medio); font-size: 12.5px; }
 .estado { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--fondo-2); color: var(--gris); white-space: nowrap; }
 .e-enviada { background: #E4EEF8; color: var(--azul-2); }
-.e-en_firma { background: #FFF3D6; color: #7A5600; }
+.e-en_firma { background: #E6EEF6; color: var(--azul-2); }
 .e-firmada, .e-aprobada { background: #E2F3EA; color: var(--ok); }
 .e-observada { background: #FBE7E8; color: var(--error); }
 
@@ -668,7 +668,7 @@ body.modo-admin { background: var(--fondo); }
 .adm-item:hover { background: rgba(255,255,255,.07); color: var(--blanco); }
 .adm-item.activa { background: var(--blanco); color: var(--azul); font-weight: 800; }
 .adm-item.activa svg { opacity: 1; }
-.adm-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; background: #F2C66D; color: #3D2B00; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.adm-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; background: #8FB4D3; color: var(--azul); font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 .adm-usuario { border-top: 1px solid rgba(255,255,255,.1); padding: 14px 8px 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
 .adm-usuario > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #B9CADB; }
 .adm-usuario small { color: #7F9AB4; }
@@ -719,8 +719,8 @@ body.modo-admin { background: var(--fondo); }
 .ini-kpi strong { font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; }
 .ini-kpi.grande strong { font-size: 34px; }
 .ini-kpi small { font-size: 13px; color: #B9CADB; }
-.ini-aviso { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #FFF8E6; border: 1px solid #F0DFA8; border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
-.ini-aviso p { margin: 0; color: #4A3A10; }
+.ini-aviso { display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #E6EEF6; border: 1px solid #C5D6E6; border-left: 4px solid #8FB4D3; border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+.ini-aviso p { margin: 0; color: var(--azul); }
 .ini-aviso.ok { background: #EEF6F1; border-color: #CBE5D6; }
 .ini-aviso.ok p { color: #1F4D35; }
 .ini-aviso .btn { flex: none; }
@@ -748,7 +748,7 @@ body.modo-admin { background: var(--fondo); }
 .ini-barras i.e-revision { background: #5E8AB0; }
 .ini-barras i.e-observada { background: var(--error); }
 .ini-barras i.e-aprobada, .ini-barras i.e-firmada { background: var(--ok); }
-.ini-barras i.e-en_firma { background: #D9A52A; }
+.ini-barras i.e-en_firma { background: #8FB4D3; }
 .ini-barras i.e-borrador { background: var(--gris-claro); }
 .ini-vence { list-style: none; margin: 10px 0 0; padding: 0; }
 .ini-vence li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--fondo-2); }
