@@ -40,8 +40,8 @@ export const TASAS_IR = { pn_domiciliada: 0.05, pn_no_domiciliada: 0.0499, pj_do
 export const irTxt = (t) => `${(t * 100).toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`;
 export const SIMBOLOS = { PEN: 'S/', USD: 'US$' };
 
-// Una frecuencia aplica si divide el plazo en periodos enteros.
-export const frecuenciasPara = (plazoMeses) => FRECUENCIAS.filter((f) => !f.meses || plazoMeses % f.meses === 0);
+// Solo el plazo de 360 días admite pago mensual o al vencimiento; los demás plazos, solo mensual (Piero, 17/12/2026).
+export const frecuenciasPara = (plazoMeses) => FRECUENCIAS.filter((f) => f.value === 'mensual' || (Number(plazoMeses) === 12 && f.value === 'al_vencimiento'));
 
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 

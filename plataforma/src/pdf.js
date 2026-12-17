@@ -208,7 +208,7 @@ export async function construirDefinicion(d, { id, folio: folioFicha, interno = 
 }
 
 // Página con la marca: banda azul con logo, título a la derecha, titular arriba y pie con páginas.
-function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNombre = 'TITULAR', etiquetaDoc = 'DOCUMENTO' }) {
+function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNombre = 'TITULAR', etiquetaDoc = 'DOCUMENTO', sinDoc = false, sinNombre = false }) {
   const generado = new Date().toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
   return {
     pageSize: 'A4',
@@ -224,11 +224,12 @@ function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNo
         { width: 112, svg: logoNegativo, fit: [112, 34] },
         {
           width: '*', alignment: 'right',
-          stack: [
+          // Solo con título (sin subtítulo ni línea), se centra verticalmente con el logo.
+          stack: sub || linea ? [
             { text: titulo, fontSize: 11, bold: true, color: '#FFFFFF', characterSpacing: 1 },
             { text: sub, fontSize: 7.5, color: C.grisClaro, characterSpacing: 1.5, margin: [0, 2, 0, 0] },
             { text: linea, fontSize: 7, color: C.grisClaro, margin: [0, 3, 0, 0] },
-          ],
+          ] : [{ text: titulo, fontSize: 11, bold: true, color: '#FFFFFF', characterSpacing: 1, margin: [0, 9.5, 0, 0] }],
         },
       ],
     }),
@@ -240,19 +241,21 @@ function marcoDoc({ titulo, sub, linea, nombre, doc, info, contenido, etiquetaNo
       ],
     }),
     content: [
+      ...(sinNombre ? [] : [
       {
         columns: [
           { width: '*', stack: [
             { text: etiquetaNombre, fontSize: 6.5, color: C.azul2, bold: true, characterSpacing: 1 },
             { text: nombre || '—', fontSize: 14, bold: true, color: C.azul, margin: [0, 1, 0, 0] },
           ] },
-          { width: 'auto', alignment: 'right', stack: [
+          ...(sinDoc ? [] : [{ width: 'auto', alignment: 'right', stack: [
             { text: etiquetaDoc, fontSize: 6.5, color: C.azul2, bold: true, characterSpacing: 1 },
             { text: doc || '—', fontSize: 11, bold: true, color: C.gris, margin: [0, 2, 0, 0] },
-          ] },
+          ] }]),
         ],
         margin: [0, 0, 0, 4],
       },
+      ]),
       ...contenido,
     ],
   };
@@ -601,57 +604,117 @@ function anexos(d) {
 }
 
 // ---------------- Simulación de renta fija (Herramientas comerciales) ----------------
-export async function construirSimulacion({ d, r }) {
+// Recuadros con bordes redondeados: pdfmake no redondea tablas, así que se dibuja un rectángulo redondeado
+// (canvas) del alto exacto del bloque y el contenido va encima. El alto se mide en una primera pasada.
+const ANCHO = 523;
+const RADIO = 6;
+const marca = (id, mb) => ({ text: ' ', fontSize: 0.1, lineHeight: 0.1, id: `${id}:fin`, margin: [0, 0, 0, mb] });
+function filaCajas(id, cajas, alturas, { gap = 5, mb = 5 } = {}) {
+  const libre = ANCHO - gap * (cajas.length - 1);
+  const anchos = cajas.map((c) => (libre * c.w) / 12);
+  // pdfmake no cuenta el margen inferior del contenido de una columna en su alto: se suma aquí.
+  const h = alturas?.[id] && alturas[id] + Math.max(...cajas.map((c) => c.contenido.margin?.[3] || 0));
+  return [{
+    id, columnGap: gap,
+    columns: cajas.map((c, i) => ({
+      width: anchos[i],
+      // El fondo redondeado va "suelto" (no ocupa espacio) y el contenido fluye encima, igual que en la medición.
+      stack: h ? [
+        { canvas: [{ type: 'rect', x: 0, y: 0, w: anchos[i], h, r: RADIO, color: c.fondo, ...(c.degradado ? { linearGradient: c.degradado } : {}) }], relativePosition: { x: 0, y: 0 } },
+        c.contenido,
+      ] : [c.contenido],
+    })),
+  }, marca(id, mb)];
+}
+function medir(def) {
+  return new Promise((resolver) => {
+    const pos = {};
+    pdfMake.createPdf({
+      ...def,
+      pageBreakBefore: (n) => { if (n.id) pos[n.id] = n.startPosition; return false; },
+    }).getBuffer(() => {
+      const alturas = {};
+      for (const id of Object.keys(pos)) {
+        const fin = pos[`${id}:fin`];
+        if (!id.endsWith(':fin') && fin && fin.pageNumber === pos[id].pageNumber) alturas[id] = fin.top - pos[id].top;
+      }
+      resolver(alturas);
+    });
+  });
+}
+
+export async function construirSimulacion(sim) {
   await cargarFuentes();
+  return armarSimulacion(sim, await medir(armarSimulacion(sim, null)));
+}
+
+function armarSimulacion({ d, r }, alturas) {
   const m = (v) => `${SIMBOLOS[d.moneda] || d.moneda} ${Number(v).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const pct = (x) => `${(x * 100).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
-  const conIR = true; // Siempre bruto, retención y neto (con 0 % cuando no hay retención).
   const plazoTxt = PLAZOS.find((x) => x.value === String(r.plazoMeses))?.label || `${r.plazoMeses} meses`;
-  const kpi = (label, valor, nota, destacado) => ({
-    table: { widths: ['*'], body: [[{
-      stack: [
-        { text: label.toUpperCase(), fontSize: 6, color: destacado ? C.grisClaro : C.grisMedio, characterSpacing: 0.4 },
-        { text: valor, fontSize: 12, bold: true, color: destacado ? '#FFFFFF' : C.azul, margin: [0, 2, 0, 1] },
-        { text: nota || ' ', fontSize: 6.5, color: destacado ? C.grisClaro : C.grisMedio },
-      ],
-      fillColor: destacado ? C.azul : C.fondo, margin: [7, 6, 7, 6],
-    }]] },
-    layout: 'noBorders',
+  // Recuadro de condiciones: etiqueta y valor, fondo gris claro.
+  const caja = (label, valor, w = 4) => ({
+    w, fondo: C.fondo,
+    contenido: { margin: [7, 5, 7, 5], stack: [
+      { text: label.toUpperCase(), fontSize: 6, color: C.grisMedio, characterSpacing: 0.4, margin: [0, 0, 0, 1.5] },
+      { text: valor || '—', fontSize: 8.5, color: '#1B2430', font: 'ManropeSemi' },
+    ] },
   });
-  const kpis = [
-    kpi(conIR ? 'Cupón bruto' : 'Cupón', m(r.cuponBruto), `${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}`),
-    ...(conIR ? [kpi(`Retención IR (${irTxt(r.tasaIR)})`, m(r.ir), r.tasaIR ? 'por cupón' : 'sin retención'), kpi('Cupón neto', m(r.cuponNeto), 'por cupón', true)] : []),
-  ];
-  const cab = ['N°', 'Fecha de pago', 'Días', conIR ? 'Cupón bruto' : 'Cupón', ...(conIR ? [`IR ${irTxt(r.tasaIR)}`, 'Cupón neto'] : []), 'Capital', 'Total a recibir'];
-  const der = (t, extra = {}) => ({ text: t, alignment: 'right', ...extra });
-  const head = cab.map((t, i) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3], alignment: i >= 2 ? 'right' : 'left' }));
-  const body = r.filas.map((x, i) => [
-    String(x.n), fmtFecha(x.fecha), der(String(x.dias)), der(m(x.bruto)),
-    ...(conIR ? [der(`${x.ir ? "−" : ""}${m(x.ir)}`), der(m(x.neto))] : []),
-    der(x.capital ? m(x.capital) : '—'), der(m(x.totalNeto), { bold: true }),
-  ].map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, margin: [3, 3, 3, 3], fillColor: i % 2 ? C.fondo2 : C.fondo })));
-  const total = [{ text: 'Total', colSpan: 3 }, '', '', der(m(r.interesBruto)), ...(conIR ? [der(`${r.irTotal ? "−" : ""}${m(r.irTotal)}`), der(m(r.interesNeto))] : []), der(m(r.monto)), der(m(r.totalNeto))]
-    .map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, bold: true, color: C.azul, margin: [3, 4, 3, 4], fillColor: C.fondo2 }));
+  const kpi = (label, valor, nota, destacado) => ({
+    w: 6, fondo: destacado ? C.azul : C.fondo, degradado: destacado ? [C.azul, C.azul2] : null,
+    contenido: { margin: [8, 8, 8, 8], alignment: 'center', stack: [
+      { text: label.toUpperCase(), fontSize: 6, color: destacado ? C.grisClaro : C.grisMedio, characterSpacing: 0.4 },
+      { text: valor, fontSize: 12, bold: true, color: destacado ? '#FFFFFF' : C.azul, margin: [0, 2, 0, 1] },
+      { text: nota || ' ', fontSize: 6.5, color: destacado ? C.grisClaro : C.grisMedio },
+    ] },
+  });
+  const cab = ['N°', 'Fecha de pago', 'Cupón bruto', `IR ${irTxt(r.tasaIR)}`, 'Cupón neto', 'Capital', 'Total a recibir'];
+  const cel = (t, extra = {}) => ({ text: t, alignment: 'center', ...extra });
+  const head = cab.map((t) => ({ text: t.toUpperCase(), fontSize: 6, bold: true, color: C.grisMedio, characterSpacing: 0.6, margin: [3, 5, 3, 5], alignment: 'center' }));
+  const body = r.filas.map((x) => [
+    cel(String(x.n)), x.capital ? cel([fmtFecha(x.fecha), { text: '  Vencimiento ', fontSize: 6.5, bold: true, color: C.azul, background: C.fondo2 }]) : cel(fmtFecha(x.fecha)), cel(m(x.bruto)),
+    cel(`${x.ir ? '−' : ''}${m(x.ir)}`), cel(m(x.neto)), cel(x.capital ? m(x.capital) : '—'), cel(m(x.totalNeto), { bold: true }),
+  ].map((c) => ({ ...c, fontSize: 8, margin: [3, 3.2, 3, 3.2] })));
+  const hTabla = alturas?.tabla;
+  const total = [{ text: 'Total', colSpan: 2 }, '', cel(m(r.interesBruto)), cel(`${r.irTotal ? '−' : ''}${m(r.irTotal)}`), cel(m(r.interesNeto)), cel(m(r.monto)), cel(m(r.totalNeto))]
+    .map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, bold: true, color: C.azul, alignment: 'center', margin: [3, 4, 3, 4], ...(hTabla ? {} : { fillColor: C.fondo2 }) }));
+  const ult = body.length + 1; // índice de la línea sobre la fila Total
+  const tabla = {
+    table: { headerRows: 1, widths: cab.map((_, i) => (i === 0 ? 18 : i === 1 ? 104 : '*')), body: [head, ...body, total] },
+    // Como en pantalla: filas blancas con una línea fina entre ellas y la fila Total marcada.
+    layout: {
+      hLineWidth: (i, n) => (i === 0 || i === n.table.body.length ? 0.8 : i === ult ? 0.8 : 0.5),
+      vLineWidth: (i, n) => (i === 0 || i === n.table.widths.length ? 0.8 : 0),
+      hLineColor: (i, n) => ((i === 0 || i === n.table.body.length) ? (hTabla ? '#FFFFFF' : C.linea) : i === ult ? C.grisClaro : i === 1 ? C.linea : '#EEF2F6'),
+      vLineColor: () => (hTabla ? '#FFFFFF' : C.linea),
+    },
+  };
   const contenido = [
-    { text: `${PRODUCTOS[d.producto] || ''} · simulación referencial`, fontSize: 7.5, color: C.grisMedio, margin: [0, 0, 0, 8] },
+    { text: `Estimado(a) ${d.nombre || 'inversionista'}:`, fontSize: 11, bold: true, color: C.azul, margin: [0, 2, 0, 3] },
+    { text: 'En atención a su solicitud, le presentamos la simulación de cronograma de pagos considerando las siguientes características:', fontSize: 8.5, color: '#1B2430', lineHeight: 1.3, margin: [0, 0, 0, 4] },
     encabezadoSeccion(1, 'Condiciones'),
-    ...cuadro([
-      dato('Monto a invertir', m(r.monto), 4), dato('Plazo', r.plazoMeses >= 18 ? `${plazoTxt} (${r.diasPlazo} días calendario)` : plazoTxt, 4), dato('Pago de intereses', r.frecuencia.label, 4),
-      dato('Fecha de inicio (emisión)', fmtFecha(r.emision), 4), dato('Fecha de vencimiento', fmtFecha(r.vencimiento), 4), dato('Tasa nominal anual', pct(r.tasa), 4),
-      dato('Tipo de inversionista', r.tipo === 'otro' ? 'Otro' : TIPOS_INVERSIONISTA[r.tipo], 6), dato('Retención del Impuesto a la Renta', conIR ? `${irTxt(r.tasaIR)} de cada cupón` : r.tipo === 'pj_domiciliada' ? 'Sin retención (recibe el 100 % de los intereses)' : 'No se aplica en esta simulación', 6),
-    ]),
+    ...filaCajas('c1', [caja('Producto', PRODUCTOS[d.producto] || '—'), caja('Monto a invertir', m(r.monto)), caja('Plazo', r.plazoMeses >= 18 ? `${plazoTxt} (${r.diasPlazo} días calendario)` : plazoTxt)], alturas),
+    ...filaCajas('c2', [caja('Pago de intereses', r.frecuencia.label), caja('Fecha de inicio (emisión)', fmtFecha(r.emision)), caja('Fecha de vencimiento', fmtFecha(r.vencimiento))], alturas),
+    ...filaCajas('c3', [caja('Tasa nominal anual', pct(r.tasa)), caja('Tipo de inversionista', r.tipo === 'otro' ? 'Otro' : TIPOS_INVERSIONISTA[r.tipo]), caja('Retención del Impuesto a la Renta', r.tasaIR ? `${irTxt(r.tasaIR)} de cada cupón` : 'Sin retención')], alturas, { mb: 3 }),
     encabezadoSeccion(2, 'Resumen'),
-    { columns: [...kpis, ...Array(3 - kpis.length).fill({ text: '' })].map((k) => ({ width: '*', ...k })), columnGap: 5, margin: [0, 0, 0, 10] },
+    ...filaCajas('k', [
+      kpi('Cupón neto', m(r.cuponNeto), `${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}${r.tasaIR ? `, después de la retención de IR (${irTxt(r.tasaIR)})` : ', sin retención de IR'}`, true),
+      kpi('Ganancia total neta', m(r.interesNeto), r.tasaIR ? 'intereses en todo el plazo, después de la retención de IR' : 'intereses en todo el plazo'),
+    ], alturas, { mb: 10 }),
     encabezadoSeccion(3, 'Cronograma de pagos'),
-    { table: { headerRows: 1, widths: cab.map((_, i) => (i === 0 ? 18 : i === 2 ? 26 : '*')), body: [head, ...body, total] }, layout: 'noBorders', margin: [0, 0, 0, 10] },
+    hTabla ? { id: 'tabla', stack: [
+      { canvas: [{ type: 'rect', x: 0, y: 0, w: ANCHO, h: hTabla, r: RADIO, lineColor: C.linea, lineWidth: 0.8 }], relativePosition: { x: 0, y: 0 } },
+      tabla,
+    ] } : { id: 'tabla', ...tabla },
+    marca('tabla', 10),
     {
       text: `Simulación referencial, sujeta a las condiciones de cada emisión; no constituye una oferta ni una obligación de Global Funding. Los cupones se calculan con la tasa nominal anual, considerando meses de 30 días y años de 360 días; todos tienen el mismo monto y se pagan el día 25 de cada ${r.frecuencia.meses > 1 ? 'periodo' : 'mes'}, empezando el 25 del mes siguiente a la fecha de emisión. El último cupón y el capital se pagan en la fecha de vencimiento (ICP: emisión más los días del plazo; bonos: aniversario de la emisión). Retención del Impuesto a la Renta sobre los intereses: 5 % para personas naturales domiciliadas y 4.99 % para personas naturales no domiciliadas. Las personas jurídicas domiciliadas no tienen retención: reciben el 100 % de los intereses y los declaran como renta de tercera categoría (29.5 %). Montos redondeados a dos decimales.`,
       fontSize: 7, color: C.grisMedio, lineHeight: 1.25, alignment: 'justify',
     },
   ];
   return marcoDoc({
-    titulo: 'SIMULACIÓN DE INVERSIÓN', sub: 'RENTA FIJA', linea: `${m(r.monto)} · ${plazoTxt} · ${pct(r.tasa)} nominal anual`,
-    nombre: d.nombre || 'Inversionista', etiquetaNombre: 'INVERSIONISTA', etiquetaDoc: 'PLAZO', doc: plazoTxt,
+    titulo: 'SIMULACIÓN DE CRONOGRAMA DE PAGOS', sub: '', linea: '',
+    nombre: d.nombre || 'Inversionista', etiquetaNombre: 'INVERSIONISTA', sinDoc: true, sinNombre: true,
     info: { title: `Simulación ${d.nombre || ''}`.trim(), subject: 'Simulación de renta fija' },
     contenido,
   });
@@ -659,6 +722,6 @@ export async function construirSimulacion({ d, r }) {
 
 export async function descargarSimulacion(sim) {
   const def = await construirSimulacion(sim);
-  const nombre = (sim.d.nombre || 'Inversionista').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const nombre = (sim.d.nombre || 'Inversionista').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
   pdfMake.createPdf(def).download(`GF_Simulacion_${nombre}_${sim.r.emision}.pdf`);
 }
