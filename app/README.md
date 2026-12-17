@@ -1,87 +1,172 @@
-# Global Funding: web, plataforma e intranet
+# Global Funding · Web, plataforma e intranet
 
-Web pública, plataforma del inversionista e intranet del equipo, con servidor propio. Parte del repo `pieroduenas-prog/global-funding`, al día hasta su commit `3b343f3` del 17/12/2026. Ya no usa Supabase.
+Sistema completo de Global Funding: la página web pública, la plataforma donde el cliente se registra y sigue sus inversiones, y la intranet del equipo. Las tres funcionan sobre un servidor propio, sin Supabase.
 
-    npm install
-    npm run dev      # http://localhost:5180 (web) y http://localhost:5181 (API)
-    npm test         # pruebas de seguridad de la API
-    npm run build && npm start   # versión de producción; necesita las variables de .env.example
+**Versión 1.11 · 17/12/2026 · en pruebas, solo con datos ficticios**
 
-Requiere Node 24. En la PC trabaja en **modo demostración**: no envía correos, muestra los códigos en pantalla y permite entrar con clientes ficticios. En un servidor publicado, ese modo exige además una clave para toda la página (`GF_CLAVE_MUESTRA`), salvo que se abra a propósito con `GF_DEMO_ABIERTA=1`.
+[Ver la versión de prueba](#versión-de-prueba) · [Instalar en la PC](#instalar-en-la-pc) · [Cómo probarlo](#cómo-probarlo) · [Estructura](#estructura) · [Seguridad](#seguridad) · [Publicar](#publicar-en-un-servidor) · [Pendientes](#pendientes)
 
-| Ruta | Qué es |
+![Página web pública](docs/web.jpg)
+
+| Plataforma del inversionista | Intranet del equipo |
 |---|---|
-| `/` | Web pública |
-| `/plataforma/` | Registro, ficha e inversiones del cliente |
-| `/intranet/` | Intranet del equipo: pendientes, fichas, inversiones, operaciones, simulador, formularios de la web y equipo |
-| `/libro-reclamaciones.html` | Libro de reclamaciones |
-| `/datos-personales.html` | Solicitudes de derechos sobre datos personales |
+| ![Plataforma del inversionista](docs/plataforma.jpg) | ![Intranet del equipo](docs/intranet.jpg) |
 
-## Carpetas
+## Versión de prueba
 
-- `compartido/`: reglas de la ficha, reportes y textos legales. Las usan el navegador **y** el servidor.
-- `servidor/`: API. `rutas/` recibe las peticiones; `clientes.js`, `cuentas.js`, `operaciones.js` y `acceso.js` tienen las reglas; `pruebas/` las verifica.
-- `src/web/`: la página pública. Es la maqueta de Piero sin cambios de diseño: `styles.css` es su hoja de estilos y `main.js` su código, guardando en nuestro servidor. Lo propio va en `web.css`. **No rediseñarla**: Kevin pidió el 17/12/2026 que se vea exactamente igual.
-- `src/sistema/`: ficha, plataforma e intranet, iguales a las de Piero. `main.js`, `form.js`, `flujo.js`, `pdf.js`, `ilustraciones.js`, `style.css` y `assets/` son sus archivos de `plataforma/src`, con los cambios mínimos para nuestro servidor. **No rediseñarlas.**
-- `src/sistema/db.js`: lo nuestro. Es el único archivo que habla con el servidor y reemplaza al suyo, que usa Supabase. `propio.css` tiene solo la letra y la franja de prueba.
-- `compartido/simulador.js`: cálculo del simulador de renta fija, igual al de Piero. `servidor/pruebas/simulador.test.js` lo verifica.
-- `datos/`: base y archivos cifrados de la PC. No se sube al repositorio.
+| Parte | Enlace | Cómo entrar |
+|---|---|---|
+| Página web | [globalfunding.globalgo.site](https://globalfunding.globalgo.site) | Directo |
+| Plataforma del cliente | [/plataforma/](https://globalfunding.globalgo.site/plataforma/) | Crear un usuario, o «Entrar sin registrarme» |
+| Intranet | [/intranet/](https://globalfunding.globalgo.site/intranet/) | «Entrar sin usuario» |
+| Libro de reclamaciones | [/libro-reclamaciones.html](https://globalfunding.globalgo.site/libro-reclamaciones.html) | Directo |
+| Datos personales | [/datos-personales.html](https://globalfunding.globalgo.site/datos-personales.html) | Directo |
 
-## Marca
+> [!WARNING]
+> Es una demostración abierta: cualquiera con el enlace ve lo que se registre. No ingreses datos ni documentos reales.
 
-Manual de marca de diciembre de 2026: Azul Acero Profundo `#0F2D48`, Azul Acero `#1E4364` (iconos, textos destacados y serie principal de los gráficos), Azul Acero Claro `#34658E` (acentos), Gris Carbón `#4D4B4B`, Gris Hielo `#EEF2F6` y tipografía Manrope. Las variables están en `src/sistema/style.css` y `src/web/styles.css`. En la web pública no se muestran montos, precios ni características de los fondos: solo se colocan por oferta privada.
+En la demostración no se envían correos: los códigos de 6 dígitos aparecen en la pantalla.
+
+## Qué incluye
+
+**Página web**
+- Contacto con un asesor, libro de reclamaciones y solicitudes sobre datos personales.
+- Aviso legal que se acepta al entrar.
+
+**Plataforma del cliente**
+- Registro con verificación del correo e ingreso en dos pasos.
+- Ficha de cliente por pasos, con adjuntos, avance guardado y descarga en PDF.
+- Inversiones individuales y mancomunadas: los cambios se aplican cuando los aceptan los titulares.
+
+**Intranet**
+- **Clientes:** fichas (revisar, observar, aprobar y enviar a firma), inversiones, operaciones y actualizaciones.
+- **Página web:** prospectos, reclamos y solicitudes sobre datos personales.
+- **Comercial:** simulador con PDF.
+- **Administración:** equipo con acceso y registro de actividad.
+
+## Instalar en la PC
+
+Requiere [Node.js 24](https://nodejs.org) o superior.
+
+```bash
+git clone -b angel-dev https://github.com/pieroduenas-prog/global-funding.git
+cd global-funding/app
+npm install
+npm run dev
+```
+
+Abre <http://localhost:5180>. No hace falta configurar nada: la base y una clave de cifrado local se crean solas en `datos/`, carpeta que no se sube al repositorio. Para empezar de cero, detén el programa y borra esa carpeta.
+
+| Comando | Para qué sirve |
+|---|---|
+| `npm run dev` | Trabajar en la PC: web en el puerto 5180 y API en el 5181 |
+| `npm test` | Ejecutar las pruebas del servidor y del simulador |
+| `npm run build` | Compilar la web en `dist/` |
+| `npm start` | Ejecutar la versión compilada en un servidor; necesita las variables de `.env.example` |
+
+## Cómo probarlo
+
+Usa una ventana normal para el cliente y una de incógnito para la intranet, así no se cruzan las sesiones.
+
+1. **Cliente nuevo:** regístrate en la plataforma, completa la ficha, descarga el PDF y envíala.
+2. **Revisión:** en la intranet, abre la ficha en **Fichas**, revísala y apruébala.
+3. **Inversión:** en **Operaciones**, vincula un título valor al cliente y comprueba que lo vea en su plataforma.
+4. **Mancomunada:** entra como Ana Pérez («Entrar sin registrarme»), propón un cambio, cierra sesión y acéptalo como Luis Gómez («entra como él»).
+5. **Web:** envía el formulario de contacto, un reclamo y una solicitud de datos personales; los tres llegan a la intranet.
+
+## Estructura
+
+```text
+app/
+├── src/
+│   ├── web/          Página web pública
+│   ├── sistema/      Ficha, plataforma e intranet
+│   └── comun/        Conexión con la API y aviso de prueba
+├── compartido/       Reglas, cálculos y textos legales que usan el navegador y el servidor
+├── servidor/         API
+│   ├── rutas/        Direcciones que atiende: públicas, acceso, cliente e internas
+│   └── pruebas/      Pruebas automáticas
+├── herramientas/     Arranque en la PC y alta de la primera persona del equipo
+├── despliegue/       Configuración para publicar con Docker
+└── docs/             Imágenes de este documento
+```
+
+| Si necesitas cambiar… | Ve a… |
+|---|---|
+| Textos legales | `compartido/legal.js` (sube también `VERSION_LEGAL` para que se vuelvan a aceptar) |
+| Campos y reglas de la ficha | `compartido/schema.js` |
+| Cálculo del simulador | `compartido/simulador.js` |
+| Firma con Keynua | `servidor/keynua.js` |
+| Envío de correos | `servidor/correo.js` |
+| Límites y plazos | `servidor/config.js` |
+
+**Tecnología:** JavaScript y Vite en la web, Fastify en la API, SQLite como base de datos, pdfmake para los PDF y Docker para publicar.
+
+### Relación con el resto del repositorio
+
+Todo lo de esta rama está en `app/`; las demás carpetas no se modificaron. El diseño es el de la maqueta original, al día hasta el commit `3b343f3`:
+
+- `src/web/` parte de la web de la raíz. Lo propio está en `web.css`, `aviso-legal.js`, `derechos.js` y en el guardado en nuestro servidor.
+- `src/sistema/` parte de `plataforma/src`, con los cambios mínimos para nuestro servidor. Lo propio está en `db.js`, que reemplaza la conexión con Supabase, y en `propio.css`.
+
+**El diseño debe seguir igual a la maqueta**, con los colores y la letra del manual de marca (Manrope, `#0F2D48`, `#1E4364` y `#34658E`).
+
+### Diferencias a propósito con la maqueta
+
+- **Moneda:** el fondo es solo en soles.
+- **Tributario:** no se piden los formularios W-9 y W-8BEN ni la autorización de reporte a SUNAT e IRS, por indicación de Legal.
+- **Acceso:** contraseña de 12 caracteres o más y código en cada ingreso. La contraseña olvidada también se cambia con un código.
+- **Ficha:** el avance se guarda cifrado en el servidor, no en el navegador.
+- **Contacto:** WhatsApp se abre después de guardar los datos, para no perder a nadie si algo falla.
+- **Títulos retirados:** dejan de mostrarse, pero queda su registro.
+- **Intranet:** tiene además la sección **Datos personales**, para atender a tiempo los derechos de la Ley N.° 29733.
 
 ## Seguridad
 
-- **Acceso:** contraseña de 12 caracteres o más (scrypt) y código por correo. Bloqueo de 15 minutos tras 5 intentos. Sesión en cookie `HttpOnly`, cerrada tras 15 minutos sin uso.
-- **Operaciones:** abrir, aceptar o cambiar datos exige un código nuevo, que sirve una sola vez.
-- **Datos:** fichas, cuentas, borradores, prospectos, reclamos y adjuntos cifrados con AES-256-GCM. El correo de ingreso, las fechas, los estados y la IP quedan sin cifrar, para poder buscar y auditar. El navegador no guarda la ficha.
-- **Permisos:** cada consulta se filtra por la sesión. El cliente no ve los campos de uso interno (riesgo LA/FT).
-- **Bitácora:** encadenada; detecta registros alterados. Anota cada ficha que abre el equipo y cada reporte exportado.
-- **Web:** política CSP sin excepciones, protección CSRF, límite de intentos por IP y plantillas que escapan todo dato.
+- **Acceso:** contraseñas protegidas con scrypt, bloqueo temporal tras varios intentos fallidos y cierre de sesión por inactividad.
+- **Operaciones sensibles:** abrir, aceptar o cambiar una inversión pide un código nuevo, de un solo uso.
+- **Datos:** fichas, inversiones, prospectos, reclamos y adjuntos se guardan cifrados con AES-256-GCM.
+- **Permisos:** cada cliente ve solo lo suyo y nunca los campos de uso interno.
+- **Registro de actividad:** anota quién abrió cada ficha y exportó cada reporte, y detecta si alguien altera el registro.
+- **Web:** política de contenido estricta (CSP), protección CSRF y límite de peticiones por IP.
+- **Conservación:** una tarea diaria borra lo que venció y hace un respaldo verificado.
 
-Para dar acceso a la intranet: en **Equipo con acceso**. La primera persona se crea con `node --no-warnings herramientas/crear-equipo.js persona@empresa.pe`.
+> [!IMPORTANT]
+> Este repositorio es público. No subas `.env`, llaves, datos de clientes ni detalles del servidor.
 
-## Diferencias a propósito con el repo de Piero
+## Publicar en un servidor
 
-- Toda confirmación pide el código por correo; allá se puede apagar.
-- WhatsApp se abre después de guardar los datos, no antes: si algo falla, la persona no se va creyendo que quedó registrada.
-- La web pide aceptar el aviso legal al entrar (observación 3) y no pregunta la moneda (observación 1).
-- Un título retirado no se borra: deja de mostrarse y queda el registro.
-- No se eligen dólares (web, ficha ni cuentas) ni se piden los formularios W-9 y W-8BEN con su autorización de reporte a SUNAT e IRS. El repo todavía los tiene, pero son las observaciones 1 y 8 de Legal.
-- Se entra con contraseña de 12 caracteres y código por correo; la contraseña olvidada también se cambia con código, no con un enlace.
-- El avance de la ficha se guarda cifrado en el servidor, no en el navegador.
-- La intranet tiene además **Datos personales**: las solicitudes de derechos de la Ley N.° 29733, que tienen plazo legal.
-- La lista de fichas no trae los datos completos: se piden al abrir o descargar una, y así queda registrado quién la vio.
-- La aceptación de los textos legales al crear el usuario la guarda y la exige el servidor, con versión, fecha e IP.
+Necesita Docker Swarm y Traefik.
 
-## Datos personales
+1. Crea el `.env` en el servidor. Las variables están explicadas en [`.env.example`](.env.example) y en [`despliegue/stack-vps.yml`](despliegue/stack-vps.yml).
+2. Construye la imagen: `docker build -t global-funding:1.11 .`
+3. Pon esa versión en `VERSION`, dentro del `.env`.
+4. Despliega desde la carpeta del `.env`:
 
-El detalle de la norma, lo que falta y los borradores para la empresa los gestiona la empresa en un documento aparte. En el código:
+   ```bash
+   set -a && . ./.env && set +a && docker stack deploy -c stack-vps.yml globalfunding
+   ```
 
-- `compartido/derechos.js` tiene los derechos y sus plazos; `servidor/solicitudes.js` los registra.
-- `servidor/mantenimiento.js` corre una vez al día: borra lo vencido (plazos en `config.js`, también publicados en la Política) y hace un respaldo verificado en `datos/respaldos`.
+Guarda una copia de `GF_CLAVE_DATOS` fuera del servidor: **si se pierde, los datos no se pueden recuperar.**
 
-## Versión de prueba publicada
+**Modos de funcionamiento**
 
-https://globalfunding.globalgo.site. Está abierta, sin clave (`GF_DEMO_ABIERTA=1`), y solo tiene datos ficticios. Para volver a pedir una clave, quitar esa línea de `.env` y repetir el despliegue. El sistema real no arranca con esa opción.
+| Modo | Variables | Uso |
+|---|---|---|
+| Real | `GF_DEMO=0` | Clientes reales; exige el correo configurado |
+| Demostración con clave | `GF_DEMO=1` y `GF_CLAVE_MUESTRA` | Mostrarlo a un grupo cerrado |
+| Demostración abierta | `GF_DEMO=1` y `GF_DEMO_ABIERTA=1` | Solo datos ficticios |
 
-Para actualizarla: subir el código al servidor, `docker build -t global-funding:X.Y .`, cambiar `VERSION` en `.env` y repetir el `docker stack deploy` que indica `despliegue/stack-vps.yml`. Las llaves y la clave de cifrado viven solo en el `.env` del servidor.
+**Primera persona del equipo:** ejecuta `node --no-warnings herramientas/crear-equipo.js persona@empresa.pe`. Luego esa persona entra a la intranet y crea su contraseña con «¿Olvidaste tu contraseña?». A las demás se les da acceso en **Equipo con acceso**.
 
-## Observaciones legales del 16/12/2026
+## Pendientes
 
-Aplicadas: 1, 2, 3, 4, 6, 7, 8 y 9. La 5 (inscribir el banco de datos) la gestiona la empresa. Criterios que conviene no deshacer:
+Antes de trabajar con clientes reales:
 
-- El fondo es solo en soles y sin intereses: `MONEDA_FONDO` en `compartido/catalogos.js` y las reglas de `compartido/operaciones.js`.
-- Los formularios W-9 y W-8BEN y las autorizaciones de reporte a SUNAT e IRS no van hasta confirmar la clasificación tributaria del fondo.
-- El aviso legal de entrada se vuelve a mostrar cuando cambia `VERSION_LEGAL`.
-
-## Antes de publicar
-
-1. **Origen de las inversiones:** hoy el equipo las registra en Operaciones. Falta decidir si deben salir de la base de inversiones. El **cronograma, los pagos y los documentos** todavía no tienen de dónde salir.
-2. **Base:** hoy es SQLite, que en Node 24 sigue marcado como experimental. Decidir si pasa a SQL Server; el SQL está en `bd.js`, `acceso.js`, `clientes.js`, `cuentas.js` y las rutas.
-3. **Correo:** `servidor/correo.js` (Microsoft Graph) está escrito pero sin probar: faltan las credenciales.
-4. **Firma con Keynua:** `servidor/keynua.js` envía la ficha aprobada con el formato que dejó Piero, pero **está sin probar**: faltan `KEYNUA_API_KEY` y `KEYNUA_TOKEN`. Falta también recibir el aviso de "firmada" (hay que confirmar con Keynua su formato y cómo comprobar que es auténtico). Sin llaves, los estados se marcan a mano.
-5. **Textos legales:** son borradores (`compartido/legal.js`). Al aprobarlos, cambiar también `VERSION_LEGAL`. Inscribir el banco de datos personales ante la ANPD **antes de recibir datos reales**.
-6. **Servidor:** dominio, HTTPS, respaldos diarios de `datos/` y copia de `GF_CLAVE_DATOS` en otro lugar.
-7. **Prueba de penetración** por un tercero, y captcha si llega correo basura.
+- [ ] **Keynua:** cargar las llaves, probar el envío a firma y recibir el aviso de documento firmado. Mientras tanto, la firma se marca a mano.
+- [ ] **Correo:** cargar las credenciales de Microsoft Graph, agregar las variables `GRAPH_*` a `stack-vps.yml` y probar el envío.
+- [ ] **Inversiones:** definir de dónde saldrán el cronograma, los pagos y los documentos. Hoy los títulos se registran a mano en Operaciones.
+- [ ] **Textos legales:** aprobar los borradores y completar los trámites de protección de datos personales.
+- [ ] **Publicación:** definir el dominio y el hosting oficiales.
+- [ ] **Base de datos:** decidir si se mantiene SQLite o se pasa a SQL Server.
+- [ ] **Seguridad:** prueba de penetración por un tercero.
