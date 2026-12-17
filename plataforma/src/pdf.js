@@ -626,15 +626,15 @@ export async function construirSimulacion({ d, r }) {
     kpi('Ganancia total neta', m(r.interesNeto), r.tasaIR ? 'intereses en todo el plazo, después de la retención de IR' : 'intereses en todo el plazo'),
   ];
   const cab = ['N°', 'Fecha de pago', conIR ? 'Cupón bruto' : 'Cupón', ...(conIR ? [`IR ${irTxt(r.tasaIR)}`, 'Cupón neto'] : []), 'Capital', 'Total a recibir'];
-  const der = (t, extra = {}) => ({ text: t, alignment: 'right', ...extra });
-  const head = cab.map((t, i) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3], alignment: i >= 2 ? 'right' : 'left' }));
+  const der = (t, extra = {}) => ({ text: t, alignment: 'center', ...extra });
+  const head = cab.map((t, i) => ({ text: t, fontSize: 6.5, bold: true, color: '#FFFFFF', fillColor: C.azul, margin: [3, 3, 3, 3], alignment: 'center' }));
   const body = r.filas.map((x, i) => [
     String(x.n), fmtFecha(x.fecha), der(m(x.bruto)),
     ...(conIR ? [der(`${x.ir ? "−" : ""}${m(x.ir)}`), der(m(x.neto))] : []),
     der(x.capital ? m(x.capital) : '—'), der(m(x.totalNeto), { bold: true }),
-  ].map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, margin: [3, 2, 3, 2], fillColor: i % 2 ? C.fondo2 : C.fondo })));
+  ].map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, alignment: 'center', margin: [3, 2, 3, 2], fillColor: i % 2 ? C.fondo2 : C.fondo })));
   const total = [{ text: 'Total', colSpan: 2 }, '', der(m(r.interesBruto)), ...(conIR ? [der(`${r.irTotal ? "−" : ""}${m(r.irTotal)}`), der(m(r.interesNeto))] : []), der(m(r.monto)), der(m(r.totalNeto))]
-    .map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, bold: true, color: C.azul, margin: [3, 4, 3, 4], fillColor: C.fondo2 }));
+    .map((c) => ({ ...(typeof c === 'string' ? { text: c } : c), fontSize: 8, bold: true, color: C.azul, alignment: 'center', margin: [3, 4, 3, 4], fillColor: C.fondo2 }));
   const contenido = [
     { text: `Estimado(a) ${d.nombre || 'inversionista'}:`, fontSize: 11, bold: true, color: C.azul, margin: [0, 2, 0, 3] },
     { text: 'En atención a su solicitud, le presentamos la simulación de cronograma de pagos considerando las siguientes características:', fontSize: 8.5, color: '#1B2430', lineHeight: 1.3, margin: [0, 0, 0, 4] },

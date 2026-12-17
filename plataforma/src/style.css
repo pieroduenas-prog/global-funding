@@ -646,3 +646,4 @@ body.modo-actualizar #ficha [data-ruta="lugar_firma"], body.modo-actualizar #fic
 .sim-nota { font-size: 12.5px; margin: 14px 0 0; }
 .sim-vacio { text-align: center; padding: 24px; }
 @media (max-width: 720px) { .sim-form .w3, .sim-form .w4, .sim-form .w5, .sim-form .w6 { grid-column: span 12; } }
+.sim-tabla th, .sim-tabla td, .sim-tabla .der { text-align: center; }
