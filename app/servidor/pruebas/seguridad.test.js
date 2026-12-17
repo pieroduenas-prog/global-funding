@@ -251,7 +251,7 @@ test('los formularios públicos validan, ignoran robots y no se pueden leer', as
     assert.equal((await n.post('/prospectos', { ...p, ...malo })).status, 400, JSON.stringify(malo));
   }
   const lista = (await (await demo('equipo')).get('/interno/prospectos')).cuerpo;
-  assert.deepEqual(lista.map((x) => x.nombre), ['Rosa Díaz']);
+  assert.deepEqual(lista.filter((x) => !x.id.startsWith('ejemplo-')).map((x) => x.nombre), ['Rosa Díaz']);
 });
 
 test('derechos sobre los datos: plazos, privacidad y retiro de la publicidad', async () => {
@@ -435,4 +435,18 @@ test('el equipo anota prospectos, responde reclamos y da acceso; todo queda cifr
   const nueva = navegador(); nueva.usar(`gf=${app.servicios.acceso.abrirSesion({ id: bd.una("SELECT id FROM usuarios WHERE email = 'nueva@globalfunding.pe'").id }, true, { ip: '1.1.1.1' })}`);
   const deDemostracion = (await nueva.get('/interno/equipo')).cuerpo.personas.find((x) => x.email === 'equipo@globalfunding.pe');
   assert.equal((await nueva.put(`/interno/equipo/${deDemostracion.id}`, { activo: false })).status, 409, 'nadie deja sin acceso a la demostración');
+});
+
+test('los usuarios de ejemplo cubren cada etapa y no se duplican al entrar a la vez', async () => {
+  await Promise.all([demo('maria'), demo('equipo'), demo('carlos')]);
+  const equipo = await demo('equipo');
+  const { cuerpo: inicio } = await equipo.get('/interno/inicio');
+  for (const [quien, estado, titulos] of [['maria', 'firmada', 3], ['rosa', 'aprobada', 0], ['jorge', 'revision', 0], ['carlos', 'observada', 0]]) {
+    const { cuerpo } = await (await demo(quien)).get('/plataforma');
+    assert.deepEqual([cuerpo.ficha.email, cuerpo.ficha.estado, cuerpo.inversiones.length], [`${quien}@globalfunding.pe`, estado, titulos]);
+    assert.equal(inicio.fichas.filter((f) => f.email === cuerpo.ficha.email).length, 1);
+    assert.ok(!JSON.stringify(cuerpo).includes('Asesor de ejemplo'), 'no ve el uso interno');
+  }
+  assert.equal(inicio.prospectos.filter((p) => p.id.startsWith('ejemplo-')).length, 3);
+  assert.equal((await (await demo('__proto__')).get('/ficha')).cuerpo.ficha.email, 'invitado@globalfunding.pe');
 });

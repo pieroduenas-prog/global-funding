@@ -9,3 +9,5 @@ body.modo-admin > .franja-prueba { position: sticky; top: 0; z-index: 30; }
 body.modo-admin:has(> .franja-prueba) .adm { min-height: calc(100dvh - 34px); }
 body.modo-admin:has(> .franja-prueba) .adm-lat { top: 34px; }
 @media (min-width: 981px) { body.modo-admin:has(> .franja-prueba) .adm-lat { height: calc(100dvh - 34px); } }
+/* En pantallas bajas el ingreso es más alto que la ventana: la página crece y el pie no queda encima de la tarjeta */
+body.modo-flujo.modo-acceso:has(> .franja-prueba) #app { height: auto; min-height: calc(100dvh - 34px); }

@@ -9,6 +9,38 @@ const PERSONAS = [
 ];
 export const EQUIPO = 'equipo@globalfunding.pe';
 
+// Un cliente en cada etapa, para que la plataforma y la intranet se vean con contenido. Todos los datos son inventados.
+// dias: hace cuánto envió su ficha. titulos: [instrumento, serie, monto, tasa, periodicidad, emisión, vencimiento, estado]; fechas en días desde hoy.
+const ETAPAS = {
+  maria: {
+    email: 'maria@globalfunding.pe', nombres: 'María', apellido_paterno: 'Torres', apellido_materno: 'Quispe', numero_documento: '00000103', celular: '+51 900000103',
+    ocupacion: 'Contadora', centro_trabajo: 'Torres Contadores', monto_pen: 120000, estado: 'firmada', cuenta: 'activa', dias: 200,
+    titulos: [
+      ['cuotas_participacion', 'Serie de ejemplo A', 60000, null, null, -180, 185, 'vigente'],
+      ['papeles_comerciales', 'Serie de ejemplo B', 40000, 8, 'al_vencimiento', -120, 60, 'vigente'],
+      ['bonos_corporativos', 'Serie de ejemplo C', 20000, 7.5, 'trimestral', -190, -10, 'pagada'],
+    ],
+  },
+  rosa: {
+    email: 'rosa@globalfunding.pe', nombres: 'Rosa', apellido_paterno: 'Campos', apellido_materno: 'Vera', numero_documento: '00000104', celular: '+51 900000104',
+    ocupacion: 'Odontóloga', centro_trabajo: 'Consultorio Campos', monto_pen: 45000, estado: 'aprobada', cuenta: 'activa', dias: 12,
+  },
+  carlos: {
+    email: 'carlos@globalfunding.pe', nombres: 'Carlos', apellido_paterno: 'Vega', apellido_materno: 'Luna', numero_documento: '00000105', celular: '+51 900000105',
+    ocupacion: 'Comerciante', centro_trabajo: 'Comercial Vega', monto_pen: 38000, estado: 'observada', cuenta: 'observada', dias: 8,
+    observaciones: 'Ejemplo: falta confirmar la dirección con un recibo reciente.',
+  },
+  jorge: {
+    email: 'jorge@globalfunding.pe', nombres: 'Jorge', apellido_paterno: 'Silva', apellido_materno: 'Ramos', numero_documento: '00000106', celular: '+51 900000106',
+    ocupacion: 'Ingeniero civil', centro_trabajo: 'Silva Ingenieros', monto_pen: 80000, estado: 'revision', cuenta: 'por_revisar', dias: 4,
+  },
+};
+const PROSPECTOS = [
+  ['ejemplo-prospecto-1', 'nuevo', 1, { nombre: 'Elena Prueba Salas', celular: '+51 900000201', numero_documento: '00000201', monto_rango: 'PEN_35K_100K', email: 'elena@ejemplo.pe' }],
+  ['ejemplo-prospecto-2', 'contactado', 5, { nombre: 'Pedro Prueba Ríos', celular: '+51 900000202', numero_documento: '00000202', monto_rango: 'PEN_100K_MAS', email: null, notas: 'Ejemplo: pidió que lo llamen por la tarde.' }],
+  ['ejemplo-prospecto-3', 'cita_agendada', 9, { nombre: 'Lucía Prueba Mora', celular: '+51 900000203', numero_documento: '00000203', monto_rango: 'PEN_MENOS_35K', email: 'lucia@ejemplo.pe' }],
+];
+
 function fichaEjemplo(i, inv) {
   const comun = {
     tipo_documento: 'DNI', tiene_rut: 'no', pais_nacimiento: 'PE', ciudad_nacimiento: 'Lima', nacionalidad: 'PE',
@@ -60,7 +92,7 @@ function fichaEjemplo(i, inv) {
   };
 }
 
-export function crearEjemplo({ bd, acceso, bitacora, clientes, cuentas }) {
+export function crearEjemplo({ bd, cripto, acceso, bitacora, clientes, cuentas, operaciones }) {
   const hace = (dias) => new Date(Date.now() - dias * 86_400_000).toISOString();
 
   async function usuario(email, rol) {
@@ -101,12 +133,59 @@ export function crearEjemplo({ bd, acceso, bitacora, clientes, cuentas }) {
     });
   }
 
+  /** Pasa por las mismas reglas que una ficha real; al final solo se ajustan las fechas para que parezca de días distintos. */
+  async function enEtapa({ estado, cuenta, dias, titulos = [], observaciones, ...persona }, interno) {
+    const u = await usuario(persona.email, 'cliente');
+    if (clientes.deUsuario(u.id)) return; // ya existe: se respeta lo que hayan cambiado al probar
+    const { id } = clientes.enviar({ usuario_id: u.id, email: u.email }, fichaEjemplo(1, persona), null);
+    const { datos } = clientes.porId(id, { interno: true });
+    clientes.guardar({ usuario_id: interno.id }, id, {
+      ...datos, ejecutivo: 'Asesor de ejemplo', riesgo_laft: 'Bajo', debida_diligencia: 'General', verificacion_listas: 'si', ubo_tipo_propiedad: 'Directa', ubo_tipo_control: 'Propiedad', observaciones,
+    }, estado);
+    const { id: cuentaId } = bd.una('SELECT id FROM cuentas WHERE ficha_id = ? AND inicial = 1', id);
+    cuentas.cambiarEstado(cuentaId, cuenta);
+    const dia = (n) => hace(-n).slice(0, 10);
+    for (const [instrumento, serie, monto, tasa_anual, periodicidad_pago, emision, vencimiento, situacion] of titulos) {
+      operaciones.crear(cuentaId, { instrumento, serie, monto, tasa_anual, periodicidad_pago, moneda: 'PEN', fecha_emision: dia(emision), fecha_vencimiento: dia(vencimiento), estado: situacion, notas: 'Título de ejemplo.' });
+    }
+    bd.correr('UPDATE usuarios SET created_at = ? WHERE id = ?', hace(dias), u.id);
+    bd.correr('UPDATE fichas SET ejemplo = 1, created_at = ?, updated_at = ? WHERE id = ?', hace(dias), hace(Math.max(1, dias - 2)), id);
+    bd.correr('UPDATE cuentas SET created_at = ? WHERE id = ?', hace(dias), cuentaId);
+    bd.correr("UPDATE titulares SET aceptado_at = ?, constancia = json_set(constancia, '$.aceptado_at', ?) WHERE cuenta_id = ?", hace(dias), hace(dias), cuentaId);
+  }
+
+  /** Lo que llega de la página web: prospectos, un reclamo y una solicitud sobre datos personales. */
+  function formularios() {
+    const datosDe = (tabla, clave, datos) => cripto.cifrar(datos, `${tabla}:${clave}`);
+    for (const [id, estado, dias, p] of PROSPECTOS) {
+      bd.correr('INSERT OR IGNORE INTO prospectos (id, estado, datos, created_at) VALUES (?,?,?,?)', id, estado, datosDe('prospectos', id, { tipo_documento: 'DNI', ...p }), hace(dias));
+    }
+    const persona = { tipo_documento: 'DNI', numero_documento: '00000204', email: 'reclamo@ejemplo.pe' };
+    bd.correr('INSERT OR IGNORE INTO reclamaciones (codigo, datos, created_at) VALUES (?,?,?)', 'LR-2026-0000000001', datosDe('reclamaciones', 'LR-2026-0000000001', {
+      ...persona, nombres: 'Andrés', apellidos: 'Prueba Soto', telefono: '+51 900000204', departamento: 'Lima', provincia: 'Lima', distrito: 'Surco', direccion: 'Calle de ejemplo 123', menor_edad: false,
+      producto: 'servicio', fecha_hecho: hace(4).slice(0, 10), moneda: null, monto: null, descripcion: 'Atención de un asesor', tipo: 'queja', detalle: 'Ejemplo: no me devolvieron la llamada.', pedido: 'Ejemplo: que me contacten.',
+    }), hace(3));
+    bd.correr('INSERT OR IGNORE INTO solicitudes (codigo, vence, datos, created_at) VALUES (?,?,?,?)', 'DP-2026-00000001', hace(-8), datosDe('solicitudes', 'DP-2026-00000001', {
+      ...persona, tipo: 'rectificacion', nombre: 'Andrés Prueba Soto', detalle: 'Ejemplo: mi número de celular cambió.',
+    }), hace(2));
+  }
+
+  async function preparar() {
+    const interno = await usuario(EQUIPO, 'interno');
+    const [a, b] = [await cliente(0), await cliente(1)];
+    mancomunada(a, b);
+    for (const etapa of Object.values(ETAPAS)) await enEtapa(etapa, interno);
+    formularios();
+    const correos = { ana: PERSONAS[0].email, luis: PERSONAS[1].email, equipo: EQUIPO, ...Object.fromEntries(Object.entries(ETAPAS).map(([k, e]) => [k, e.email])) };
+    return (quien) => bd.una('SELECT * FROM usuarios WHERE email = ?', Object.hasOwn(correos, quien) ? correos[quien] : correos.ana);
+  }
+  let listo; // una sola preparación, aunque entren dos personas a la vez
+
   return {
-    /** quien: 'ana', 'luis' o 'equipo'. Devuelve el token de una sesión ya abierta. */
+    /** quien: 'ana', 'luis', 'equipo' o un nombre de ETAPAS. Devuelve el token de una sesión ya abierta. */
     async entrar(quien, ctx) {
-      const [a, b] = [await cliente(0), await cliente(1)];
-      mancomunada(a, b);
-      const u = quien === 'equipo' ? await usuario(EQUIPO, 'interno') : { id: (quien === 'luis' ? b : a).user_id };
+      listo ??= preparar().catch((e) => { listo = null; throw e; });
+      const u = (await listo)(String(quien));
       bitacora.anotar({ actor: u.id, accion: 'acceso', ip: ctx.ip, detalle: 'demostración' });
       return acceso.abrirSesion(u, true, ctx);
     },

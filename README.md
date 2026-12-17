@@ -2,7 +2,7 @@
 
 Página web pública, plataforma donde el cliente se registra y sigue sus inversiones, e intranet del equipo, sobre un servidor propio.
 
-**Versión 1.11 · 17/12/2026 · en pruebas, solo con datos ficticios**
+**Versión 1.12 · 17/12/2026 · en pruebas, solo con datos ficticios**
 
 ### [Ver la versión de prueba](https://globalfunding.globalgo.site) · [Leer la guía completa](app/README.md)
 

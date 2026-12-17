@@ -51,6 +51,8 @@ export function mantenerSesion() {
 
 // ---- Demostración ----
 export const INVITADOS_DEMO = [{ nombre: 'Ana Pérez Rojas' }, { nombre: 'Luis Gómez Díaz' }];
+/** Más clientes de ejemplo, uno por etapa: [quién, nombre, qué se ve]. */
+export const ETAPAS_DEMO = [['maria', 'María Torres', 'con inversiones'], ['rosa', 'Rosa Campos', 'aprobada'], ['jorge', 'Jorge Silva', 'en revisión'], ['carlos', 'Carlos Vega', 'observada']];
 export async function entrarComoInvitado(quien) {
   await api.post('/demo/entrar', { quien: { 0: 'ana', 1: 'luis' }[quien] || quien });
   await cambioDeSesion();

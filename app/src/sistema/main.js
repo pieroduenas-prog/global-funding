@@ -12,7 +12,7 @@ import { nombreCompleto, validar, seccionesDe, hayCuentaCompartida, CUENTA_COMPA
 import {
   MODO_DEMO, enviarFicha, sesionActual, ingresar, salir, listarFichas, obtenerFicha, guardarFicha, enviarAFirma, enlacesArchivos,
   registrarse, verificarRegistro, reenviarCodigoRegistro, recuperarClave, cambiarClave, miFicha, enviarCodigo, verificarCodigo, abrirCuenta, misCuentas,
-  misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO,
+  misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO, ETAPAS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
   proponerCambioCuenta, eliminarCuentaPendiente, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
   listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo, aceptoEnRegistro,
@@ -257,6 +257,7 @@ function vistaAcceso(modo = 'crear') {
         ${MODO_DEMO && !crear ? `<div class="invitado">
           <button type="button" class="btn btn-sec ancho" data-invitado="0">Entrar sin registrarme</button>
           <p class="muted">Entrarás como <strong>${escapar(INVITADOS_DEMO[0].nombre)}</strong>, un cliente de ejemplo con su ficha ya enviada y una inversión mancomunada con ${escapar(INVITADOS_DEMO[1].nombre)}, ya aceptada por ambos. Para aceptar un cambio que propongas en ella, <button type="button" class="btn btn-link en-linea" data-invitado="1">entra como él</button>.</p>
+          <p class="muted">Otros clientes de ejemplo: ${ETAPAS_DEMO.map(([quien, nombre, que]) => `<button type="button" class="btn btn-link en-linea" data-invitado="${quien}">${escapar(nombre)}</button> (${escapar(que)})`).join(', ')}.</p>
         </div>` : ''}
       </div>
     </div>`, { subtitulo: crear ? 'Registro de clientes' : 'Iniciar sesión' });
