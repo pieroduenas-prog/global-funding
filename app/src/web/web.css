@@ -1,0 +1,16 @@
+/* Web pública: marca azul de Global Funding. Los estilos son los de la maqueta; aquí va solo lo que la maqueta no tiene. */
+@import '@fontsource-variable/manrope';
+@import './styles.css';
+
+body { font-family: 'Manrope Variable', 'Manrope', system-ui, sans-serif; }
+/* Versión de prueba y campo señuelo para robots */
+.franja-prueba { margin: 0; padding: 7px 16px; background: #E6EEF6; color: #0F2D48; font-size: .9rem; font-weight: 600; text-align: center; }
+.trampa { position: absolute; left: -9999px; }
+/* Aviso legal que se acepta al entrar (observación legal 3): usa la misma ventana de los textos legales */
+.modal--aviso .modal__body { max-height: min(60vh, 460px); overflow: auto; }
+/* Derechos sobre los datos personales: misma página del libro de reclamaciones */
+.derechos__tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 700px) { .derechos__tipos { grid-template-columns: 1fr; } }
+:focus-visible { outline: 3px solid #6E9CC4; outline-offset: 2px; }
+/* En celulares muy angostos, la cifra más larga se salía 2 px de la pantalla */
+@media (max-width: 340px) { .cifras strong { font-size: 1.05rem; } }

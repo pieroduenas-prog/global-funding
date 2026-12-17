@@ -1,0 +1,175 @@
+// Panel del equipo de Global Funding. Cada consulta o cambio sobre datos de un cliente queda en la bitácora.
+import { randomBytes, randomUUID } from 'node:crypto';
+import { COLUMNAS_CRS, COLUMNAS_UBO, csv, filasCRS, filasUBO } from '../../compartido/reportes.js';
+import { ESTADOS_SOLICITUD, nombreDerecho } from '../../compartido/derechos.js';
+import { ESTADOS_PROSPECTO, textoRango } from '../../compartido/prospectos.js';
+import { protegerClave } from '../cripto.js';
+import { EQUIPO } from '../ejemplo.js';
+import { Falla } from '../errores.js';
+import { contarPendientes, resumenDelPanel } from '../resumen.js';
+import { correoValido, leerCampos } from '../validacion.js';
+import { exigirSesion } from './acceso.js';
+
+const REPORTES = { crs: [COLUMNAS_CRS, filasCRS], ubo: [COLUMNAS_UBO, filasUBO] };
+const ESTADOS_RECLAMO = ['recibido', 'en_atencion', 'respondido'];
+const nombreArchivo = (que) => `attachment; filename="${que}_${new Date().toISOString().slice(0, 10)}.csv"`;
+
+export async function rutasInternas(app) {
+  const { bd, cripto, clientes, cuentas, operaciones, bitacora, keynua } = app.servicios;
+  app.addHook('preHandler', exigirSesion);
+  // Responde 404 y no 403: a un cliente no se le confirma que el panel existe
+  app.addHook('preHandler', async (req) => { if (req.sesion.rol !== 'interno') throw new Falla(404, 'No encontramos lo que buscas.'); });
+  const anotar = (req, accion, objeto, detalle) => bitacora.anotar({ actor: req.sesion.usuario_id, accion, objeto, detalle, ip: req.ip });
+
+  // Ver datos personales también es un tratamiento: se registra (D.S. 016-2024-JUS, art. 46.3)
+  const lista = (nombre, leer) => async (req) => { anotar(req, 'lista_vista', null, nombre); return leer(); };
+
+  // Los contadores del menú no llevan datos personales; el inicio sí, por eso queda anotado
+  app.get('/pendientes', async () => contarPendientes(bd));
+
+  app.get('/fichas', lista('fichas', () => clientes.listar()));
+  app.get('/fichas/:id', async (req) => {
+    const ficha = clientes.porId(req.params.id, { interno: true });
+    if (!ficha) throw new Falla(404, 'No encontramos esa ficha.');
+    anotar(req, 'ficha_vista', ficha.id);
+    const suyas = cuentas.todas().filter((c) => c.titulares.some((t) => t.ficha_id === ficha.id));
+    return { ficha, con_keynua: keynua.activo, actualizaciones: clientes.actualizaciones({ ficha_id: ficha.id }), cuentas: suyas, operaciones: suyas.flatMap((c) => operaciones.deCuenta(c.id)) };
+  });
+  app.post('/fichas', async (req) => {
+    const r = clientes.guardar(req.sesion, null, req.body?.datos, req.body?.estado);
+    anotar(req, 'ficha_creada', r.id, req.body.estado);
+    return r;
+  });
+  app.put('/fichas/:id', async (req) => {
+    const r = clientes.guardar(req.sesion, req.params.id, req.body?.datos, req.body?.estado);
+    anotar(req, 'ficha_editada', r.id, req.body.estado);
+    return r;
+  });
+
+  // El PDF lo arma el navegador del equipo, que ya tiene el generador; por eso esta ruta admite un cuerpo más grande
+  app.post('/fichas/:id/firma', { bodyLimit: 7 * 1024 * 1024, config: { rateLimit: { max: 10, timeWindow: 60_000 } } }, async (req) => {
+    const ficha = clientes.porId(req.params.id, { interno: true });
+    if (!ficha) throw new Falla(404, 'No encontramos esa ficha.');
+    if (ficha.estado !== 'aprobada') throw new Falla(409, 'Solo se envía a firma una ficha aprobada.');
+    const contrato = await keynua.enviar({ ficha, pdfBase64: req.body?.pdfBase64 });
+    clientes.marcarEnFirma(ficha.id, contrato);
+    anotar(req, 'enviada_a_firma', ficha.id, `Keynua ${contrato}`);
+    return { ok: true };
+  });
+
+  app.get('/reportes/:tipo', async (req, reply) => {
+    const r = Object.hasOwn(REPORTES, req.params.tipo) && REPORTES[req.params.tipo];
+    if (!r) throw new Falla(404, 'No encontramos ese reporte.');
+    const fichas = clientes.todasConDatos();
+    anotar(req, 'reporte_exportado', null, `${req.params.tipo}: ${fichas.length} fichas`);
+    return reply.type('text/csv; charset=utf-8').header('Content-Disposition', nombreArchivo(`Reporte_${req.params.tipo.toUpperCase()}`)).send(csv(r[0], r[1](fichas)));
+  });
+
+  app.get('/cuentas', lista('inversiones', () => ({ cuentas: cuentas.todas(), cambios: cuentas.todosLosCambios() })));
+  app.put('/cuentas/:id/estado', async (req) => {
+    cuentas.cambiarEstado(req.params.id, req.body?.estado);
+    anotar(req, 'cuenta_estado', req.params.id, req.body.estado);
+    return { ok: true };
+  });
+
+  app.get('/operaciones', async () => operaciones.todas());
+  app.post('/operaciones', async (req) => {
+    const r = operaciones.crear(req.body?.cuenta_id, req.body?.datos);
+    anotar(req, 'titulo_vinculado', r.id);
+    return r;
+  });
+  app.put('/operaciones/:id', async (req) => {
+    const campos = operaciones.editar(req.params.id, req.body?.datos);
+    anotar(req, 'titulo_editado', req.params.id, campos.join(','));
+    return { ok: true };
+  });
+  app.delete('/operaciones/:id', async (req) => {
+    operaciones.retirar(req.params.id);
+    anotar(req, 'titulo_retirado', req.params.id);
+    return { ok: true };
+  });
+
+  app.get('/actualizaciones', lista('actualizaciones', () => clientes.actualizaciones()));
+  app.put('/actualizaciones/:id/estado', async (req) => {
+    clientes.marcarActualizacion(req.params.id, req.body?.estado);
+    anotar(req, 'actualizacion_estado', req.params.id, req.body.estado);
+    return { ok: true };
+  });
+
+  const listaDe = (tabla, clave) => bd.todas(`SELECT * FROM ${tabla} ORDER BY created_at DESC LIMIT 500`)
+    .map((f) => ({ ...cripto.descifrar(f.datos, `${tabla}:${f[clave]}`), [clave]: f[clave], estado: f.estado, created_at: f.created_at, ...(f.vence ? { vence: f.vence } : {}) }));
+  const cambiarEstado = (tabla, clave, estados) => async (req) => {
+    if (!estados.includes(req.body?.estado)) throw new Falla(400, 'Ese estado no existe.');
+    if (!bd.correr(`UPDATE ${tabla} SET estado = ? WHERE ${clave} = ?`, req.body.estado, req.params.id).changes) throw new Falla(404, 'No encontramos ese registro.');
+    anotar(req, `${tabla}_estado`, req.params.id, req.body.estado);
+    return { ok: true };
+  };
+  /** Agrega datos del equipo (notas, respuesta) a lo que dejó el visitante, sin tocar lo demás. */
+  const completar = (tabla, clave, id, extra, estado) => {
+    const f = bd.una(`SELECT datos, estado FROM ${tabla} WHERE ${clave} = ?`, id);
+    if (!f) throw new Falla(404, 'No encontramos ese registro.');
+    const contexto = `${tabla}:${id}`;
+    bd.correr(`UPDATE ${tabla} SET datos = ?, estado = ? WHERE ${clave} = ?`, cripto.cifrar({ ...cripto.descifrar(f.datos, contexto), ...extra }, contexto), estado || f.estado, id);
+  };
+  app.get('/prospectos', lista('prospectos', () => listaDe('prospectos', 'id')));
+  app.put('/prospectos/:id/estado', cambiarEstado('prospectos', 'id', ESTADOS_PROSPECTO.map(([v]) => v)));
+  app.put('/prospectos/:id/notas', async (req) => {
+    const { notas } = leerCampos(req.body, { notas: [false, 1000] });
+    completar('prospectos', 'id', req.params.id, { notas });
+    anotar(req, 'prospecto_nota', req.params.id);
+    return { ok: true };
+  });
+  app.get('/prospectos/exportar', async (req, reply) => {
+    const l = listaDe('prospectos', 'id');
+    anotar(req, 'reporte_exportado', null, `prospectos: ${l.length}`);
+    const filas = l.map((p) => [new Date(p.created_at).toLocaleString('es-PE', { timeZone: 'America/Lima' }), p.nombre, p.tipo_documento, p.numero_documento, p.celular, p.email, textoRango(p.monto_rango), ESTADOS_PROSPECTO.find(([v]) => v === p.estado)[1], p.notas]);
+    return reply.type('text/csv; charset=utf-8').header('Content-Disposition', nombreArchivo('Prospectos'))
+      .send(csv(['Fecha', 'Nombre', 'Tipo de documento', 'N° de documento', 'Celular', 'Correo', 'Monto referencial', 'Estado', 'Notas'], filas));
+  });
+  app.get('/reclamaciones', lista('reclamos', () => listaDe('reclamaciones', 'codigo')));
+  app.put('/reclamaciones/:id', async (req) => {
+    const r = leerCampos(req.body, { estado: [true, 20], respuesta: [false, 4000], fecha_respuesta: [false, 10, /^\d{4}-\d{2}-\d{2}$/] });
+    if (!ESTADOS_RECLAMO.includes(r.estado)) throw new Falla(400, 'Ese estado no existe.');
+    if (r.estado === 'respondido' && !(r.respuesta && r.fecha_respuesta)) throw new Falla(400, 'Escribe la respuesta y su fecha antes de marcarlo como respondido.');
+    completar('reclamaciones', 'codigo', req.params.id, { respuesta: r.respuesta, fecha_respuesta: r.fecha_respuesta }, r.estado);
+    anotar(req, 'reclamaciones_estado', req.params.id, r.estado);
+    return { ok: true };
+  });
+
+  app.get('/solicitudes', lista('solicitudes de datos', () => listaDe('solicitudes', 'codigo')));
+  app.put('/solicitudes/:id/estado', cambiarEstado('solicitudes', 'codigo', ESTADOS_SOLICITUD.map(([v]) => v)));
+
+  app.get('/resumen', lista('inicio', () => resumenDelPanel({ bd, clientes, cuentas, operaciones, listaDe, nombreDerecho })));
+
+  // Personas con acceso al panel. Los permisos se revisan al menos cada seis meses (art. 46.1.c).
+  app.get('/equipo', async (req) => ({
+    yo: req.sesion.usuario_id,
+    personas: bd.todas(`SELECT u.id, u.email, u.nombre, u.activo, u.created_at, (SELECT max(created_at) FROM bitacora b WHERE b.actor = u.id AND b.accion = 'acceso') AS ultimo_acceso
+      FROM usuarios u WHERE u.rol = 'interno' ORDER BY u.activo DESC, u.email`),
+    ultima_revision: bd.una("SELECT max(created_at) AS f FROM bitacora WHERE accion = 'permisos_revisados'").f,
+  }));
+  // La persona crea su propia contraseña con "¿Olvidaste tu contraseña?", que confirma su correo con un código
+  app.post('/equipo', async (req) => {
+    const email = correoValido(req.body?.email); const { nombre } = leerCampos(req.body, { nombre: [false, 100] });
+    if (bd.una('SELECT 1 FROM usuarios WHERE email = ?', email)) throw new Falla(409, 'Ese correo ya tiene un usuario. Un cliente no puede ser también del equipo: usa otro correo.');
+    const id = randomUUID(); const ahora = new Date().toISOString();
+    bd.correr("INSERT INTO usuarios (id, email, nombre, clave, rol, confirmado_at, created_at) VALUES (?,?,?,?,'interno',?,?)", id, email, nombre, await protegerClave(randomBytes(32).toString('hex')), ahora, ahora);
+    anotar(req, 'equipo_creado', id);
+    return { ok: true };
+  });
+  app.put('/equipo/:id', async (req) => {
+    if (req.params.id === req.sesion.usuario_id) throw new Falla(409, 'No puedes quitarte el acceso a ti.');
+    const activo = req.body?.activo === true;
+    if (!activo && bd.una('SELECT 1 FROM usuarios WHERE id = ? AND email = ?', req.params.id, EQUIPO)) throw new Falla(409, 'El usuario de demostración no se puede retirar.');
+    if (!bd.correr("UPDATE usuarios SET activo = ? WHERE id = ? AND rol = 'interno'", activo ? 1 : 0, req.params.id).changes) throw new Falla(404, 'No encontramos a esa persona.');
+    if (!activo) bd.correr('DELETE FROM sesiones WHERE usuario_id = ?', req.params.id);
+    anotar(req, activo ? 'acceso_devuelto' : 'acceso_retirado', req.params.id);
+    return { ok: true };
+  });
+  app.post('/equipo/revision', async (req) => { anotar(req, 'permisos_revisados'); return { ok: true }; });
+
+  app.get('/bitacora', async () => ({
+    alterado: bitacora.revisar(),
+    registros: bd.todas('SELECT b.id, b.created_at, b.accion, b.objeto, b.ip, b.detalle, u.email FROM bitacora b LEFT JOIN usuarios u ON u.id = b.actor ORDER BY b.id DESC LIMIT 200'),
+  }));
+}

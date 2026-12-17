@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Global Funding · Gestora de fondos de inversión privados</title>
+  <meta name="description" content="Global Funding es la gestora de fondos de inversión privados del Grupo Global. Converse con un asesor de Global Funding.">
+  <meta property="og:title" content="Global Funding · Gestora de fondos de inversión privados">
+  <meta property="og:description" content="La gestora de fondos de inversión privados del Grupo Global.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_PE">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/web/web.css">
+</head>
+<body class="is-loading">
+
+<div class="loader" id="loader" role="status" aria-label="Cargando Global Funding">
+  <img src="/assets/logo-negativo.svg" alt="" class="loader__logo" width="220" height="94">
+  <div class="loader__bar"><i></i></div>
+</div>
+
+<header class="header" id="top">
+  <div class="wrap header__in">
+    <a href="#inicio" class="header__logo" aria-label="Global Funding, inicio"><img src="/assets/logo-color.svg" alt="Global Funding" width="150" height="64"></a>
+    <nav class="nav" id="nav" aria-label="Principal">
+      <a href="#grupo">Grupo Global</a>
+      <a href="#nosotros">Gestión del riesgo</a>
+      <a href="#beneficios">Beneficios</a>
+      <a href="#contacto">Contacto</a>
+      <a class="btn btn--primary nav__cta" href="#inicio">Conversar con un asesor</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="Abrir menú" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero hero--photo hero--costa" id="inicio">
+    <div class="wrap hero__in">
+      <div class="hero__text">
+        <h1 class="titulo-logo"><img src="/assets/simbolo-negativo.svg" alt="" width="440" height="463">GLOBAL FUNDING</h1>
+        <ul class="hero__bullets">
+          <li>Gestora de fondos de inversión privados del Grupo Global</li>
+          <li>Inversión respaldada en activos financieros reales</li>
+        </ul>
+        <div class="hero__acceso">
+          <a class="btn btn--light btn--lg" data-registro="crear" href="/plataforma/#/registrate">Regístrate</a>
+          <a class="btn btn--lg btn--borde-claro" data-registro="ingresar" href="/plataforma/#/ingresar">Iniciar sesión</a>
+        </div>
+      </div>
+      <form class="lead-form" id="cita" novalidate>
+        <div class="trampa" aria-hidden="true"><label>No llene este campo <input name="sitio_web" tabindex="-1" autocomplete="off"></label></div>
+        <h2 class="lead-form__title">Converse con un asesor</h2>
+
+        <fieldset class="lead-form__slide" data-paso="1">
+          <legend class="sr-only">Sus datos</legend>
+          <label class="field">
+            <span>Nombres y apellidos <b>*</b></span>
+            <input name="nombre" autocomplete="name" placeholder="Ingresar nombres y apellidos" required>
+          </label>
+          <div class="field">
+            <label for="cita-celular">Celular <b>*</b></label>
+            <div class="lead-form__tel">
+              <select name="codigo_pais" aria-label="Código de país" autocomplete="tel-country-code">
+                <option value="PE" data-prefijo="+51" selected>Perú (+51)</option>
+                <option value="AF" data-prefijo="+93">Afganistán (+93)</option>
+                <option value="AL" data-prefijo="+355">Albania (+355)</option>
+                <option value="DE" data-prefijo="+49">Alemania (+49)</option>
+                <option value="AD" data-prefijo="+376">Andorra (+376)</option>
+                <option value="AO" data-prefijo="+244">Angola (+244)</option>
+                <option value="AI" data-prefijo="+1">Anguila (+1)</option>
+                <option value="AG" data-prefijo="+1">Antigua y Barbuda (+1)</option>
+                <option value="SA" data-prefijo="+966">Arabia Saudí (+966)</option>
+                <option value="DZ" data-prefijo="+213">Argelia (+213)</option>
+                <option value="AR" data-prefijo="+54">Argentina (+54)</option>
+                <option value="AM" data-prefijo="+374">Armenia (+374)</option>
+                <option value="AW" data-prefijo="+297">Aruba (+297)</option>
+                <option value="AU" data-prefijo="+61">Australia (+61)</option>
+                <option value="AT" data-prefijo="+43">Austria (+43)</option>
+                <option value="AZ" data-prefijo="+994">Azerbaiyán (+994)</option>
+                <option value="BS" data-prefijo="+1">Bahamas (+1)</option>
+                <option value="BD" data-prefijo="+880">Bangladés (+880)</option>
+                <option value="BB" data-prefijo="+1">Barbados (+1)</option>
+                <option value="BH" data-prefijo="+973">Baréin (+973)</option>
+                <option value="BE" data-prefijo="+32">Bélgica (+32)</option>
+                <option value="BZ" data-prefijo="+501">Belice (+501)</option>
+                <option value="BJ" data-prefijo="+229">Benín (+229)</option>
+                <option value="BM" data-prefijo="+1">Bermudas (+1)</option>
+                <option value="BY" data-prefijo="+375">Bielorrusia (+375)</option>
+                <option value="BO" data-prefijo="+591">Bolivia (+591)</option>
+                <option value="BA" data-prefijo="+387">Bosnia y Herzegovina (+387)</option>
+                <option value="BW" data-prefijo="+267">Botsuana (+267)</option>
+                <option value="BR" data-prefijo="+55">Brasil (+55)</option>
+                <option value="BN" data-prefijo="+673">Brunéi (+673)</option>
+                <option value="BG" data-prefijo="+359">Bulgaria (+359)</option>
+                <option value="BF" data-prefijo="+226">Burkina Faso (+226)</option>
+                <option value="BI" data-prefijo="+257">Burundi (+257)</option>
+                <option value="BT" data-prefijo="+975">Bután (+975)</option>
+                <option value="CV" data-prefijo="+238">Cabo Verde (+238)</option>
+                <option value="KH" data-prefijo="+855">Camboya (+855)</option>
+                <option value="CM" data-prefijo="+237">Camerún (+237)</option>
+                <option value="CA" data-prefijo="+1">Canadá (+1)</option>
+                <option value="BQ" data-prefijo="+599">Caribe neerlandés (+599)</option>
+                <option value="QA" data-prefijo="+974">Catar (+974)</option>
+                <option value="TD" data-prefijo="+235">Chad (+235)</option>
+                <option value="CZ" data-prefijo="+420">Chequia (+420)</option>
+                <option value="CL" data-prefijo="+56">Chile (+56)</option>
+                <option value="CN" data-prefijo="+86">China (+86)</option>
+                <option value="CY" data-prefijo="+357">Chipre (+357)</option>
+                <option value="VA" data-prefijo="+39">Ciudad del Vaticano (+39)</option>
+                <option value="CO" data-prefijo="+57">Colombia (+57)</option>
+                <option value="KM" data-prefijo="+269">Comoras (+269)</option>
+                <option value="CG" data-prefijo="+242">Congo (+242)</option>
+                <option value="KP" data-prefijo="+850">Corea del Norte (+850)</option>
+                <option value="KR" data-prefijo="+82">Corea del Sur (+82)</option>
+                <option value="CR" data-prefijo="+506">Costa Rica (+506)</option>
+                <option value="CI" data-prefijo="+225">Côte d’Ivoire (+225)</option>
+                <option value="HR" data-prefijo="+385">Croacia (+385)</option>
+                <option value="CU" data-prefijo="+53">Cuba (+53)</option>
+                <option value="CW" data-prefijo="+599">Curazao (+599)</option>
+                <option value="DK" data-prefijo="+45">Dinamarca (+45)</option>
+                <option value="DM" data-prefijo="+1">Dominica (+1)</option>
+                <option value="EC" data-prefijo="+593">Ecuador (+593)</option>
+                <option value="EG" data-prefijo="+20">Egipto (+20)</option>
+                <option value="SV" data-prefijo="+503">El Salvador (+503)</option>
+                <option value="AE" data-prefijo="+971">Emiratos Árabes Unidos (+971)</option>
+                <option value="ER" data-prefijo="+291">Eritrea (+291)</option>
+                <option value="SK" data-prefijo="+421">Eslovaquia (+421)</option>
+                <option value="SI" data-prefijo="+386">Eslovenia (+386)</option>
+                <option value="ES" data-prefijo="+34">España (+34)</option>
+                <option value="US" data-prefijo="+1">Estados Unidos (+1)</option>
+                <option value="EE" data-prefijo="+372">Estonia (+372)</option>
+                <option value="SZ" data-prefijo="+268">Esuatini (+268)</option>
+                <option value="ET" data-prefijo="+251">Etiopía (+251)</option>
+                <option value="PH" data-prefijo="+63">Filipinas (+63)</option>
+                <option value="FI" data-prefijo="+358">Finlandia (+358)</option>
+                <option value="FJ" data-prefijo="+679">Fiyi (+679)</option>
+                <option value="FR" data-prefijo="+33">Francia (+33)</option>
+                <option value="GA" data-prefijo="+241">Gabón (+241)</option>
+                <option value="GM" data-prefijo="+220">Gambia (+220)</option>
+                <option value="GE" data-prefijo="+995">Georgia (+995)</option>
+                <option value="GH" data-prefijo="+233">Ghana (+233)</option>
+                <option value="GI" data-prefijo="+350">Gibraltar (+350)</option>
+                <option value="GD" data-prefijo="+1">Granada (+1)</option>
+                <option value="GR" data-prefijo="+30">Grecia (+30)</option>
+                <option value="GL" data-prefijo="+299">Groenlandia (+299)</option>
+                <option value="GP" data-prefijo="+590">Guadalupe (+590)</option>
+                <option value="GU" data-prefijo="+1">Guam (+1)</option>
+                <option value="GT" data-prefijo="+502">Guatemala (+502)</option>
+                <option value="GF" data-prefijo="+594">Guayana Francesa (+594)</option>
+                <option value="GG" data-prefijo="+44">Guernesey (+44)</option>
+                <option value="GN" data-prefijo="+224">Guinea (+224)</option>
+                <option value="GQ" data-prefijo="+240">Guinea Ecuatorial (+240)</option>
+                <option value="GW" data-prefijo="+245">Guinea-Bisáu (+245)</option>
+                <option value="GY" data-prefijo="+592">Guyana (+592)</option>
+                <option value="HT" data-prefijo="+509">Haití (+509)</option>
+                <option value="HN" data-prefijo="+504">Honduras (+504)</option>
+                <option value="HU" data-prefijo="+36">Hungría (+36)</option>
+                <option value="IN" data-prefijo="+91">India (+91)</option>
+                <option value="ID" data-prefijo="+62">Indonesia (+62)</option>
+                <option value="IQ" data-prefijo="+964">Irak (+964)</option>
+                <option value="IR" data-prefijo="+98">Irán (+98)</option>
+                <option value="IE" data-prefijo="+353">Irlanda (+353)</option>
+                <option value="AC" data-prefijo="+247">Isla de la Ascensión (+247)</option>
+                <option value="IM" data-prefijo="+44">Isla de Man (+44)</option>
+                <option value="CX" data-prefijo="+61">Isla de Navidad (+61)</option>
+                <option value="NF" data-prefijo="+672">Isla Norfolk (+672)</option>
+                <option value="IS" data-prefijo="+354">Islandia (+354)</option>
+                <option value="AX" data-prefijo="+358">Islas Aland (+358)</option>
+                <option value="KY" data-prefijo="+1">Islas Caimán (+1)</option>
+                <option value="CC" data-prefijo="+61">Islas Cocos (+61)</option>
+                <option value="CK" data-prefijo="+682">Islas Cook (+682)</option>
+                <option value="FO" data-prefijo="+298">Islas Feroe (+298)</option>
+                <option value="FK" data-prefijo="+500">Islas Malvinas (+500)</option>
+                <option value="MP" data-prefijo="+1">Islas Marianas del Norte (+1)</option>
+                <option value="MH" data-prefijo="+692">Islas Marshall (+692)</option>
+                <option value="SB" data-prefijo="+677">Islas Salomón (+677)</option>
+                <option value="TC" data-prefijo="+1">Islas Turcas y Caicos (+1)</option>
+                <option value="VG" data-prefijo="+1">Islas Vírgenes Británicas (+1)</option>
+                <option value="VI" data-prefijo="+1">Islas Vírgenes de EE. UU. (+1)</option>
+                <option value="IL" data-prefijo="+972">Israel (+972)</option>
+                <option value="IT" data-prefijo="+39">Italia (+39)</option>
+                <option value="JM" data-prefijo="+1">Jamaica (+1)</option>
+                <option value="JP" data-prefijo="+81">Japón (+81)</option>
+                <option value="JE" data-prefijo="+44">Jersey (+44)</option>
+                <option value="JO" data-prefijo="+962">Jordania (+962)</option>
+                <option value="KZ" data-prefijo="+7">Kazajistán (+7)</option>
+                <option value="KE" data-prefijo="+254">Kenia (+254)</option>
+                <option value="KG" data-prefijo="+996">Kirguistán (+996)</option>
+                <option value="KI" data-prefijo="+686">Kiribati (+686)</option>
+                <option value="XK" data-prefijo="+383">Kosovo (+383)</option>
+                <option value="KW" data-prefijo="+965">Kuwait (+965)</option>
+                <option value="LA" data-prefijo="+856">Laos (+856)</option>
+                <option value="LS" data-prefijo="+266">Lesoto (+266)</option>
+                <option value="LV" data-prefijo="+371">Letonia (+371)</option>
+                <option value="LB" data-prefijo="+961">Líbano (+961)</option>
+                <option value="LR" data-prefijo="+231">Liberia (+231)</option>
+                <option value="LY" data-prefijo="+218">Libia (+218)</option>
+                <option value="LI" data-prefijo="+423">Liechtenstein (+423)</option>
+                <option value="LT" data-prefijo="+370">Lituania (+370)</option>
+                <option value="LU" data-prefijo="+352">Luxemburgo (+352)</option>
+                <option value="MK" data-prefijo="+389">Macedonia del Norte (+389)</option>
+                <option value="MG" data-prefijo="+261">Madagascar (+261)</option>
+                <option value="MY" data-prefijo="+60">Malasia (+60)</option>
+                <option value="MW" data-prefijo="+265">Malaui (+265)</option>
+                <option value="MV" data-prefijo="+960">Maldivas (+960)</option>
+                <option value="ML" data-prefijo="+223">Mali (+223)</option>
+                <option value="MT" data-prefijo="+356">Malta (+356)</option>
+                <option value="MA" data-prefijo="+212">Marruecos (+212)</option>
+                <option value="MQ" data-prefijo="+596">Martinica (+596)</option>
+                <option value="MU" data-prefijo="+230">Mauricio (+230)</option>
+                <option value="MR" data-prefijo="+222">Mauritania (+222)</option>
+                <option value="YT" data-prefijo="+262">Mayotte (+262)</option>
+                <option value="MX" data-prefijo="+52">México (+52)</option>
+                <option value="FM" data-prefijo="+691">Micronesia (+691)</option>
+                <option value="MD" data-prefijo="+373">Moldavia (+373)</option>
+                <option value="MC" data-prefijo="+377">Mónaco (+377)</option>
+                <option value="MN" data-prefijo="+976">Mongolia (+976)</option>
+                <option value="ME" data-prefijo="+382">Montenegro (+382)</option>
+                <option value="MS" data-prefijo="+1">Montserrat (+1)</option>
+                <option value="MZ" data-prefijo="+258">Mozambique (+258)</option>
+                <option value="MM" data-prefijo="+95">Myanmar (Birmania) (+95)</option>
+                <option value="NA" data-prefijo="+264">Namibia (+264)</option>
+                <option value="NR" data-prefijo="+674">Nauru (+674)</option>
+                <option value="NP" data-prefijo="+977">Nepal (+977)</option>
+                <option value="NI" data-prefijo="+505">Nicaragua (+505)</option>
+                <option value="NE" data-prefijo="+227">Níger (+227)</option>
+                <option value="NG" data-prefijo="+234">Nigeria (+234)</option>
+                <option value="NU" data-prefijo="+683">Niue (+683)</option>
+                <option value="NO" data-prefijo="+47">Noruega (+47)</option>
+                <option value="NC" data-prefijo="+687">Nueva Caledonia (+687)</option>
+                <option value="NZ" data-prefijo="+64">Nueva Zelanda (+64)</option>
+                <option value="OM" data-prefijo="+968">Omán (+968)</option>
+                <option value="NL" data-prefijo="+31">Países Bajos (+31)</option>
+                <option value="PK" data-prefijo="+92">Pakistán (+92)</option>
+                <option value="PW" data-prefijo="+680">Palaos (+680)</option>
+                <option value="PA" data-prefijo="+507">Panamá (+507)</option>
+                <option value="PG" data-prefijo="+675">Papúa Nueva Guinea (+675)</option>
+                <option value="PY" data-prefijo="+595">Paraguay (+595)</option>
+                <option value="PF" data-prefijo="+689">Polinesia Francesa (+689)</option>
+                <option value="PL" data-prefijo="+48">Polonia (+48)</option>
+                <option value="PT" data-prefijo="+351">Portugal (+351)</option>
+                <option value="PR" data-prefijo="+1">Puerto Rico (+1)</option>
+                <option value="HK" data-prefijo="+852">RAE de Hong Kong (China) (+852)</option>
+                <option value="MO" data-prefijo="+853">RAE de Macao (China) (+853)</option>
+                <option value="GB" data-prefijo="+44">Reino Unido (+44)</option>
+                <option value="CF" data-prefijo="+236">República Centroafricana (+236)</option>
+                <option value="CD" data-prefijo="+243">República Democrática del Congo (+243)</option>
+                <option value="DO" data-prefijo="+1">República Dominicana (+1)</option>
+                <option value="RE" data-prefijo="+262">Reunión (+262)</option>
+                <option value="RW" data-prefijo="+250">Ruanda (+250)</option>
+                <option value="RO" data-prefijo="+40">Rumanía (+40)</option>
+                <option value="RU" data-prefijo="+7">Rusia (+7)</option>
+                <option value="EH" data-prefijo="+212">Sáhara Occidental (+212)</option>
+                <option value="WS" data-prefijo="+685">Samoa (+685)</option>
+                <option value="AS" data-prefijo="+1">Samoa Americana (+1)</option>
+                <option value="BL" data-prefijo="+590">San Bartolomé (+590)</option>
+                <option value="KN" data-prefijo="+1">San Cristóbal y Nieves (+1)</option>
+                <option value="SM" data-prefijo="+378">San Marino (+378)</option>
+                <option value="MF" data-prefijo="+590">San Martín (+590)</option>
+                <option value="PM" data-prefijo="+508">San Pedro y Miquelón (+508)</option>
+                <option value="VC" data-prefijo="+1">San Vicente y las Granadinas (+1)</option>
+                <option value="SH" data-prefijo="+290">Santa Elena (+290)</option>
+                <option value="LC" data-prefijo="+1">Santa Lucía (+1)</option>
+                <option value="ST" data-prefijo="+239">Santo Tomé y Príncipe (+239)</option>
+                <option value="SN" data-prefijo="+221">Senegal (+221)</option>
+                <option value="RS" data-prefijo="+381">Serbia (+381)</option>
+                <option value="SC" data-prefijo="+248">Seychelles (+248)</option>
+                <option value="SL" data-prefijo="+232">Sierra Leona (+232)</option>
+                <option value="SG" data-prefijo="+65">Singapur (+65)</option>
+                <option value="SX" data-prefijo="+1">Sint Maarten (+1)</option>
+                <option value="SY" data-prefijo="+963">Siria (+963)</option>
+                <option value="SO" data-prefijo="+252">Somalia (+252)</option>
+                <option value="LK" data-prefijo="+94">Sri Lanka (+94)</option>
+                <option value="ZA" data-prefijo="+27">Sudáfrica (+27)</option>
+                <option value="SD" data-prefijo="+249">Sudán (+249)</option>
+                <option value="SS" data-prefijo="+211">Sudán del Sur (+211)</option>
+                <option value="SE" data-prefijo="+46">Suecia (+46)</option>
+                <option value="CH" data-prefijo="+41">Suiza (+41)</option>
+                <option value="SR" data-prefijo="+597">Surinam (+597)</option>
+                <option value="SJ" data-prefijo="+47">Svalbard y Jan Mayen (+47)</option>
+                <option value="TH" data-prefijo="+66">Tailandia (+66)</option>
+                <option value="TW" data-prefijo="+886">Taiwán (+886)</option>
+                <option value="TZ" data-prefijo="+255">Tanzania (+255)</option>
+                <option value="TJ" data-prefijo="+992">Tayikistán (+992)</option>
+                <option value="IO" data-prefijo="+246">Territorio Británico del Océano Índico (+246)</option>
+                <option value="PS" data-prefijo="+970">Territorios Palestinos (+970)</option>
+                <option value="TL" data-prefijo="+670">Timor-Leste (+670)</option>
+                <option value="TG" data-prefijo="+228">Togo (+228)</option>
+                <option value="TK" data-prefijo="+690">Tokelau (+690)</option>
+                <option value="TO" data-prefijo="+676">Tonga (+676)</option>
+                <option value="TT" data-prefijo="+1">Trinidad y Tobago (+1)</option>
+                <option value="TA" data-prefijo="+290">Tristán de Acuña (+290)</option>
+                <option value="TN" data-prefijo="+216">Túnez (+216)</option>
+                <option value="TM" data-prefijo="+993">Turkmenistán (+993)</option>
+                <option value="TR" data-prefijo="+90">Turquía (+90)</option>
+                <option value="TV" data-prefijo="+688">Tuvalu (+688)</option>
+                <option value="UA" data-prefijo="+380">Ucrania (+380)</option>
+                <option value="UG" data-prefijo="+256">Uganda (+256)</option>
+                <option value="UY" data-prefijo="+598">Uruguay (+598)</option>
+                <option value="UZ" data-prefijo="+998">Uzbekistán (+998)</option>
+                <option value="VU" data-prefijo="+678">Vanuatu (+678)</option>
+                <option value="VE" data-prefijo="+58">Venezuela (+58)</option>
+                <option value="VN" data-prefijo="+84">Vietnam (+84)</option>
+                <option value="WF" data-prefijo="+681">Wallis y Futuna (+681)</option>
+                <option value="YE" data-prefijo="+967">Yemen (+967)</option>
+                <option value="DJ" data-prefijo="+253">Yibuti (+253)</option>
+                <option value="ZM" data-prefijo="+260">Zambia (+260)</option>
+                <option value="ZW" data-prefijo="+263">Zimbabue (+263)</option>
+              </select>
+              <input id="cita-celular" name="celular" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Ingresar celular" required>
+            </div>
+          </div>
+          <div class="lead-form__doc">
+            <label class="field">
+              <span>Tipo de documento <b>*</b></span>
+              <select name="tipo_documento" required>
+                <option value="DNI" selected>DNI</option>
+                <option value="CE">Carné de extranjería</option>
+                <option value="PAS">Pasaporte</option>
+                <option value="PTP">PTP / CPP</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Número de documento <b>*</b></span>
+              <input name="numero_documento" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Ingresar número" required>
+            </label>
+          </div>
+          <div class="lead-form__acepta">
+            <label class="check">
+              <input type="checkbox" name="acepta_terminos" required>
+              <span>Acepto los <a href="#terminos" data-legal="terminos">Términos y Condiciones</a> y la <a href="#privacidad" data-legal="privacidad">Política de Privacidad</a>.</span>
+            </label>
+            <label class="check">
+              <input type="checkbox" name="acepta_declaracion" required>
+              <span>Acepto la <a href="#declaracion" data-legal="declaracion">Declaración de conocimiento, interés en productos de Global Funding y autorizaciones para el registro digital</a>.</span>
+            </label>
+          </div>
+          <p class="lead-form__error" data-error="1" role="alert" hidden></p>
+          <button type="button" class="btn btn--primary btn--lg lead-form__btn" data-siguiente disabled>Continuar <span aria-hidden="true">→</span></button>
+        </fieldset>
+
+        <fieldset class="lead-form__slide" data-paso="2" hidden>
+          <legend class="sr-only">Su perfil de inversión</legend>
+          <label class="field">
+            <span>Correo electrónico (opcional)</span>
+            <input name="email" type="email" autocomplete="email" placeholder="Ingresar correo">
+          </label>
+          <div class="field">
+            <span>Monto referencial sobre el que desea recibir información <b>*</b></span>
+            <div class="opciones" role="radiogroup" id="cita-montos">
+            </div>
+          </div>
+          <p class="lead-form__error" id="cita-error" role="alert" hidden></p>
+          <div class="lead-form__acciones">
+            <button type="button" class="btn btn--ghost lead-form__atras" data-atras>← Atrás</button>
+            <button type="submit" class="btn btn--primary btn--lg lead-form__btn" disabled>Contactar por WhatsApp <span aria-hidden="true">→</span></button>
+          </div>
+        </fieldset>
+      </form>
+      <div class="lead-form lead-form--ok" id="cita-ok" hidden tabindex="-1">
+        <div class="lead-form__icon" aria-hidden="true">✓</div>
+        <h2 class="lead-form__title">¡Gracias! Recibimos sus datos</h2>
+        <p class="lead-form__sub">Abrimos WhatsApp para que converse con un asesor de Global Funding. Si no se abrió, <a href="#" data-wa-link>haga clic aquí</a>.</p>
+        <p class="lead-form__note">Si decide invertir, puede registrarse con el botón Regístrate o pedirle el enlace a su asesor.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERTENECE A (divisor) -->
+  <div class="divisor divisor--grupo" id="grupo">
+    <div class="wrap divisor__in"><span></span><h2><small>Pertenece a</small><span class="titulo-logo"><img src="/assets/img/simbolo-grupo-global.png" alt="" width="144" height="156">GRUPO GLOBAL</span></h2><span></span></div>
+  </div>
+
+  <!-- GRUPO GLOBAL -->
+  <section class="section">
+    <div class="wrap split split--center">
+      <div>
+        <h2>Somos el Grupo Global</h2>
+        <p>Un ecosistema fintech que conecta a inversionistas con empresas y emprendedores del Perú. Lo integran tres empresas: <strong>Global Factoring</strong>, que adelanta el cobro de facturas; <strong>Global Go</strong>, que financia a emprendedores; y <strong>Global Funding</strong>, nuestra gestora de fondos de inversión privados.</p>
+      </div>
+      <div class="eco" aria-label="Empresas del Grupo Global">
+        <div class="eco__top"><img src="/assets/img/logo-grupo-global.png" alt="Grupo Global" width="269" height="202"></div>
+        <div class="eco__lines" aria-hidden="true"><i></i><i></i><i></i></div>
+        <ul class="eco__items">
+          <li><img src="/assets/img/logo-global-factoring.png" alt="Global Factoring" width="353" height="252"><span>Adelanto de facturas</span></li>
+          <li><img src="/assets/img/logo-global-go.png" alt="Global Go" width="262" height="181"><span>Financiamiento a emprendedores</span></li>
+          <li class="is-main"><img src="/assets/img/logo-global-funding.png" alt="Global Funding" width="363" height="252"><span>Gestora de fondos privados</span></li>
+        </ul>
+      </div>
+    </div>
+    <ul class="wrap cifras" aria-label="Cifras del Grupo Global">
+      <li><strong><b data-contar="10">10</b> años</strong><span>de trayectoria</span></li>
+      <li><strong>+<b data-contar="250">250</b></strong><span>colaboradores</span></li>
+      <li><strong>+<b data-contar="25000">25,000</b></strong><span>clientes activos</span></li>
+      <li><strong>+US$&nbsp;<b data-contar="150">150</b>&nbsp;MM</strong><span>en cartera administrada</span></li>
+    </ul>
+  </section>
+
+  <!-- EQUIPO -->
+  <section class="section section--tint" id="equipo">
+    <div class="wrap">
+      <p class="eyebrow">Grupo Global</p>
+      <h2>Un equipo con trayectoria</h2>
+      <div class="equipo__fund">
+        <h3>Fundadores</h3>
+        <ul>
+          <li><img src="/assets/img/equipo/alan-rotter.jpg" alt="Alan Rotter" width="320" height="320" loading="lazy"><div><h4>Alan Rotter</h4><b>Cofundador del Grupo Global</b><p>Más de 35 años en el sector financiero; director de AV Securities y fundador de la casa de bolsa Activalores.</p></div></li>
+          <li><img src="/assets/img/equipo/francisco-zurek.jpg" alt="Francisco Zurek" width="320" height="320" loading="lazy"><div><h4>Francisco Zurek</h4><b>Cofundador del Grupo Global</b><p>Más de 25 años de experiencia en el sector financiero e inmobiliario en el Perú.</p></div></li>
+        </ul>
+      </div>
+      <div class="equipo__dir">
+        <h3>Directorio y gerencia</h3>
+        <ul>
+          <li><img src="/assets/img/equipo/eduardo-beracha.jpg" alt="Eduardo Beracha" width="320" height="320" loading="lazy"><h4>Eduardo Beracha</h4><p>Director independiente del Grupo Global y Head of Growth LatAm &amp; Iberia en Spotify.</p></li>
+          <li><img src="/assets/img/equipo/galia-rotter.jpg" alt="Galia Rotter" width="320" height="320" loading="lazy"><h4>Galia Rotter</h4><p>Managing Director del Grupo Global; cofundadora de Global Factoring y Global Go.</p></li>
+          <li><img src="/assets/img/equipo/samuel-rotter.jpg" alt="Samuel Rotter" width="320" height="320" loading="lazy"><h4>Samuel Rotter</h4><p>Chief Commercial Officer del Grupo Global; cofundador de Global Go.</p></li>
+          <li><img src="/assets/img/equipo/beatriz-fernandez.jpg" alt="Beatriz Fernández" width="320" height="320" loading="lazy"><h4>Beatriz Fernández</h4><p>Managing Director de Global Factoring; más de 25 años en banca corporativa (BCP, Banco Pichincha).</p></li>
+          <li><img src="/assets/img/equipo/david-vaisberg.jpg" alt="David Vaisberg" width="320" height="320" loading="lazy"><h4>David Vaisberg</h4><p>CFO del Grupo Global; más de 15 años en finanzas, datos y tecnología en EE.&nbsp;UU. y LatAm. Fundador de White Peak Tech.</p></li>
+          <li><img src="/assets/img/equipo/fernanda-zurek.jpg" alt="Fernanda Zurek" width="320" height="320" loading="lazy"><h4>Fernanda Zurek</h4><p>Investor Relations Manager de Global Factoring y Global Go.</p></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- GLOBAL FUNDING (divisor) -->
+  <div class="divisor" id="nosotros">
+    <div class="wrap divisor__in"><span></span><h2><small>Nuestra gestora</small><span class="titulo-logo"><img src="/assets/simbolo-color.svg" alt="" width="440" height="463">GLOBAL FUNDING</span></h2><span></span></div>
+  </div>
+
+  <!-- SEGURIDAD -->
+  <section class="section section--dark section--foto-riesgo" id="seguridad">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow eyebrow--light">Gestión del riesgo</p>
+        <h2>Disciplina en cada decisión de inversión</h2>
+        <p>Cada inversión se evalúa en el comité de inversiones y se monitorea hasta su vencimiento.</p>
+      </div>
+      <ul class="checks">
+        <li><b>Comité de inversiones.</b> Evalúa y aprueba cada inversión, fija límites de riesgo y concentración, y monitorea la cartera.</li>
+        <li><b>Coinversión del Grupo Global.</b> El grupo también invierte en los fondos que administra y alinea sus intereses con sus inversionistas.</li>
+        <li><b>Rendición de cuentas.</b> Le informamos periódicamente sobre su inversión y la evolución de la cartera.</li>
+        <li><b>Registro y custodia independientes.</b> Su inversión se registra y custodia en CAVALI, empresa del Grupo NUAM, holding regional que integra las bolsas de Chile, Perú y Colombia en un único mercado.</li>
+      </ul>
+    </div>
+    <div class="wrap comite">
+      <h3>Comité de inversiones de Global Funding</h3>
+      <ul class="comite__miembros">
+          <li class="is-ind"><span class="comite__tag">Independiente</span><img src="/assets/img/equipo/javier-zuniga.jpg" alt="Javier Zúñiga" width="320" height="320" loading="lazy"><div><h4>Javier Zúñiga</h4><b>Miembro independiente</b><p>Doctor en Economía; ex decano de Economía de la Universidad de Lima y director independiente de empresas privadas.</p></div></li>
+          <li><img src="/assets/img/equipo/beatriz-fernandez.jpg" alt="Beatriz Fernández" width="320" height="320" loading="lazy"><div><h4>Beatriz Fernández</h4><b>Representante del Grupo Global</b><p>Managing Director de Global Factoring; más de 25 años en banca corporativa (BCP, Banco Pichincha).</p></div></li>
+          <li><img src="/assets/img/equipo/galia-rotter.jpg" alt="Galia Rotter" width="320" height="320" loading="lazy"><div><h4>Galia Rotter</h4><b>Representante del Grupo Global</b><p>Managing Director del Grupo Global; cofundadora de Global Factoring y Global Go.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- BENEFICIOS -->
+  <section class="section section--azul section--claro" id="beneficios">
+    <div class="wrap">
+      <p class="eyebrow eyebrow--light center">Beneficios</p>
+      <h2 class="center">Para nuestros inversionistas</h2>
+      <div class="cards">
+        <article class="card">
+          <img class="card__foto" src="/assets/img/beneficio-plataforma.jpg" alt="Plataforma de inversionistas en laptop y celular" width="480" height="480" loading="lazy">
+          <div class="icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+          <h3>Plataforma en línea</h3>
+          <p>Consulte su inversión y sus documentos cuando lo necesite.</p>
+        </article>
+        <article class="card">
+          <img class="card__foto" src="/assets/img/beneficio-asesor.jpg" alt="Reunión con un asesor" width="480" height="480" loading="lazy">
+          <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+          <h3>Asesor personal</h3>
+          <p>Le acompaña desde la primera reunión y en cada decisión sobre su inversión.</p>
+        </article>
+        <article class="card">
+          <img class="card__foto" src="/assets/img/beneficio-reportes.jpg" alt="Reporte trimestral de la cartera" width="480" height="480" loading="lazy">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 14v3M12 10v7M16 7v10"/></svg></div>
+          <h3>Reportes trimestrales</h3>
+          <p>Información clara sobre su inversión y la evolución de la cartera.</p>
+        </article>
+        <article class="card">
+          <img class="card__foto" src="/assets/img/beneficio-eventos.jpg" alt="Encuentro de inversionistas" width="480" height="480" loading="lazy">
+          <div class="icon"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c0-3 3-5 6-5s6 2 6 5M14 15.5c.6-.3 1.3-.5 2-.5 3 0 6 2 6 5"/></svg></div>
+          <h3>Encuentros exclusivos</h3>
+          <p>Con el equipo del Grupo Global, especialistas y otros inversionistas.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACTO -->
+  <section class="cta cta--photo" id="contacto">
+    <div class="wrap contact">
+      <div>
+        <p class="eyebrow eyebrow--light">Contacto</p>
+        <h2>¿Tiene preguntas? Conversemos</h2>
+        <p>Escríbanos o contacte a un asesor para conversar en nuestra oficina de San Isidro o en línea.</p>
+        <a class="btn btn--light btn--lg cta__btn" href="#inicio">Conversar con un asesor</a>
+      </div>
+      <ul class="contact__list contact__list--dark">
+        <li><span>Correo</span><a href="mailto:inversionista@globalfunding.com.pe">inversionista@globalfunding.com.pe</a></li>
+        <li><span>Oficina</span><a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Antequera+777,+San+Isidro,+Lima,+Per%C3%BA" target="_blank" rel="noopener">Calle Antequera 777, piso 6, San Isidro, Lima</a></li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__top">
+    <img src="/assets/logo-negativo.svg" alt="Global Funding" width="150" height="64">
+    <nav aria-label="Pie de página">
+      <a href="#grupo">Grupo Global</a>
+      <a href="#nosotros">Gestión del riesgo</a>
+      <a href="#inicio">Conversar con un asesor</a>
+      <a data-registro="crear" href="/plataforma/#/registrate">Regístrate</a>
+      <a data-registro="ingresar" href="/plataforma/#/ingresar">Iniciar sesión</a>
+    </nav>
+  </div>
+  <div class="wrap footer__legal">
+    <p><strong>Aviso importante.</strong> GLOBAL FUNDING S.A.C. es una Sociedad Gestora de Fondos de Inversión exclusivamente privados. No es una entidad licenciada ni supervisada por la Superintendencia del Mercado de Valores (SMV). Los fondos que administra no son supervisados por la SMV y se colocan exclusivamente por oferta privada.</p>
+    <p>Por ello, la información de este sitio es de exclusiva responsabilidad de GLOBAL FUNDING S.A.C. Es institucional y meramente informativa, y no constituye oferta pública ni invitación a ofertar valores mobiliarios en los términos de la Ley del Mercado de Valores, ni una recomendación de inversión. La información sobre los fondos se entrega únicamente a quien la solicita de forma específica y está dirigida exclusivamente a esa persona. Las condiciones de cada fondo constan en sus documentos, que el inversionista debe leer con atención antes de invertir. Toda inversión implica riesgos; el capital no está garantizado y los resultados pasados no garantizan resultados futuros.</p>
+    <p>GLOBAL FUNDING S.A.C. · RUC 20610854533 · <a href="https://www.google.com/maps/search/?api=1&amp;query=Calle+Antequera+777,+San+Isidro,+Lima,+Per%C3%BA" target="_blank" rel="noopener">Calle Antequera 777, piso 6, San Isidro, Lima, Perú</a></p>
+    <p class="footer__links"><a href="#privacidad" data-legal="privacidad">Política de privacidad</a> · <a href="#terminos" data-legal="terminos">Términos y condiciones</a> · <a href="#declaracion" data-legal="declaracion">Declaración de conocimiento</a> · <a href="/libro-reclamaciones.html">Libro de reclamaciones</a></p>
+    <p>© <span id="year">2026</span> Global Funding · Grupo Global</p>
+  </div>
+</footer>
+
+
+<dialog class="modal" id="modal-legal" aria-labelledby="modal-legal-titulo">
+  <div class="modal__head">
+    <h2 id="modal-legal-titulo"></h2>
+    <button type="button" class="modal__close" data-cerrar aria-label="Cerrar">&times;</button>
+  </div>
+  <div class="modal__body legal" id="modal-legal-body"></div>
+  <div class="modal__foot"><button type="button" class="btn btn--primary" data-cerrar>Entendido</button></div>
+</dialog>
+
+<script type="module" src="/src/web/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+# Global Funding en un servidor con Docker Swarm y Traefik. El .env (que no va en el repositorio) define VERSION, DOMINIO,
+# CARPETA_DATOS, RED_TRAEFIK y las claves. Para desplegar, desde la carpeta que tiene el .env:
+#   set -a && . ./.env && set +a && docker stack deploy -c stack-vps.yml globalfunding
+services:
+  web:
+    image: global-funding:${VERSION}
+    environment:
+      GF_ORIGEN: https://${DOMINIO}
+      GF_PUERTO: "8080"
+      GF_PROXIES: "1"
+      GF_DATOS: /datos
+      GF_CLAVE_DATOS: ${GF_CLAVE_DATOS}
+      GF_DEMO: ${GF_DEMO:-0}
+      GF_CLAVE_MUESTRA: ${GF_CLAVE_MUESTRA:-}
+      GF_DEMO_ABIERTA: ${GF_DEMO_ABIERTA:-0}
+      KEYNUA_URL: ${KEYNUA_URL:-}
+      KEYNUA_API_KEY: ${KEYNUA_API_KEY:-}
+      KEYNUA_TOKEN: ${KEYNUA_TOKEN:-}
+      KEYNUA_PLANTILLA: ${KEYNUA_PLANTILLA:-}
+    volumes:
+      - ${CARPETA_DATOS:?falta CARPETA_DATOS}:/datos
+    networks: [proxy]
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    deploy:
+      replicas: 1
+      # La base es un archivo: la versión anterior se detiene antes de que arranque la nueva
+      update_config: { order: stop-first, failure_action: rollback }
+      restart_policy: { condition: any, delay: 10s }
+      resources:
+        limits: { memory: 1024M, cpus: "1" }
+      placement:
+        constraints: [node.role == manager]
+      labels:
+        traefik.enable: "true"
+        traefik.docker.network: ${RED_TRAEFIK}
+        traefik.http.routers.globalfunding.rule: Host(`${DOMINIO}`)
+        traefik.http.routers.globalfunding.entrypoints: websecure
+        traefik.http.routers.globalfunding.tls.certresolver: letsencryptresolver
+        traefik.http.services.globalfunding.loadbalancer.server.port: "8080"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  proxy:
+    external: true
+    name: ${RED_TRAEFIK:?falta RED_TRAEFIK}

@@ -1,0 +1,64 @@
+/* Campos de formulario de la web y de la plataforma. Los iconos son archivos en /iconos: la política de seguridad no admite "data:". */
+.campo { display: grid; gap: 6px; align-content: start; }
+.campo > span, .campo > label, .grupo > legend { color: var(--tinta); font-size: .94rem; font-weight: 600; }
+.campo small { color: #66727F; font-weight: 400; font-size: .86rem; }
+.celular { display: grid; grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr); gap: 8px; }
+.celular .campo__error { grid-column: 1 / -1; }
+.campo__error { color: var(--error); font-size: .88rem; font-weight: 550; }
+
+input:not([type=radio], [type=checkbox]), select, textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #B4BFCA; border-radius: 8px; background-color: #fff; color: var(--tinta); font: inherit; transition: border-color .16s, box-shadow .16s, background-color .16s; }
+:is(input:not([type=radio], [type=checkbox]), select, textarea):hover:not(:disabled) { border-color: #6F7E8C; }
+:is(input:not([type=radio], [type=checkbox]), select, textarea):focus { outline: 3px solid var(--marca-suave); outline-offset: 0; border-color: var(--marca); }
+:is(input:not([type=radio], [type=checkbox]), select, textarea):disabled { border-color: var(--linea); background-color: var(--niebla); color: #5B6775; cursor: not-allowed; opacity: 1; }
+[aria-invalid=true] { border-color: var(--error) !important; }
+::placeholder { color: #6B7684; opacity: 1; }
+input[type=date] { font-variant-numeric: tabular-nums; }
+::-webkit-calendar-picker-indicator { width: 20px; height: 20px; padding: 4px; border-radius: 6px; background: url('/iconos/calendario.svg') center / 20px no-repeat; cursor: pointer; }
+::-webkit-calendar-picker-indicator:hover { background-color: #E3ECF5; }
+::-webkit-search-cancel-button { appearance: none; width: 20px; height: 20px; background: url('/iconos/cerrar.svg') center / 18px no-repeat; cursor: pointer; }
+input[type=search] { padding-left: 44px; background: #fff url('/iconos/buscar.svg') 14px center / 19px no-repeat; }
+
+/* ---- Listas desplegables ----
+   Siguen siendo <select>: teclado, lectores de pantalla y celular funcionan igual. Los navegadores que permiten
+   dar estilo a la lista abierta muestran la nuestra; los demás conservan la suya con el mismo campo cerrado. */
+select { appearance: none; padding-right: 42px; background: #fff url('/iconos/flecha.svg') right 13px center / 18px no-repeat; cursor: pointer; text-overflow: ellipsis; }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { position: relative; display: flex; align-items: center; gap: 9px; overflow: hidden; padding-right: 40px; background-image: none; white-space: nowrap; }
+  /* La flecha va encima del texto: un nombre largo pasa por debajo y no la empuja */
+  select::picker-icon { content: ''; position: absolute; inset: 0 0 0 auto; width: 40px; border-radius: 7px; background: inherit; background-image: url('/iconos/flecha.svg'); background-position: center; background-size: 18px; background-repeat: no-repeat; transition: rotate .2s cubic-bezier(.2, .7, .2, 1); }
+  select:open { outline: 3px solid var(--marca-suave); outline-offset: 0; border-color: var(--marca); }
+  select:open::picker-icon { rotate: 180deg; }
+  ::picker(select) {
+    max-width: min(440px, 100vw - 24px); max-height: min(340px, 60dvh); margin-block: 6px; padding: 6px; overflow: auto;
+    border: 1px solid #C5CDD6; border-radius: 10px; background: #fff; box-shadow: 0 18px 40px -16px rgba(15, 45, 72, .38), 0 2px 6px rgba(15, 45, 72, .06);
+    scrollbar-width: thin; scrollbar-color: #B8C3CE transparent; overscroll-behavior: contain;
+    opacity: 0; translate: 0 -6px;
+    transition: opacity .16s, translate .16s cubic-bezier(.2, .7, .2, 1), overlay .16s allow-discrete, display .16s allow-discrete;
+  }
+  select:open::picker(select) { opacity: 1; translate: 0 0; }
+  @starting-style { select:open::picker(select) { opacity: 0; translate: 0 -6px; } }
+  option { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 10px; border-radius: 6px; color: var(--tinta); font-size: .96rem; line-height: 1.35; white-space: normal; cursor: pointer; }
+  option:is(:hover, :focus-visible) { outline: none; background: var(--niebla); }
+  option:focus-visible { box-shadow: inset 0 0 0 2px var(--marca); }
+  option:checked { background: #E3ECF5; color: #1E4364; font-weight: 620; }
+  option:disabled { color: #8792A0; cursor: default; }
+  option::checkmark { content: ''; order: 1; flex: none; width: 18px; height: 18px; margin-left: auto; background: url('/iconos/marca.svg') center / contain no-repeat; }
+  option[value='']:not(:checked) { color: #5B6775; }
+  /* Selectores de estado: el mismo punto de color que en las etiquetas */
+  option[data-tono]::before, .selector-estado::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #8792A0; }
+  option[data-tono=ok]::before, .selector-estado:has([data-tono=ok]:checked)::before { background: var(--ok); }
+  option[data-tono=alerta]::before, .selector-estado:has([data-tono=alerta]:checked)::before { background: #5B8DB8; }
+}
+
+/* ---- Casillas y opciones ---- */
+.marca { display: grid; grid-template-columns: 22px 1fr; gap: 10px; font-size: .93rem; line-height: 1.45; cursor: pointer; }
+:is(.marca, .opcion) input { appearance: none; flex: none; width: 20px; height: 20px; margin: 1px 0 0; border: 1.5px solid #7A8594; background: #fff center / 14px no-repeat; cursor: inherit; transition: border-color .16s, border-width .16s, background-color .16s; }
+:is(.marca, .opcion) input[type=checkbox] { border-radius: 5px; }
+:is(.marca, .opcion) input[type=radio] { border-radius: 50%; }
+:is(.marca, .opcion):hover input:not(:disabled) { border-color: var(--marca); }
+:is(.marca, .opcion) input[type=checkbox]:checked { border-color: var(--marca); background-color: var(--marca); background-image: url('/iconos/marca-blanca.svg'); }
+:is(.marca, .opcion) input[type=radio]:checked { border: 6px solid var(--marca); }
+.opcion { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid #B4BFCA; border-radius: 8px; color: var(--tinta); cursor: pointer; }
+.opcion:has(:checked) { border-color: var(--marca); background: #EEF4FA; }
+@media (forced-colors: active) { :is(.marca, .opcion) input { appearance: auto; } }

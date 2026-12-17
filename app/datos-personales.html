@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sus derechos sobre sus datos · Global Funding</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/src/web/web.css">
+</head>
+<body class="pagina-libro">
+
+<header class="header">
+  <div class="wrap header__in">
+    <a href="/" class="header__logo" aria-label="Global Funding, inicio"><img src="/assets/logo-color.svg" alt="Global Funding" width="150" height="64"></a>
+    <a class="btn btn--ghost" href="/">Volver al inicio</a>
+  </div>
+</header>
+
+<main class="section libro">
+  <div class="wrap narrow">
+    <div class="libro__cab"><div>
+      <h1>Sus derechos sobre sus datos</h1>
+      <p class="libro__empresa"><strong>GLOBAL FUNDING S.A.C.</strong> · RUC 20610854533</p>
+      <p class="libro__empresa">Calle Antequera 777, piso 6, San Isidro, Lima, Perú</p>
+    </div></div>
+    <p class="libro__fecha">Use este formulario para ejercer los derechos que le da la Ley N.° 29733, Ley de Protección de Datos Personales. Es gratuito. Si ya tiene usuario, también puede hacerlo desde <a href="/plataforma/#/mis-datos">Mis datos</a>.</p>
+    <form class="libro__form" id="derechos" novalidate>
+      <div class="trampa" aria-hidden="true"><label>No llene este campo <input name="sitio_web" tabindex="-1" autocomplete="off"></label></div>
+      <fieldset><legend><span>1</span> ¿Qué desea solicitar?</legend><div class="derechos__tipos" data-tipos></div></fieldset>
+      <fieldset>
+        <legend><span>2</span> Sus datos</legend>
+        <div class="libro__grid">
+          <label class="field libro__ancho"><span>Nombres y apellidos <b>*</b></span><input name="nombre" maxlength="120" autocomplete="name" required></label>
+          <label class="field"><span>Tipo de documento <b>*</b></span><select name="tipo_documento"><option value="DNI">DNI</option><option value="CE">Carné de extranjería</option><option value="PAS">Pasaporte</option><option value="PTP">PTP / CPP</option></select></label>
+          <label class="field"><span>Número de documento <b>*</b></span><input name="numero_documento" maxlength="15" autocomplete="off" required></label>
+          <label class="field libro__ancho"><span>Correo para recibir la respuesta <b>*</b></span><input name="email" type="email" maxlength="120" autocomplete="email" required></label>
+        </div>
+      </fieldset>
+      <fieldset><legend><span>3</span> Su solicitud</legend>
+        <label class="field"><span>Cuéntenos qué necesita <b>*</b></span><textarea name="detalle" rows="5" maxlength="3000" required></textarea></label></fieldset>
+      <div class="libro__avisos"><p>Usaremos estos datos solo para atender su solicitud. Antes de responder podríamos pedirle una copia de su documento, para confirmar que es usted. Más información en la <a href="/plataforma/#/privacidad" target="_blank" rel="noopener">Política de privacidad</a>.</p></div>
+      <p class="lead-form__error" role="alert" hidden></p>
+      <div class="libro__acciones"><a class="btn btn--ghost" href="/">Atrás</a><button type="submit" class="btn btn--primary btn--lg">Enviar solicitud</button></div>
+    </form>
+    <div class="libro__ok" id="derechos-ok" hidden tabindex="-1">
+      <h2>Recibimos su solicitud</h2>
+      <p>Su código es <b data-codigo></b>. Le responderemos a <b data-email></b> a más tardar el <b data-vence></b>.</p>
+      <p>Si no atendemos su solicitud, puede acudir a la Autoridad Nacional de Protección de Datos Personales, del Ministerio de Justicia y Derechos Humanos.</p>
+      <div class="libro__acciones"><a class="btn btn--primary" href="/">Volver al inicio</a></div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer footer--min">
+  <div class="wrap">
+    <p>GLOBAL FUNDING S.A.C. · RUC 20610854533 · Calle Antequera 777, piso 6, San Isidro, Lima, Perú</p>
+    <p>© <span id="year">2026</span> Global Funding · Grupo Global</p>
+  </div>
+</footer>
+
+<script type="module" src="/src/web/derechos.js"></script>
+</body>
+</html>
