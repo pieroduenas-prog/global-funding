@@ -1,0 +1,11 @@
+/* Solo lo que la maqueta no tiene: la letra servida por nosotros y la franja de la versión de prueba. */
+body, button, input, select, textarea { font-family: 'Manrope Variable', Manrope, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+[hidden] { display: none !important; }
+.franja-prueba { margin: 0; height: 34px; overflow: hidden; background: #E6EEF6; color: var(--azul); font-size: 13px; font-weight: 600; line-height: 34px; text-align: center; white-space: nowrap; }
+/* La franja ocupa su lugar: los marcos de alto completo se acortan lo mismo */
+body:has(> .franja-prueba):is(.modo-flujo, .modo-plataforma) #app { height: calc(100dvh - 34px); }
+body.modo-plataforma:has(> .franja-prueba) #app { height: auto; min-height: calc(100dvh - 34px); }
+body.modo-admin > .franja-prueba { position: sticky; top: 0; z-index: 30; }
+body.modo-admin:has(> .franja-prueba) .adm { min-height: calc(100dvh - 34px); }
+body.modo-admin:has(> .franja-prueba) .adm-lat { top: 34px; }
+@media (min-width: 981px) { body.modo-admin:has(> .franja-prueba) .adm-lat { height: calc(100dvh - 34px); } }

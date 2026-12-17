@@ -1,12 +1,12 @@
 // Panel del equipo de Global Funding. Cada consulta o cambio sobre datos de un cliente queda en la bitácora.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { COLUMNAS_CRS, COLUMNAS_UBO, csv, filasCRS, filasUBO } from '../../compartido/reportes.js';
-import { ESTADOS_SOLICITUD, nombreDerecho } from '../../compartido/derechos.js';
+import { ESTADOS_SOLICITUD } from '../../compartido/derechos.js';
 import { ESTADOS_PROSPECTO, textoRango } from '../../compartido/prospectos.js';
 import { protegerClave } from '../cripto.js';
 import { EQUIPO } from '../ejemplo.js';
 import { Falla } from '../errores.js';
-import { contarPendientes, resumenDelPanel } from '../resumen.js';
+import { contarPendientes } from '../resumen.js';
 import { correoValido, leerCampos } from '../validacion.js';
 import { exigirSesion } from './acceso.js';
 
@@ -139,19 +139,30 @@ export async function rutasInternas(app) {
   app.get('/solicitudes', lista('solicitudes de datos', () => listaDe('solicitudes', 'codigo')));
   app.put('/solicitudes/:id/estado', cambiarEstado('solicitudes', 'codigo', ESTADOS_SOLICITUD.map(([v]) => v)));
 
-  app.get('/resumen', lista('inicio', () => resumenDelPanel({ bd, clientes, cuentas, operaciones, listaDe, nombreDerecho })));
+  const ultimaRevision = () => bd.una("SELECT max(created_at) AS f FROM bitacora WHERE accion = 'permisos_revisados'").f;
+  // Todo lo que muestra el inicio, en una consulta y con una sola anotación
+  app.get('/inicio', lista('inicio', () => ({
+    fichas: clientes.listar(), cuentas: cuentas.todas(), ops: operaciones.todas(), acts: clientes.actualizaciones(),
+    prospectos: listaDe('prospectos', 'id'), reclamos: listaDe('reclamaciones', 'codigo'), solicitudes: listaDe('solicitudes', 'codigo'), revision: ultimaRevision(),
+  })));
 
   // Personas con acceso al panel. Los permisos se revisan al menos cada seis meses (art. 46.1.c).
   app.get('/equipo', async (req) => ({
     yo: req.sesion.usuario_id,
     personas: bd.todas(`SELECT u.id, u.email, u.nombre, u.activo, u.created_at, (SELECT max(created_at) FROM bitacora b WHERE b.actor = u.id AND b.accion = 'acceso') AS ultimo_acceso
       FROM usuarios u WHERE u.rol = 'interno' ORDER BY u.activo DESC, u.email`),
-    ultima_revision: bd.una("SELECT max(created_at) AS f FROM bitacora WHERE accion = 'permisos_revisados'").f,
+    ultima_revision: ultimaRevision(),
   }));
   // La persona crea su propia contraseña con "¿Olvidaste tu contraseña?", que confirma su correo con un código
   app.post('/equipo', async (req) => {
     const email = correoValido(req.body?.email); const { nombre } = leerCampos(req.body, { nombre: [false, 100] });
-    if (bd.una('SELECT 1 FROM usuarios WHERE email = ?', email)) throw new Falla(409, 'Ese correo ya tiene un usuario. Un cliente no puede ser también del equipo: usa otro correo.');
+    const previo = bd.una('SELECT id, rol, activo FROM usuarios WHERE email = ?', email);
+    if (previo?.rol === 'interno' && !previo.activo) { // se le había retirado: se le devuelve
+      bd.correr('UPDATE usuarios SET activo = 1, nombre = coalesce(?, nombre) WHERE id = ?', nombre, previo.id);
+      anotar(req, 'acceso_devuelto', previo.id);
+      return { ok: true };
+    }
+    if (previo) throw new Falla(409, 'Ese correo ya tiene un usuario. Un cliente no puede ser también del equipo: usa otro correo.');
     const id = randomUUID(); const ahora = new Date().toISOString();
     bd.correr("INSERT INTO usuarios (id, email, nombre, clave, rol, confirmado_at, created_at) VALUES (?,?,?,?,'interno',?,?)", id, email, nombre, await protegerClave(randomBytes(32).toString('hex')), ahora, ahora);
     anotar(req, 'equipo_creado', id);
@@ -168,8 +179,17 @@ export async function rutasInternas(app) {
   });
   app.post('/equipo/revision', async (req) => { anotar(req, 'permisos_revisados'); return { ok: true }; });
 
-  app.get('/bitacora', async () => ({
+  // Lo que ocurre dentro del navegador y el servidor no puede ver. Solo estas acciones y solo un código como detalle.
+  app.post('/actividad', async (req) => {
+    const { accion, detalle } = leerCampos(req.body, { accion: [true, 30, /^(pdf_descargado|reclamo_visto)$/], detalle: [false, 30, /^(GF\d{8}|LR-\d{4}-[0-9A-F]{6,12})$/] });
+    anotar(req, accion, null, detalle);
+    return { ok: true };
+  });
+  // Registro de actividad del equipo. `alterado` avisa si alguien modificó la base por fuera del sistema.
+  app.get('/actividad', async () => ({
     alterado: bitacora.revisar(),
-    registros: bd.todas('SELECT b.id, b.created_at, b.accion, b.objeto, b.ip, b.detalle, u.email FROM bitacora b LEFT JOIN usuarios u ON u.id = b.actor ORDER BY b.id DESC LIMIT 200'),
+    registros: bd.todas(`SELECT b.id, b.created_at, b.accion, b.detalle, u.email, coalesce(f.folio, c.codigo, p.email) AS referencia FROM bitacora b
+      JOIN usuarios u ON u.id = b.actor LEFT JOIN fichas f ON f.id = b.objeto LEFT JOIN cuentas c ON c.id = b.objeto LEFT JOIN usuarios p ON p.id = b.objeto
+      WHERE u.rol = 'interno' ORDER BY b.id DESC LIMIT 300`),
   }));
 }

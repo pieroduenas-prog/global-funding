@@ -5,7 +5,7 @@ import { leerCampos } from '../validacion.js';
 import { exigirSesion } from './acceso.js';
 
 export async function rutasCliente(app) {
-  const { clientes, cuentas, operaciones, solicitudes, bitacora, config } = app.servicios;
+  const { clientes, cuentas, operaciones, solicitudes, bitacora } = app.servicios;
   app.addHook('preHandler', exigirSesion);
   const uid = (req) => req.sesion.usuario_id;
 
@@ -29,7 +29,7 @@ export async function rutasCliente(app) {
       cambios: cuentas.cambiosDe(uid(req)),
       actualizaciones: clientes.actualizaciones({ user_id: uid(req) }),
       solicitudes: solicitudes.deUsuario(uid(req)),
-      inversiones: inversionesDe(mias, { operaciones, conEjemplo: config.demo && ficha.ejemplo }),
+      inversiones: inversionesDe(mias, operaciones),
     };
   });
 
@@ -74,6 +74,6 @@ export async function rutasCliente(app) {
   app.get('/mis-datos', async (req, reply) => {
     bitacora.anotar({ actor: uid(req), accion: 'datos_descargados', ip: req.ip });
     reply.header('Content-Disposition', 'attachment; filename="mis-datos-global-funding.json"');
-    return { generado: new Date().toISOString(), correo: req.sesion.email, ficha: clientes.deUsuario(uid(req)), cuentas: cuentas.deUsuario(uid(req)), inversiones: inversionesDe(cuentas.deUsuario(uid(req)), { operaciones, conEjemplo: false }), actualizaciones: clientes.actualizaciones({ user_id: uid(req) }) };
+    return { generado: new Date().toISOString(), correo: req.sesion.email, ficha: clientes.deUsuario(uid(req)), cuentas: cuentas.deUsuario(uid(req)), inversiones: inversionesDe(cuentas.deUsuario(uid(req)), operaciones), actualizaciones: clientes.actualizaciones({ user_id: uid(req) }) };
   });
 }

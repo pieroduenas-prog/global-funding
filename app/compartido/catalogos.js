@@ -80,7 +80,7 @@ export function gentilicio(codigo, { fem = false } = {}) {
   if (!m) return `Nacional de ${nombresPais.of(codigo) || codigo}`;
   return fem ? femenino(m) : m;
 }
-export const NACIONALIDADES = PAISES.map((p) => ({ value: p.value, label: gentilicio(p.value, { fem: true }) })) // "nacionalidad peruana"
+export const NACIONALIDADES = PAISES.map((p) => ({ value: p.value, label: gentilicio(p.value) }))
   .sort((a, b) => (a.value === 'PE' ? -1 : b.value === 'PE' ? 1 : a.label.localeCompare(b.label, 'es')));
 
 // Ubigeo (INEI): provincias y distritos por departamento.

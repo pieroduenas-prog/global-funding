@@ -315,7 +315,7 @@ export const SECCIONES = [
   {
     id: 'perfil',
     titulo: 'Perfil del inversionista',
-    intro: 'Describe su experiencia y sus preferencias al invertir. Es referencial y no constituye una recomendación ni una asesoría de inversión.',
+    intro: 'Sus respuestas describen sus objetivos, su experiencia y su tolerancia al riesgo, y se registran como parte de esta ficha. El perfil resultante es referencial.',
     campos: [
       {
         id: 'objetivo_inversion', label: '¿Cuál es el objetivo principal de su inversión?', type: 'radio', w: 12, req: true,
@@ -367,7 +367,7 @@ export const SECCIONES = [
         ],
       },
       { id: 'perfil_resultado', label: 'Perfil referencial', type: 'computed', w: 12, calc: (d) => calcularPerfil(d)?.perfil, vacio: 'Responda las preguntas anteriores' },
-      { id: 'info_perfil', type: 'info', w: 12, titulo: 'Este perfil es referencial', text: 'Resume lo que respondiste sobre tu experiencia y tus preferencias. No es una asesoría ni una recomendación de inversión personalizada, y no reemplaza tu propia evaluación antes de invertir.' },
+      { id: 'note_perfil_referencial', type: 'note', w: 12, text: 'Este perfil es referencial. No constituye asesoría ni una recomendación de inversión personalizada, y no reemplaza la evaluación propia del inversionista antes de invertir.' },
     ],
   },
   {
@@ -437,7 +437,7 @@ export const SECCIONES = [
         id: 'acepta_cambio', type: 'checkbox', w: 12, req: true, showIf: (d) => !!d.modificando,
         label: 'Propongo modificar los datos de esta inversión mancomunada y que el cambio se incorpore como anexo a la ficha de registro de cliente de cada titular. Entiendo que se aplicará solo cuando todos los titulares lo acepten desde su plataforma. Declaro que la información es exacta y verdadera.',
       },
-      { id: 'info_codigo', type: 'info', w: 12, titulo: 'Confirmarás con un código', text: 'Te enviaremos un código de 6 dígitos a tu correo. Al ingresarlo, quedará registrada tu aceptación con fecha y hora, sin necesidad de volver a firmar tu ficha.' },
+      { id: 'info_codigo', type: 'info', w: 12, titulo: 'Confirmarás desde tu plataforma', text: 'Al confirmar, quedará registrada tu aceptación con tu usuario, fecha y hora, sin necesidad de volver a firmar tu ficha.' },
     ],
   },
   {
@@ -447,7 +447,7 @@ export const SECCIONES = [
     // clasificación tributaria del fondo (observación legal 8, dic. 2026). Por ahora solo se recogen los datos.
     intro: 'Declaración jurada de residencia fiscal.',
     campos: [
-      { id: 'otra_residencia_fiscal', type: 'radio', options: SI_NO, w: 12, req: true, label: '¿Eres residente fiscal en algún país distinto al Perú?', help: 'Por ejemplo, porque vives allí o debes declarar impuestos allí como residente.' },
+      { id: 'otra_residencia_fiscal', type: 'radio', options: SI_NO, w: 12, req: true, alFinal: true, label: '¿Eres residente fiscal en algún país distinto al Perú?', help: 'Por ejemplo, porque vives allí o debes declarar impuestos allí como residente.' },
       {
         id: 'residencias_fiscales', label: 'Países de residencia fiscal distintos al Perú', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar país',
         showIf: (d) => tieneOtraResidencia(d),
@@ -556,7 +556,7 @@ export const SECCIONES = [
       },
       { id: 'lugar_firma', label: 'Lugar', type: 'text', w: 6, req: true, def: 'Lima' },
       { id: 'fecha_firma', label: 'Fecha', type: 'date', w: 6, req: true, def: () => new Date().toISOString().slice(0, 10) },
-      { id: 'info_revision', type: 'info', w: 12, titulo: 'Antes de firmar', text: 'Una vez revisada y aprobada, el equipo de Global Funding te hará llegar por Keynua tu ficha junto con sus anexos para que la firmes digitalmente. Revísalos con atención antes de firmar. Si encuentras algún error, puedes corregirlo directamente desde tu plataforma, en "Actualizar datos". Si necesitas apoyo, contacta a tu asesor(a) a cargo.' },
+      { id: 'info_revision', type: 'info', w: 12, titulo: 'Antes de firmar', text: 'Una vez revisada y aprobada, el equipo de Global Funding te hará llegar por Keynua tu ficha junto con sus anexos para que la firmes digitalmente. Revísalos con atención antes de firmar. Si encuentras algún error, puedes corregirlo directamente desde tu plataforma, en "Actualizar mis datos". Si necesitas apoyo, contacta a tu asesor(a) a cargo.' },
     ],
   },
   {
@@ -657,7 +657,6 @@ export function valoresIniciales(campos = seccionesDe('cliente').flatMap((s) => 
   return d;
 }
 
-const FALTA = { select: 'Elige una opción', radio: 'Elige una opción', checks: 'Marca al menos una opción', checkbox: 'Marca esta casilla para continuar', date: 'Indica la fecha' };
 // Devuelve lista de errores { id, ruta, msg }. `interno` incluye la sección interna.
 export function validar(d, { interno = false, grupo = 'cliente' } = {}) {
   const errores = [];
@@ -666,13 +665,13 @@ export function validar(d, { interno = false, grupo = 'cliente' } = {}) {
     if (c.type === 'note' || c.type === 'info' || c.type === 'computed') return;
     if (c.type === 'repeater') {
       const filas = Array.isArray(valor) ? valor : [];
-      if (c.min && filas.length < c.min) errores.push({ ruta, msg: c.min === 1 ? 'Agrega al menos uno' : `Agrega al menos ${c.min}` });
+      if (c.min && filas.length < c.min) errores.push({ ruta, msg: `Agregue al menos ${c.min} registro(s)` });
       filas.forEach((f, i) => c.campos.forEach((sc) => {
         if (visible(sc, d, f)) revisar(sc, f[sc.id], `${ruta}.${i}.${sc.id}`, f);
       }));
       return;
     }
-    if (esRequerido(c, d, fila) && vacio(valor)) errores.push({ ruta, msg: FALTA[c.type] || 'Completa este dato' });
+    if (esRequerido(c, d, fila) && vacio(valor)) errores.push({ ruta, msg: 'Campo obligatorio' });
     else if (!vacio(valor)) {
       if (c.pattern && !c.pattern.test(String(valor).replace(/\s|-/g, ''))) errores.push({ ruta, msg: c.patternMsg });
       if (c.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(valor)) errores.push({ ruta, msg: 'Correo no válido' });

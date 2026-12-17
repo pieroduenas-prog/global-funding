@@ -84,7 +84,7 @@ export const PRIVACIDAD = {
       'Para lo necesario en tu relación con nosotros: evaluar y gestionar tu registro, administrar tus inversiones, firmar tus documentos, permitirte actualizar tus datos, atender tus consultas, reclamos y solicitudes, y proteger tu cuenta.',
       'Para contactarte por WhatsApp, teléfono o correo y darte la información que pediste en nuestra web.',
       'Para cumplir la ley: debida diligencia, prevención del lavado de activos y del financiamiento del terrorismo, identificación de personas expuestas políticamente y de beneficiarios finales, y obligaciones tributarias que correspondan.',
-      'Solo si lo autorizas aparte: usar tus datos de identificación y contacto para enviarte información comercial y publicidad de productos y servicios de Global Funding y de las demás empresas del Grupo Global, al que pertenece. Puedes retirar ese permiso cuando quieras desde "Mis datos" en tu plataforma o escribiéndonos, sin dar motivos y sin que afecte tu relación como cliente.',
+      'Solo si lo autorizas aparte: usar tus datos de identificación y contacto para enviarte información comercial y publicidad de productos y servicios de Global Funding y de las demás empresas del Grupo Global, al que pertenece. Puedes retirar ese permiso cuando quieras desde "Actualizar mis datos" en tu plataforma o escribiéndonos, sin dar motivos y sin que afecte tu relación como cliente.',
     ]],
     ['4. Qué pasa si no nos das tus datos', [
       'Los campos obligatorios de la ficha son los que exige la ley o los que necesitamos para la relación contractual. Sin ellos no podremos registrarte como cliente. Los campos marcados como "opcional" y el permiso de publicidad no son necesarios.',
@@ -111,7 +111,7 @@ export const PRIVACIDAD = {
       'Nuestra web usa una sola cookie, necesaria para mantener tu sesión segura. No usamos cookies de publicidad ni de seguimiento.',
     ]],
     ['10. Tus derechos y cómo ejercerlos', [
-      `Puedes pedir información, acceso, rectificación, cancelación, oposición y portabilidad de tus datos, y retirar tu consentimiento. Es gratuito. Hazlo desde "Mis datos" en tu plataforma, desde la página "Sus derechos sobre sus datos" de nuestra web o escribiendo a ${ENTIDAD.correo}.`,
+      `Puedes pedir información, acceso, rectificación, cancelación, oposición y portabilidad de tus datos, y retirar tu consentimiento. Es gratuito. Hazlo desde la página "Sus derechos sobre sus datos" de nuestra web o escribiendo a ${ENTIDAD.correo}.`,
       'Respondemos en un máximo de ocho (8) días si pides información, veinte (20) días si pides acceso o portabilidad y diez (10) días en los demás casos. Algunos datos no pueden eliminarse mientras la ley nos obligue a conservarlos; si es tu caso, te lo explicaremos.',
       'Si no quedas conforme, puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales, del Ministerio de Justicia y Derechos Humanos.',
     ]],
@@ -138,7 +138,7 @@ export const DECLARACION = {
 };
 
 /** Queda en la bitácora junto a cada aceptación. Cambiarla cada vez que se modifique un texto. */
-export const VERSION_LEGAL = '2026-12-16c-borrador';
+export const VERSION_LEGAL = '2026-12-17-borrador';
 
 export const DOCUMENTOS = { terminos: TERMINOS, privacidad: PRIVACIDAD, declaracion: DECLARACION };
 
@@ -147,6 +147,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export function htmlLegal(doc, { modal = false } = {}) {
   return `
     <article class="legal${modal ? ' legal-modal' : ''}">
+      ${modal ? '' : '<a href="#/" class="volver">← Volver al registro</a>'}
       <h1>${esc(doc.titulo)}</h1>
       <div class="muted">${esc(doc.actualizado)}</div>
       <div class="borrador-legal">${esc(AVISO)}</div>

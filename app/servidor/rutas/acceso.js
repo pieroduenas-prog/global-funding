@@ -16,12 +16,12 @@ const codigoValido = (v) => {
 };
 
 export async function rutasAcceso(app) {
-  const { acceso, bitacora, bd, config } = app.servicios;
+  const { acceso, bitacora, bd, clientes, config } = app.servicios;
   // Estas rutas prueban contraseñas y códigos: límite más bajo que el resto
   const limitada = { config: { rateLimit: { max: config.limites.acceso, timeWindow: 60_000 } } };
 
   app.get('/sesion', async (req) => ({
-    usuario: req.sesion?.completa ? { id: req.sesion.usuario_id, email: req.sesion.email, rol: req.sesion.rol } : null,
+    usuario: req.sesion?.completa ? { id: req.sesion.usuario_id, email: req.sesion.email, rol: req.sesion.rol, acepto_textos: clientes.aceptoTextos(req.sesion.usuario_id) } : null,
     demo: config.demo,
   }));
 

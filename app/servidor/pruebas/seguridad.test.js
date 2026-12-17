@@ -45,7 +45,7 @@ const otroCodigo = (c) => (c === '000000' ? '111111' : '000000');
 
 test('sin sesión no se lee ni se escribe nada privado', async () => {
   const n = navegador();
-  for (const u of ['/plataforma', '/ficha', '/mis-datos', '/acceso/sesiones', '/borradores/ficha', '/interno/fichas', '/interno/reportes/crs', '/interno/bitacora']) assert.equal((await n.get(u)).status, 401, u);
+  for (const u of ['/plataforma', '/ficha', '/mis-datos', '/acceso/sesiones', '/borradores/ficha', '/interno/fichas', '/interno/reportes/crs', '/interno/actividad']) assert.equal((await n.get(u)).status, 401, u);
   assert.equal((await n.post('/ficha', { datos: {} })).status, 401);
 });
 
@@ -194,7 +194,7 @@ test('un cambio en la mancomunada necesita el código de cada titular', async ()
 
 test('solo el equipo registra títulos valor y cada cliente ve los suyos, sin las notas', async () => {
   const ana = await demo('ana'); const luis = await demo('luis'); const equipo = await demo('equipo');
-  const mias = async (n) => (await n.get('/plataforma')).cuerpo.inversiones.filter((i) => !i.es_ejemplo);
+  const mias = async (n) => (await n.get('/plataforma')).cuerpo.inversiones;
   const individual = (await ana.get('/plataforma')).cuerpo.cuentas.find((c) => c.inicial);
   const datos = { instrumento: 'bonos_corporativos', fondo: 'Fondo Uno', serie: 'Serie A', fecha_emision: '2026-12-01', fecha_vencimiento: '2027-12-01', moneda: 'PEN', monto: 50000.5, tasa_anual: 8.25, periodicidad_pago: 'trimestral', estado: 'vigente', notas: 'secreto del equipo' };
   assert.equal((await ana.post('/interno/operaciones', { cuenta_id: individual.id, datos })).status, 404);
@@ -360,14 +360,14 @@ test('la versión de muestra publicada no entrega nada sin su clave', async () =
 
 test('los contadores y el inicio de la intranet son solo del equipo', async () => {
   const ana = await demo('ana'); const equipo = await demo('equipo');
-  for (const ruta of ['/interno/pendientes', '/interno/resumen']) {
+  for (const ruta of ['/interno/pendientes', '/interno/inicio']) {
     assert.equal((await navegador().get(ruta)).status, 401, ruta);
     assert.equal((await ana.get(ruta)).status, 404, ruta);
     assert.equal((await equipo.get(ruta)).status, 200, ruta);
   }
-  const { cuerpo: r } = await equipo.get('/interno/resumen');
-  assert.ok(r.total_atender >= r.con_plazo.length + r.por_llegada.length);
-  for (const l of [r.con_plazo.map((x) => x.vence), r.por_llegada.map((x) => x.fecha)]) assert.deepEqual(l, [...l].sort(), 'primero lo más urgente');
+  const { cuerpo: inicio } = await equipo.get('/interno/inicio'); const { cuerpo: n } = await equipo.get('/interno/pendientes');
+  assert.equal(n.reclamos, inicio.reclamos.filter((x) => x.estado !== 'respondido').length);
+  assert.ok(inicio.fichas.every((f) => !f.datos), 'la lista no lleva la ficha completa');
 });
 
 test('quien aceptó los textos al crear su usuario no los repite en la ficha', async () => {

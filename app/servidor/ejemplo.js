@@ -60,7 +60,7 @@ function fichaEjemplo(i, inv) {
   };
 }
 
-export function crearEjemplo({ bd, acceso, clientes, cuentas }) {
+export function crearEjemplo({ bd, acceso, bitacora, clientes, cuentas }) {
   const hace = (dias) => new Date(Date.now() - dias * 86_400_000).toISOString();
 
   async function usuario(email, rol) {
@@ -106,8 +106,9 @@ export function crearEjemplo({ bd, acceso, clientes, cuentas }) {
     async entrar(quien, ctx) {
       const [a, b] = [await cliente(0), await cliente(1)];
       mancomunada(a, b);
-      if (quien === 'equipo') return acceso.abrirSesion(await usuario(EQUIPO, 'interno'), true, ctx);
-      return acceso.abrirSesion({ id: (quien === 'luis' ? b : a).user_id }, true, ctx);
+      const u = quien === 'equipo' ? await usuario(EQUIPO, 'interno') : { id: (quien === 'luis' ? b : a).user_id };
+      bitacora.anotar({ actor: u.id, accion: 'acceso', ip: ctx.ip, detalle: 'demostración' });
+      return acceso.abrirSesion(u, true, ctx);
     },
   };
 }
