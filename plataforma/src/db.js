@@ -827,3 +827,101 @@ export async function eliminarOperacion(id) {
   const { error } = await supabase.from('operaciones').delete().eq('id', id);
   if (error) throw new Error(error.message);
 }
+
+// ---- Intranet: prospectos y reclamos de la web, equipo y registro de actividad ----
+const LS_PRO = 'gf_demo_prospectos';
+const LS_REC = 'gf_demo_reclamos';
+const LS_BIT = 'gf_demo_bitacora';
+const LS_EQU = 'gf_demo_equipo';
+// Si falta ejecutar la migración 013 en Supabase, se avisa con un texto claro.
+const FALTA_013 = 'Falta ejecutar supabase/migrations/013_intranet.sql en Supabase (SQL Editor).';
+const errorDe = (error) => new Error(/function|schema cache|does not exist|relation/i.test(error.message) ? FALTA_013 : error.message);
+
+export async function listarProspectos() {
+  if (MODO_DEMO) return demo.leer(LS_PRO).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const { data, error } = await supabase.from('prospectos').select('*').order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function actualizarProspecto(id, cambios) {
+  const c = Object.fromEntries(Object.entries(cambios).filter(([k]) => ['estado', 'notas'].includes(k)));
+  if (MODO_DEMO) { const l = demo.leer(LS_PRO); Object.assign(l.find((x) => x.id === id) || {}, c); demo.escribir(l, LS_PRO); return; }
+  const { error } = await supabase.from('prospectos').update(c).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+export async function listarReclamos() {
+  if (MODO_DEMO) return demo.leer(LS_REC).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const { data, error } = await supabase.from('reclamaciones').select('*').order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function responderReclamo(id, cambios) {
+  const c = Object.fromEntries(Object.entries(cambios).filter(([k]) => ['estado', 'respuesta', 'fecha_respuesta'].includes(k)));
+  if (c.fecha_respuesta === '') c.fecha_respuesta = null;
+  if (MODO_DEMO) { const l = demo.leer(LS_REC); Object.assign(l.find((x) => x.id === id) || {}, c); demo.escribir(l, LS_REC); return; }
+  const { error } = await supabase.from('reclamaciones').update(c).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+// Registro de actividad: nunca interrumpe el trabajo si falla.
+export async function registrarActividad(accion, detalle = null) {
+  try {
+    if (MODO_DEMO) {
+      const s = demo.sesion();
+      const l = demo.leer(LS_BIT);
+      l.unshift({ id: Date.now(), created_at: new Date().toISOString(), email: s?.email || 'demo@globalfunding', accion, detalle });
+      demo.escribir(l.slice(0, 500), LS_BIT);
+      return;
+    }
+    await supabase.rpc('registrar_actividad', { p_accion: accion, p_detalle: detalle });
+  } catch { /* sin registro */ }
+}
+
+export async function listarActividad(limite = 300) {
+  if (MODO_DEMO) return demo.leer(LS_BIT).slice(0, limite);
+  const { data, error } = await supabase.from('bitacora_intranet').select('*').order('created_at', { ascending: false }).limit(limite);
+  if (error) throw errorDe(error);
+  return data;
+}
+
+export async function ultimaRevisionAccesos() {
+  if (MODO_DEMO) return demo.leer(LS_BIT).find((x) => x.accion === 'revision_accesos')?.created_at || null;
+  const { data, error } = await supabase.from('bitacora_intranet').select('created_at').eq('accion', 'revision_accesos')
+    .order('created_at', { ascending: false }).limit(1);
+  if (error) throw errorDe(error);
+  return data[0]?.created_at || null;
+}
+
+export async function listarEquipo() {
+  if (MODO_DEMO) {
+    const s = demo.sesion();
+    const l = demo.leer(LS_EQU);
+    if (!l.length) l.push({ user_id: 'demo', nombre: 'Equipo (demostración)', email: s?.email || 'demo@globalfunding', desde: new Date().toISOString(), ultimo_ingreso: new Date().toISOString() });
+    return l;
+  }
+  const { data, error } = await supabase.rpc('equipo_listar');
+  if (error) throw errorDe(error);
+  return data;
+}
+
+export async function darAccesoEquipo(email, nombre) {
+  if (MODO_DEMO) {
+    const l = await listarEquipo();
+    l.push({ user_id: crypto.randomUUID(), nombre, email, desde: new Date().toISOString(), ultimo_ingreso: null });
+    demo.escribir(l, LS_EQU); await registrarActividad('acceso_otorgado', email); return;
+  }
+  const { error } = await supabase.rpc('equipo_dar_acceso', { p_email: email, p_nombre: nombre || null });
+  if (error) throw errorDe(error);
+}
+
+export async function retirarAccesoEquipo(userId) {
+  if (MODO_DEMO) {
+    const l = await listarEquipo(); const x = l.find((y) => y.user_id === userId);
+    demo.escribir(l.filter((y) => y.user_id !== userId), LS_EQU); await registrarActividad('acceso_retirado', x?.email); return;
+  }
+  const { error } = await supabase.rpc('equipo_retirar_acceso', { p_user_id: userId });
+  if (error) throw errorDe(error);
+}
