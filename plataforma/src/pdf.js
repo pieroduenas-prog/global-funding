@@ -617,7 +617,7 @@ export async function construirSimulacion({ d, r }) {
         { text: valor, fontSize: 12, bold: true, color: destacado ? '#FFFFFF' : C.azul, margin: [0, 2, 0, 1] },
         { text: nota || ' ', fontSize: 6.5, color: destacado ? C.grisClaro : C.grisMedio },
       ],
-      fillColor: destacado ? C.azul : C.fondo, margin: [7, 6, 7, 6], alignment: 'center',
+      fillColor: destacado ? C.azul : C.fondo, margin: [7, 6, 7, 6],
     }]] },
     layout: 'noBorders',
   });
