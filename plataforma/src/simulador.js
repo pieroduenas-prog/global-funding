@@ -95,3 +95,6 @@ export function simular(p) {
     totalBruto: r2(monto + cuponBruto * periodos), totalNeto: r2(monto + cuponNeto * periodos),
   };
 }
+
+// Aviso legal de la simulación (Piero, 17/12/2026): pantalla y PDF.
+export const AVISO_SIMULACION = 'Esta simulación es exclusivamente informativa y referencial. No constituye una oferta, una invitación a ofertar, una recomendación de inversión ni material publicitario. Los montos, fechas y tasas mostrados son estimados, y los términos y condiciones finales serán únicamente los que establezcan los documentos de colocación respectivos. La retención del Impuesto a la Renta se calcula según la normativa vigente a la fecha y puede variar según la condición tributaria del inversionista. Este documento se ha elaborado y entregado en atención al requerimiento específico de su destinatario. Está prohibido difundirlo a terceros, bajo responsabilidad de quien lo haga y sin perjuicio de las acciones legales que correspondan.';
