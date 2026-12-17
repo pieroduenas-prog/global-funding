@@ -1,3 +1,55 @@
+# Global Funding · Web, plataforma e intranet
+
+Página web pública, plataforma donde el cliente se registra y sigue sus inversiones, e intranet del equipo, sobre un servidor propio.
+
+**Versión 1.11 · 17/12/2026 · en pruebas, solo con datos ficticios**
+
+### [Ver la versión de prueba](https://globalfunding.globalgo.site) · [Leer la guía completa](app/README.md)
+
+![Página web pública](app/docs/web.jpg)
+
+| Plataforma del inversionista | Intranet del equipo |
+|---|---|
+| ![Plataforma del inversionista](app/docs/plataforma.jpg) | ![Intranet del equipo](app/docs/intranet.jpg) |
+| [Abrir la plataforma](https://globalfunding.globalgo.site/plataforma/) con «Entrar sin registrarme» | [Abrir la intranet](https://globalfunding.globalgo.site/intranet/) con «Entrar sin usuario» |
+
+> [!WARNING]
+> Es una demostración abierta: cualquiera con el enlace ve lo que se registre. No ingreses datos ni documentos reales.
+
+## Instalar en la PC
+
+Requiere [Node.js 24](https://nodejs.org) o superior. No hace falta configurar nada.
+
+```bash
+git clone -b angel-dev https://github.com/pieroduenas-prog/global-funding.git
+cd global-funding/app
+npm install
+npm run dev
+```
+
+Abre <http://localhost:5180>.
+
+## Qué hay en esta rama
+
+| Carpeta | Qué es |
+|---|---|
+| [`app/`](app) | **El sistema completo:** web, plataforma, intranet y servidor. Es lo que está publicado en la versión de prueba |
+| raíz, `plataforma/`, `supabase/` y `scripts/` | La maqueta original, sin cambios. De ella sale el diseño |
+
+En la guía de `app/`:
+
+- [Cómo probarlo](app/README.md#cómo-probarlo)
+- [Estructura del código](app/README.md#estructura)
+- [Diferencias con la maqueta](app/README.md#diferencias-a-propósito-con-la-maqueta)
+- [Seguridad](app/README.md#seguridad)
+- [Publicar en un servidor](app/README.md#publicar-en-un-servidor)
+- [Pendientes](app/README.md#pendientes)
+
+## Documentación de la maqueta original
+
+<details>
+<summary>Ver el README original</summary>
+
 # Global Funding · Sitio web y plataforma
 
 Un solo repositorio con todo lo de Global Funding:
@@ -63,3 +115,5 @@ de GLOBAL FUNDING S.A.C., con los mismos campos y avisos que el de Global Go. Gu
 en la tabla `reclamaciones` de Supabase: ejecuta `supabase/reclamaciones.sql` en el mismo
 proyecto. Al registrar, el consumidor ve su código y un resumen que puede imprimir o guardar
 en PDF. Hasta configurar Supabase, el formulario muestra un error y no guarda nada.
+
+</details>
