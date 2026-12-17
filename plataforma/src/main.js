@@ -1,5 +1,6 @@
 import './style.css';
 import logoColor from './assets/logo-color.svg?raw';
+import logoNegativo from './assets/logo-negativo.svg?raw';
 import { crearFormulario } from './form.js';
 import { PANTALLAS, ETAPAS, PANTALLAS_CUENTA, ETAPAS_CUENTA, PANTALLAS_CAMBIO_CUENTA, ETAPAS_CAMBIO_CUENTA } from './flujo.js';
 import { TERMINOS, PRIVACIDAD, DECLARACION, DOCUMENTOS, htmlLegal } from './legal.js';
@@ -11,6 +12,8 @@ import {
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
   proponerCambioCuenta, eliminarCuentaPendiente, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
   listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo, aceptoEnRegistro,
+  listarProspectos, actualizarProspecto, listarReclamos, responderReclamo, registrarActividad, listarActividad,
+  ultimaRevisionAccesos, listarEquipo, darAccesoEquipo, retirarAccesoEquipo,
 } from './db.js';
 import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from './cambios.js';
 import { PLAZOS, plazosPara, PRODUCTOS, TIPOS_INVERSIONISTA, frecuenciasPara, simular, irTxt, AVISO_SIMULACION } from './simulador.js';
@@ -827,16 +830,185 @@ async function vistaAdmin(ruta) {
     enlazarSalir();
     return;
   }
-  const [, , id] = ruta.split('/');
+  vigilarInactividad();
+  const [, , id, sub] = ruta.split('/').map((x) => (x ? decodeURIComponent(x) : x));
+  if (!id) return vistaInicioAdmin(usuario);
+  if (id === 'fichas') return vistaLista(usuario, sub);
   if (id === 'cuentas') return vistaCuentasAdmin(usuario);
   if (id === 'actualizaciones') return vistaActualizacionesAdmin(usuario);
   if (id === 'herramientas') return vistaSimulador(usuario);
-  if (id === 'operaciones') return vistaOperacionesAdmin(usuario, ruta.split('/')[3]);
-  if (id) return vistaEditor(id === 'nueva' ? null : id);
-  return vistaLista(usuario);
+  if (id === 'operaciones') return vistaOperacionesAdmin(usuario, sub);
+  if (id === 'prospectos') return vistaProspectosAdmin(usuario, sub);
+  if (id === 'reclamos') return vistaReclamosAdmin(usuario, sub);
+  if (id === 'equipo') return vistaEquipoAdmin(usuario);
+  if (id === 'actividad') return vistaActividadAdmin(usuario, sub);
+  return vistaEditor(id === 'nueva' ? null : id, usuario);
 }
 
-const pestanasAdmin = (activa) => `<nav class="pestanas admin-tabs"><a href="#/admin" class="${activa === 'fichas' ? 'activa' : ''}">Fichas de clientes</a><a href="#/admin/cuentas" class="${activa === 'cuentas' ? 'activa' : ''}">Inversiones</a><a href="#/admin/actualizaciones" class="${activa === 'actualizaciones' ? 'activa' : ''}">Actualizaciones</a><a href="#/admin/operaciones" class="${activa === 'operaciones' ? 'activa' : ''}">Operaciones</a><a href="#/admin/herramientas" class="${activa === 'herramientas' ? 'activa' : ''}">Herramientas comerciales</a></nav>`;
+// ---------------- Intranet: menú lateral, contadores y cierre por inactividad ----------------
+const ico = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  inicio: ico('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  fichas: ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),
+  cuentas: ico('<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z"/>'),
+  operaciones: ico('<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>'),
+  actualizaciones: ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'),
+  prospectos: ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M17 8v6M14 11h6"/>'),
+  reclamos: ico('<path d="M4 4h16v12H8l-4 4z"/><path d="M12 8v3M12 13.5v.01"/>'),
+  herramientas: ico('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4"/>'),
+  equipo: ico('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17.5 13.5l1.2 1.2 2.3-2.4"/>'),
+  actividad: ico('<path d="M9 4h10M9 9h10M9 14h10M9 19h10M4.5 4h.01M4.5 9h.01M4.5 14h.01M4.5 19h.01"/>'),
+  salir: ico('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>'),
+  menu: ico('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+  mas: ico('<path d="M12 5v14M5 12h14"/>'),
+  flecha: ico('<path d="M9 6l6 6-6 6"/>'),
+};
+const MENU_ADMIN = [
+  [null, [['inicio', '#/admin', 'Inicio']]],
+  ['Clientes', [['fichas', '#/admin/fichas', 'Fichas'], ['cuentas', '#/admin/cuentas', 'Inversiones'], ['operaciones', '#/admin/operaciones', 'Operaciones'], ['actualizaciones', '#/admin/actualizaciones', 'Actualizaciones']]],
+  ['Página web', [['prospectos', '#/admin/prospectos', 'Prospectos'], ['reclamos', '#/admin/reclamos', 'Libro de reclamaciones']]],
+  ['Comercial', [['herramientas', '#/admin/herramientas', 'Herramientas comerciales']]],
+  ['Administración', [['equipo', '#/admin/equipo', 'Equipo con acceso'], ['actividad', '#/admin/actividad', 'Registro de actividad']]],
+];
+
+// Datos de todo el panel en una sola carga, guardados 60 segundos (para los contadores del menú y el Inicio).
+let datosAdminCache = null;
+function datosAdmin({ fresco = false } = {}) {
+  if (fresco || !datosAdminCache || Date.now() - datosAdminCache.t > 60000) {
+    const p = Promise.all([
+      listarFichas().catch(() => []), listarCuentas().catch(() => []), listarOperaciones().catch(() => []),
+      listarActualizaciones().catch(() => []), listarProspectos().catch(() => []), listarReclamos().catch(() => []),
+      ultimaRevisionAccesos().catch(() => undefined),
+    ]).then(([fichas, cuentas, ops, acts, prospectos, reclamos, revision]) => ({ fichas, cuentas, ops, acts, prospectos, reclamos, revision }));
+    datosAdminCache = { t: Date.now(), p };
+  }
+  return datosAdminCache.p;
+}
+const olvidarDatosAdmin = () => { datosAdminCache = null; };
+const pendientesDe = (d) => ({
+  fichas: d.fichas.filter((f) => ['enviada', 'revision'].includes(f.estado)).length,
+  cuentas: d.cuentas.filter((c) => c.estado === 'por_revisar').length,
+  actualizaciones: d.acts.filter((a) => a.estado === 'por_revisar').length,
+  prospectos: d.prospectos.filter((p) => p.estado === 'nuevo').length,
+  reclamos: d.reclamos.filter((r) => r.estado !== 'respondido').length,
+});
+
+function marcoAdmin(activa, contenido, usuario) {
+  document.body.classList.add('modo-admin');
+  const nav = MENU_ADMIN.map(([titulo, items]) => `${titulo ? `<p class="adm-grupo">${escapar(titulo)}</p>` : ''}${items.map(([k, href, txt]) => `
+      <a href="${href}" class="adm-item${k === activa ? ' activa' : ''}"${k === activa ? ' aria-current="page"' : ''}>${ICO[k]}<span>${escapar(txt)}</span><b class="adm-badge" data-badge="${k}" hidden></b></a>`).join('')}`).join('');
+  app.innerHTML = `
+    <a href="#contenido" class="saltar">Ir al contenido</a>
+    <div class="adm">
+      <aside class="adm-lat">
+        <div class="adm-marca">
+          <a href="#/admin" class="adm-logo" aria-label="Global Funding, inicio de la intranet">${logoNegativo}</a><span>Intranet</span>
+          <button type="button" class="adm-menu-btn" aria-expanded="false" aria-controls="adm-nav">${ICO.menu}<span>Menú</span></button>
+        </div>
+        <nav class="adm-nav" id="adm-nav" aria-label="Intranet">${nav}</nav>
+        <div class="adm-usuario"><span title="${escapar(usuario?.email || '')}">${escapar(usuario?.email || '')}</span>${MODO_DEMO ? '<small>Modo demostración</small>' : `<button type="button" class="adm-salir" id="b-salir">${ICO.salir}Cerrar sesión</button>`}</div>
+      </aside>
+      <main class="adm-main" id="contenido">${contenido}</main>
+    </div>`;
+  const bm = $('.adm-menu-btn');
+  bm.onclick = () => { const abierto = bm.getAttribute('aria-expanded') !== 'true'; bm.setAttribute('aria-expanded', String(abierto)); $('.adm-lat').classList.toggle('abierto', abierto); };
+  const bs = $('#b-salir');
+  if (bs) bs.onclick = async () => { await registrarActividad('salida'); await salir(); olvidarDatosAdmin(); location.hash = '#/admin'; router(); };
+  datosAdmin().then((d) => {
+    for (const [k, n] of Object.entries(pendientesDe(d))) {
+      const b = document.querySelector(`[data-badge="${k}"]`);
+      if (b) { b.hidden = !n; b.textContent = n; b.title = `${n} por atender`; }
+    }
+  });
+}
+
+// Cierra la sesión del equipo tras 15 minutos sin uso.
+const INACTIVIDAD_MIN = 15;
+let relojInactividad = null;
+function vigilarInactividad() {
+  if (MODO_DEMO || relojInactividad) return;
+  let ultimo = Date.now();
+  const tocar = () => { ultimo = Date.now(); };
+  ['pointerdown', 'keydown', 'scroll', 'mousemove', 'touchstart'].forEach((ev) => window.addEventListener(ev, tocar, { passive: true }));
+  relojInactividad = setInterval(async () => {
+    if (Date.now() - ultimo < INACTIVIDAD_MIN * 60000) return;
+    clearInterval(relojInactividad); relojInactividad = null;
+    await registrarActividad('sesion_vencida');
+    await salir(); olvidarDatosAdmin();
+    location.hash = '#/admin'; router();
+    aviso(`Tu sesión se cerró después de ${INACTIVIDAD_MIN} minutos sin uso.`, 'error');
+  }, 30000);
+}
+
+const diasDesde = (v) => Math.max(0, Math.floor((Date.now() - new Date(v).getTime()) / 86400000));
+const haceTxt = (v) => { const d = diasDesde(v); return d === 0 ? 'Hoy' : d === 1 ? 'Ayer' : `Hace ${d} días`; };
+const fechaHora = (v) => new Date(v).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' });
+const chipsFiltro = (opciones, activo, base) => `<nav class="filtros" aria-label="Filtrar">${opciones.map(([v, l, n]) => `<a href="${base}${v ? `/${v}` : ''}" class="filtro${(activo || '') === v ? ' activo' : ''}">${escapar(l)} <b>${n}</b></a>`).join('')}</nav>`;
+
+// ---------------- Inicio de la intranet ----------------
+async function vistaInicioAdmin(usuario) {
+  const h = Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Lima' }));
+  const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  marcoAdmin('inicio', `
+    <div class="lista-cab adm-cab">
+      <div><h1>${saludo}</h1><p class="muted" id="ini-resumen">Revisando pendientes…</p></div>
+      <div class="lista-acc"><a class="btn btn-sec" href="#/admin/herramientas">${ICO.herramientas} Simular inversión</a><a class="btn btn-pri" href="#/admin/nueva">${ICO.mas} Nueva ficha</a></div>
+    </div>
+    <div id="ini"><p class="muted">Cargando…</p></div>`, usuario);
+  const d = await datosAdmin({ fresco: true });
+  const pend = pendientesDe(d);
+  const total = Object.values(pend).reduce((a, b) => a + b, 0);
+  $('#ini-resumen').textContent = total ? `Hay ${total} ${total === 1 ? 'asunto' : 'asuntos'} por atender.` : 'Todo está al día.';
+  const vigentes = d.ops.filter((o) => o.estado === 'vigente');
+  const capital = Object.entries(vigentes.reduce((t, o) => ({ ...t, [o.moneda]: (t[o.moneda] || 0) + Number(o.monto) }), {})).sort(([a], [b]) => (a === 'PEN' ? -1 : b === 'PEN' ? 1 : 0));
+  const fichasActivas = d.fichas.filter((f) => f.estado !== 'borrador');
+  const firmadas = d.fichas.filter((f) => f.estado === 'firmada').length;
+  const indiv = d.cuentas.filter((c) => c.tipo === 'individual').length;
+  // Avisos: revisión de accesos (cada 6 meses), reclamos y prospectos sin atender.
+  const avisos = [];
+  if (d.revision !== undefined && (!d.revision || diasDesde(d.revision) > 180)) avisos.push(['Toca revisar los accesos.', 'Confirma al menos cada seis meses quién del equipo tiene acceso a la intranet.', '#/admin/equipo', 'Revisar accesos']);
+  const recl = d.reclamos.filter((r) => r.estado !== 'respondido');
+  if (recl.length) avisos.push([`${recl.length} ${recl.length === 1 ? 'reclamo' : 'reclamos'} sin responder.`, `El más antiguo llegó ${haceTxt(recl.at(-1).created_at).toLowerCase()}. Responde dentro del plazo legal.`, '#/admin/reclamos', 'Ver reclamos']);
+  // Por revisar: lo que más tiempo lleva esperando primero.
+  const cola = [
+    ...d.fichas.filter((f) => ['enviada', 'revision'].includes(f.estado)).map((f) => ({ t: f.updated_at, ico: 'fichas', nom: f.nombre_completo, det: `Ficha ${f.folio || ''} ${f.estado === 'revision' ? 'en revisión' : 'por revisar'}`, href: `#/admin/${f.id}` })),
+    ...d.cuentas.filter((c) => c.estado === 'por_revisar').map((c) => ({ t: c.created_at, ico: 'cuentas', nom: c.titulares.map((x) => x.nombre).filter(Boolean).join(', '), det: `Inversión ${codigoInv(c)} · ${tipoCuenta(c).toLowerCase()} por revisar`, href: '#/admin/cuentas' })),
+    ...d.acts.filter((a) => a.estado === 'por_revisar').map((a) => ({ t: a.created_at, ico: 'actualizaciones', nom: a.ficha?.nombre_completo, det: 'Actualización de datos por revisar', href: '#/admin/actualizaciones' })),
+    ...d.prospectos.filter((p) => p.estado === 'nuevo').map((p) => ({ t: p.created_at, ico: 'prospectos', nom: p.nombre || p.celular, det: 'Prospecto nuevo de la web, sin contactar', href: '#/admin/prospectos' })),
+  ].sort((a, b) => new Date(a.t) - new Date(b.t));
+  const porEstado = ESTADOS.map((e) => [e, d.fichas.filter((f) => f.estado === e.value).length]).filter(([, n]) => n);
+  const maxEstado = Math.max(1, ...porEstado.map(([, n]) => n));
+  const limite = new Date(Date.now() + 120 * 86400000).toISOString().slice(0, 10);
+  const hoyISO = new Date().toISOString().slice(0, 10);
+  const vencen = vigentes.filter((o) => o.fecha_vencimiento && o.fecha_vencimiento >= hoyISO && o.fecha_vencimiento <= limite).sort((a, b) => a.fecha_vencimiento.localeCompare(b.fecha_vencimiento));
+  const cuentaDe = (o) => d.cuentas.find((c) => c.id === o.cuenta_id);
+  $('#ini').innerHTML = `
+    <section class="ini-kpis">
+      <div class="ini-kpi grande"><span>Capital vigente registrado</span>${capital.length ? capital.map(([m, v]) => `<strong>${montoTxt(m, v)}</strong>`).join('') : '<strong>Sin títulos</strong>'}<small>${vigentes.length} ${vigentes.length === 1 ? 'título valor vigente' : 'títulos valor vigentes'}</small></div>
+      <div class="ini-kpi"><span>Clientes registrados</span><strong>${firmadas}</strong><small>Fichas firmadas, de ${fichasActivas.length} recibidas</small></div>
+      <div class="ini-kpi"><span>Inversiones abiertas</span><strong>${d.cuentas.length}</strong><small>${indiv} ${indiv === 1 ? 'individual' : 'individuales'} y ${d.cuentas.length - indiv} ${d.cuentas.length - indiv === 1 ? 'mancomunada' : 'mancomunadas'}</small></div>
+    </section>
+    ${avisos.map(([t, x, href, b]) => `<div class="ini-aviso"><p><strong>${escapar(t)}</strong> ${escapar(x)}</p><a class="btn btn-sec" href="${href}">${escapar(b)}</a></div>`).join('')}
+    <div class="ini-grid">
+      <section class="ini-card">
+        <h2>Por revisar</h2><p class="muted">Primero lo que lleva más tiempo esperando.</p>
+        ${cola.length ? `<ul class="ini-cola">${cola.slice(0, 8).map((x) => `<li><a href="${x.href}"><span class="ini-ico">${ICO[x.ico]}</span><span class="ini-txt"><strong>${escapar(x.nom || '(sin nombre)')}</strong><small>${escapar(x.det)}</small></span><span class="ini-hace">${haceTxt(x.t)}</span>${ICO.flecha}</a></li>`).join('')}</ul>${cola.length > 8 ? `<p class="muted">Y ${cola.length - 8} más.</p>` : ''}`
+          : '<p class="ini-vacio">No hay nada pendiente. Todo está al día.</p>'}
+      </section>
+      <div class="ini-col">
+        <section class="ini-card">
+          <h2>Fichas por estado</h2>
+          ${porEstado.length ? `<ul class="ini-barras">${porEstado.map(([e, n]) => `<li><a href="#/admin/fichas/${e.value}"><span>${escapar(e.label)}</span><b>${n}</b><i class="e-${e.value}" style="width:${Math.round((n / maxEstado) * 100)}%"></i></a></li>`).join('')}</ul>` : '<p class="muted">Aún no hay fichas.</p>'}
+        </section>
+        <section class="ini-card">
+          <h2>Próximos vencimientos</h2>
+          ${vencen.length ? `<ul class="ini-vence">${vencen.slice(0, 6).map((o) => { const c = cuentaDe(o); return `<li><span><strong>${fechaISO(o.fecha_vencimiento)}</strong><small>${escapar(INSTRUMENTOS[o.instrumento] || '')} · ${escapar(codigoInv(c))}</small></span><b>${montoTxt(o.moneda, o.monto)}</b></li>`; }).join('')}</ul>`
+            : '<p class="muted">Ningún título valor vence en los próximos 120 días.</p>'}
+        </section>
+      </div>
+    </div>`;
+}
+
 
 // ---------------- Herramientas comerciales: simulador de renta fija (solo equipo) ----------------
 const SIM_GUARDADO = 'gf_simulador';
@@ -849,12 +1021,11 @@ function milesTxt(v) {
 }
 const pct = (x, d = 2) => `${(x * 100).toLocaleString('es-PE', { minimumFractionDigits: d, maximumFractionDigits: d })} %`;
 function vistaSimulador(usuario) {
-  const acciones = `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}`;
   const hoy = new Date(); const hoyISO = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
   let p = { nombre: '', tipo: 'pn_domiciliada', producto: 'icp', moneda: 'PEN', monto: '100000', plazo: '12', frecuencia: 'mensual', emision: hoyISO, tasa: '10' };
   try { p = { ...p, ...JSON.parse(sessionStorage.getItem(SIM_GUARDADO) || '{}') }; } catch { /* sin datos previos */ }
   const opts = (o, v) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${escapar(l)}</option>`).join('');
-  marco(`${pestanasAdmin('herramientas')}
+  marcoAdmin('herramientas', `
     <div class="lista-cab"><div><h1>Simulador de renta fija</h1><p class="muted">ICP y bonos · tasa nominal, mes de 30 días y año de 360 días · cupones iguales los días 25</p></div></div>
     <form class="tarjeta sim-form" id="f-sim" autocomplete="off">
       <div class="grid">
@@ -869,8 +1040,7 @@ function vistaSimulador(usuario) {
         <div class="campo w3"><label class="label" for="s-tasa">Tasa nominal anual (%)</label><input id="s-tasa" name="tasa" type="number" min="0" max="100" step="0.01" value="${escapar(p.tasa)}" required></div>
       </div>
     </form>
-    <div id="sim-res"></div>`, { subtitulo: 'Panel interno', acciones });
-  enlazarSalir();
+    <div id="sim-res"></div>`, usuario);
   const f = $('#f-sim');
   const pintarPlazos = () => {
     const sel = $('#s-plazo'); const actual = sel.value || p.plazo;
@@ -980,14 +1150,12 @@ function dialogoOperacion(c, op = null) {
 }
 
 async function vistaOperacionesAdmin(usuario, fichaId) {
-  const acciones = `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}`;
   if (!fichaId) {
-    marco(`${pestanasAdmin('operaciones')}
+    marcoAdmin('operaciones', `
       <div class="lista-cab"><h1>Operaciones</h1><div class="lista-acc"><input type="search" id="buscar" placeholder="Buscar cliente por nombre o documento" autofocus></div></div>
       <p class="muted ope-intro">Cada operación es un título valor emitido al cliente. Busca al cliente y vincúlalo a su inversión individual (GF01) o a una mancomunada (GF02).</p>
       <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cliente</th><th>Documento</th><th>Inversiones</th><th>Títulos valor</th></tr></thead><tbody id="filas"><tr><td colspan="4">Cargando…</td></tr></tbody></table></div>`,
-    { subtitulo: 'Panel interno', acciones });
-    enlazarSalir();
+    usuario);
     let fichas = []; let cuentas = []; let ops = [];
     try { [fichas, cuentas, ops] = await Promise.all([listarFichas(), listarCuentas(), listarOperaciones()]); } catch (err) { aviso(err.message, 'error'); }
     fichas = fichas.filter((f) => f.estado !== 'borrador');
@@ -1006,8 +1174,7 @@ async function vistaOperacionesAdmin(usuario, fichaId) {
     $('#filas').onclick = (e) => { const tr = e.target.closest('[data-ir]'); if (tr && !e.target.closest('a')) location.hash = `#/admin/operaciones/${tr.dataset.ir}`; };
     return;
   }
-  marco(`${pestanasAdmin('operaciones')}<div id="ope"><p>Cargando…</p></div>`, { subtitulo: 'Panel interno', acciones });
-  enlazarSalir();
+  marcoAdmin('operaciones', '<div id="ope"><p>Cargando…</p></div>', usuario);
   let f; let cuentas = []; let ops = [];
   try { [f, cuentas, ops] = await Promise.all([obtenerFicha(fichaId), listarCuentas(), listarOperaciones()]); } catch (err) { aviso(err.message, 'error'); return; }
   if (!f) { location.hash = '#/admin/operaciones'; return; }
@@ -1053,11 +1220,10 @@ async function vistaOperacionesAdmin(usuario, fichaId) {
 
 const ESTADOS_ACT = { por_revisar: 'Por revisar', revisada: 'Revisada', observada: 'Observada' };
 async function vistaActualizacionesAdmin(usuario) {
-  marco(`${pestanasAdmin('actualizaciones')}
+  marcoAdmin('actualizaciones', `
     <div class="lista-cab"><h1>Actualizaciones de datos</h1></div>
     <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cliente</th><th>Cambios</th><th>Estado</th><th>Fecha</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>`,
-  { subtitulo: 'Panel interno', acciones: `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}` });
-  enlazarSalir();
+  usuario);
   let acts = [];
   try { acts = await listarActualizaciones(); } catch (err) { aviso(err.message, 'error'); }
   $('#filas').innerHTML = acts.length ? acts.map((a) => `
@@ -1079,11 +1245,10 @@ async function vistaActualizacionesAdmin(usuario) {
 }
 
 async function vistaCuentasAdmin(usuario) {
-  marco(`${pestanasAdmin('cuentas')}
+  marcoAdmin('cuentas', `
     <div class="lista-cab"><h1>Inversiones</h1></div>
     <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Inversión</th><th>Titulares</th><th>Estado</th><th>Abierta</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>`,
-  { subtitulo: 'Panel interno', acciones: `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}` });
-  enlazarSalir();
+  usuario);
   let cuentas = [];
   let cambios = [];
   let ops = [];
@@ -1114,6 +1279,202 @@ async function vistaCuentasAdmin(usuario) {
   };
 }
 
+// ---------------- Prospectos de la web (formulario "Conversar con un asesor") ----------------
+const ESTADOS_PROSPECTO = { nuevo: 'Nuevo', contactado: 'Contactado', cita_agendada: 'Cita agendada', inscrito: 'Inscrito', descartado: 'Descartado' };
+const RANGOS_PROSPECTO = {
+  PEN_MENOS_35K: 'Menos de S/ 35,000', PEN_35K_100K: 'S/ 35,000 – 100,000', PEN_100K_MAS: 'S/ 100,000 a más',
+  USD_MENOS_10K: 'Menos de US$ 10,000', USD_10K_30K: 'US$ 10,000 – 30,000', USD_30K_MAS: 'US$ 30,000 a más',
+};
+async function vistaProspectosAdmin(usuario, filtro) {
+  marcoAdmin('prospectos', `
+    <div class="lista-cab"><div><h1>Prospectos de la web</h1><p class="muted">Personas que dejaron sus datos en "Conversar con un asesor" antes de abrir WhatsApp.</p></div>
+      <div class="lista-acc"><input type="search" id="buscar" placeholder="Buscar por nombre, documento o celular"><button class="btn btn-sec" id="x-csv">Exportar</button></div></div>
+    <div id="chips"></div>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Fecha</th><th>Prospecto</th><th>Contacto</th><th>Monto referencial</th><th>Estado</th><th>Notas</th></tr></thead><tbody id="filas"><tr><td colspan="6">Cargando…</td></tr></tbody></table></div>`, usuario);
+  let l = [];
+  try { l = await listarProspectos(); } catch (err) { aviso(err.message, 'error'); }
+  registrarActividad('lista_vista', 'prospectos');
+  const pintar = () => {
+    const q = $('#buscar').value.trim().toLowerCase();
+    $('#chips').innerHTML = chipsFiltro([['', 'Todos', l.length], ...Object.entries(ESTADOS_PROSPECTO).map(([v, t]) => [v, t, l.filter((p) => p.estado === v).length]).filter(([v, , n]) => n || v === filtro)], filtro, '#/admin/prospectos');
+    const v = l.filter((p) => (!filtro || p.estado === filtro) && (!q || [p.nombre, p.numero_documento, p.celular, p.email].some((x) => (x || '').toLowerCase().includes(q))));
+    $('#filas').innerHTML = v.length ? v.map((p) => {
+      const wa = String(p.celular || '').replace(/\D/g, '');
+      return `<tr>
+        <td>${fechaHora(p.created_at)}<div class="muted">${haceTxt(p.created_at)}</div></td>
+        <td><strong>${escapar(p.nombre || '(sin nombre)')}</strong><div class="muted">${escapar([p.tipo_documento, p.numero_documento].filter(Boolean).join(' '))}</div></td>
+        <td>${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">${escapar(p.celular)}</a>` : '—'}${p.email ? `<div><a href="mailto:${escapar(p.email)}" class="muted">${escapar(p.email)}</a></div>` : ''}</td>
+        <td>${escapar(RANGOS_PROSPECTO[p.monto_rango] || p.monto_rango || '—')}</td>
+        <td><select data-estado="${escapar(p.id)}" aria-label="Estado del prospecto">${Object.entries(ESTADOS_PROSPECTO).map(([k, t]) => `<option value="${k}" ${k === p.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+        <td><textarea data-notas="${escapar(p.id)}" rows="1" class="nota-linea" placeholder="Agregar nota" aria-label="Notas">${escapar(p.notas || '')}</textarea></td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="6" class="muted">${l.length ? 'No hay prospectos que coincidan.' : 'Todavía nadie ha dejado sus datos en la web.'}</td></tr>`;
+  };
+  pintar();
+  $('#buscar').oninput = pintar;
+  $('#filas').onchange = async (e) => {
+    const s = e.target.closest('[data-estado]'); const n = e.target.closest('[data-notas]');
+    try {
+      if (s) { await actualizarProspecto(s.dataset.estado, { estado: s.value }); l.find((x) => x.id === s.dataset.estado).estado = s.value; registrarActividad('prospecto_actualizado', `${ESTADOS_PROSPECTO[s.value]}`); aviso('Estado actualizado'); olvidarDatosAdmin(); pintar(); }
+      if (n) { await actualizarProspecto(n.dataset.notas, { notas: n.value }); l.find((x) => x.id === n.dataset.notas).notas = n.value; aviso('Nota guardada'); }
+    } catch (err) { aviso(err.message, 'error'); }
+  };
+  $('#x-csv').onclick = () => {
+    descargarCSV(`Prospectos_${new Date().toISOString().slice(0, 10)}.csv`, ['Fecha', 'Nombre', 'Tipo de documento', 'N° de documento', 'Celular', 'Correo', 'Moneda', 'Monto referencial', 'Estado', 'Notas'],
+      l.map((p) => [fechaHora(p.created_at), p.nombre, p.tipo_documento, p.numero_documento, p.celular, p.email, p.moneda, RANGOS_PROSPECTO[p.monto_rango] || p.monto_rango, ESTADOS_PROSPECTO[p.estado], p.notas]));
+    registrarActividad('reporte_exportado', 'prospectos');
+  };
+}
+
+// ---------------- Libro de reclamaciones ----------------
+const ESTADOS_RECLAMO = { recibido: 'Recibido', en_atencion: 'En atención', respondido: 'Respondido' };
+const ETQ_RECLAMO = { recibido: 'enviada', en_atencion: 'en_firma', respondido: 'firmada' };
+function dialogoReclamo(r) {
+  return new Promise((resolver) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-legal dlg-operacion';
+    const fila = (k, v) => (v ? `<div class="rec-dato"><dt>${escapar(k)}</dt><dd>${escapar(v)}</dd></div>` : '');
+    dlg.innerHTML = `<form class="dlg-cuerpo" id="f-rec">
+      <span class="eyebrow">Hoja ${escapar(r.codigo)}${r.numero ? ` · N° ${escapar(r.numero)}` : ''}</span>
+      <h2>${r.tipo === 'queja' ? 'Queja' : 'Reclamo'} de ${escapar(`${r.nombres} ${r.apellidos}`)}</h2>
+      <p class="muted">Recibido el ${fechaHora(r.created_at)} (${haceTxt(r.created_at).toLowerCase()})</p>
+      <dl class="rec-datos">
+        ${fila('Documento', `${r.tipo_documento} ${r.numero_documento}`)}${fila('Correo', r.email)}${fila('Teléfono', r.telefono)}
+        ${fila('Domicilio', [r.direccion, r.distrito, r.provincia, r.departamento].filter(Boolean).join(', '))}
+        ${r.menor_edad ? fila('Padre, madre o apoderado', r.apoderado) : ''}
+        ${fila('Bien contratado', r.producto === 'servicio' ? 'Servicio' : 'Producto')}${fila('Fecha del hecho', fechaISO(r.fecha_hecho))}
+        ${r.monto ? fila('Monto reclamado', montoTxt(r.moneda || 'PEN', r.monto)) : ''}
+        ${fila('Descripción', r.descripcion)}${fila('Detalle', r.detalle)}${fila('Pedido del consumidor', r.pedido)}
+      </dl>
+      <div class="grid">
+        <div class="campo w6"><label class="label" for="r-estado">Estado</label><select id="r-estado" name="estado">${Object.entries(ESTADOS_RECLAMO).map(([k, t]) => `<option value="${k}" ${k === r.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+        <div class="campo w6"><label class="label" for="r-fecha">Fecha de respuesta</label><input id="r-fecha" type="date" name="fecha_respuesta" value="${escapar(r.fecha_respuesta || '')}"></div>
+        <div class="campo w12"><label class="label" for="r-resp">Observaciones y acciones adoptadas</label><textarea id="r-resp" name="respuesta" rows="4">${escapar(r.respuesta || '')}</textarea></div>
+      </div>
+      <p class="cod-error" id="rec-error" hidden></p>
+    </form>
+    <div class="dlg-pie"><button type="button" class="btn btn-sec" data-cancelar>Cerrar</button><button type="button" class="btn btn-pri" data-guardar>Guardar</button></div>`;
+    document.body.append(dlg);
+    const cerrar = (v) => { dlg.close(); dlg.remove(); resolver(v); };
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(false); });
+    $('#r-estado', dlg).onchange = (e) => { if (e.target.value === 'respondido' && !$('#r-fecha', dlg).value) $('#r-fecha', dlg).value = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }); };
+    dlg.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-cancelar]')) return cerrar(false);
+      const b = e.target.closest('[data-guardar]'); if (!b) return;
+      const datos = Object.fromEntries(new FormData($('#f-rec', dlg)));
+      if (datos.estado === 'respondido' && !datos.respuesta.trim()) { const el = $('#rec-error', dlg); el.textContent = 'Escribe la respuesta antes de marcarlo como respondido.'; el.hidden = false; return; }
+      b.disabled = true;
+      try { await responderReclamo(r.id, datos); registrarActividad('reclamo_actualizado', `${r.codigo}: ${ESTADOS_RECLAMO[datos.estado]}`); cerrar(true); } catch (err) {
+        const el = $('#rec-error', dlg); el.textContent = err.message; el.hidden = false; b.disabled = false;
+      }
+    });
+    dlg.showModal();
+  });
+}
+async function vistaReclamosAdmin(usuario, filtro) {
+  marcoAdmin('reclamos', `
+    <div class="lista-cab"><div><h1>Libro de reclamaciones</h1><p class="muted">Hojas recibidas desde la web. Abre cada una para registrar la respuesta.</p></div>
+      <div class="lista-acc"><input type="search" id="buscar" placeholder="Buscar por código, nombre o documento"></div></div>
+    <div id="chips"></div>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Hoja</th><th>Consumidor</th><th>Tipo</th><th>Recibido</th><th>Estado</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="6">Cargando…</td></tr></tbody></table></div>`, usuario);
+  let l = [];
+  try { l = await listarReclamos(); } catch (err) { aviso(err.message, 'error'); }
+  registrarActividad('lista_vista', 'reclamos');
+  const pintar = () => {
+    const q = $('#buscar').value.trim().toLowerCase();
+    $('#chips').innerHTML = chipsFiltro([['', 'Todos', l.length], ...Object.entries(ESTADOS_RECLAMO).map(([v, t]) => [v, t, l.filter((r) => r.estado === v).length])], filtro, '#/admin/reclamos');
+    const v = l.filter((r) => (!filtro || r.estado === filtro) && (!q || [r.codigo, r.nombres, r.apellidos, r.numero_documento].some((x) => (x || '').toLowerCase().includes(q))));
+    $('#filas').innerHTML = v.length ? v.map((r) => `<tr class="fila-link" data-abrir="${escapar(r.id)}">
+        <td><strong>${escapar(r.codigo)}</strong></td>
+        <td><strong>${escapar(`${r.apellidos} ${r.nombres}`)}</strong><div class="muted">${escapar(`${r.tipo_documento} ${r.numero_documento}`)}</div></td>
+        <td>${r.tipo === 'queja' ? 'Queja' : 'Reclamo'}</td>
+        <td>${fechaISO(r.created_at.slice(0, 10))}<div class="muted">${r.estado === 'respondido' ? `Respondido ${fechaISO(r.fecha_respuesta)}` : haceTxt(r.created_at)}</div></td>
+        <td><span class="estado e-${ETQ_RECLAMO[r.estado]}">${ESTADOS_RECLAMO[r.estado] || r.estado}</span></td>
+        <td class="der"><button class="btn btn-link" data-abrir="${escapar(r.id)}">Abrir</button></td></tr>`).join('')
+      : `<tr><td colspan="6" class="muted">${l.length ? 'No hay hojas que coincidan.' : 'No hay reclamos registrados.'}</td></tr>`;
+  };
+  pintar();
+  $('#buscar').oninput = pintar;
+  $('#filas').onclick = async (e) => {
+    const tr = e.target.closest('[data-abrir]'); if (!tr) return;
+    const r = l.find((x) => x.id === tr.dataset.abrir);
+    registrarActividad('reclamo_visto', r.codigo);
+    if (await dialogoReclamo(r)) { aviso('Reclamo actualizado'); olvidarDatosAdmin(); vistaReclamosAdmin(usuario, filtro); }
+  };
+}
+
+// ---------------- Equipo con acceso ----------------
+async function vistaEquipoAdmin(usuario) {
+  marcoAdmin('equipo', `
+    <div class="lista-cab"><div><h1>Equipo con acceso</h1><p class="muted">Quién puede entrar a la intranet. Revisa esta lista al menos cada seis meses.</p></div></div>
+    <div id="eq-revision" class="ini-aviso"><p>Cargando…</p></div>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Persona</th><th>Último ingreso</th><th>Desde</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="4">Cargando…</td></tr></tbody></table></div>
+    <form class="tarjeta eq-form" id="f-eq">
+      <h2>Dar acceso</h2>
+      <p class="muted">La persona debe tener un usuario creado en Supabase (Authentication → Users) con su correo de trabajo.</p>
+      <div class="grid">
+        <div class="campo w6"><label class="label" for="eq-email">Correo</label><input id="eq-email" type="email" required></div>
+        <div class="campo w6"><label class="label" for="eq-nombre">Nombre <span class="opcional">(opcional)</span></label><input id="eq-nombre"></div>
+      </div>
+      <button class="btn btn-pri">Dar acceso</button>
+    </form>`, usuario);
+  let equipo = []; let revision = null;
+  const pintarRevision = () => {
+    const vencida = !revision || diasDesde(revision) > 180;
+    $('#eq-revision').className = `ini-aviso${vencida ? '' : ' ok'}`;
+    $('#eq-revision').innerHTML = `<p><strong>Revisión de accesos.</strong> ${revision ? `La última fue el ${fechaHora(revision)}.` : 'Todavía no se ha registrado una revisión.'}${vencida ? ' Toca revisar quién tiene acceso.' : ''}</p><button class="btn btn-sec" id="b-revision">Registrar revisión de hoy</button>`;
+    $('#b-revision').onclick = async () => { await registrarActividad('revision_accesos', `${equipo.length} persona(s) con acceso`); revision = new Date().toISOString(); olvidarDatosAdmin(); pintarRevision(); aviso('Revisión registrada'); };
+  };
+  try { [equipo, revision] = await Promise.all([listarEquipo(), ultimaRevisionAccesos()]); } catch (err) {
+    $('#eq-revision').innerHTML = `<p>${escapar(err.message)}</p>`;
+    $('#filas').innerHTML = '<tr><td colspan="4" class="muted">No se pudo leer el equipo.</td></tr>';
+    return;
+  }
+  pintarRevision();
+  $('#filas').innerHTML = equipo.map((p) => `<tr>
+    <td><strong>${escapar(p.nombre || p.email)}</strong>${p.nombre ? `<div class="muted">${escapar(p.email)}</div>` : ''}${p.email === usuario.email ? ' <span class="chip">Tú</span>' : ''}</td>
+    <td>${p.ultimo_ingreso ? fechaHora(p.ultimo_ingreso) : '<span class="muted">Sin ingresos</span>'}</td>
+    <td>${p.desde ? fechaCorta(p.desde) : '—'}</td>
+    <td class="der">${p.email === usuario.email ? '' : `<button class="btn btn-link btn-peligro" data-retirar="${escapar(p.user_id)}">Retirar acceso</button>`}</td></tr>`).join('');
+  $('#filas').onclick = async (e) => {
+    const b = e.target.closest('[data-retirar]'); if (!b) return;
+    const p = equipo.find((x) => x.user_id === b.dataset.retirar);
+    if (!(await confirmar({ titulo: 'Retirar acceso', texto: `${p.email} ya no podrá entrar a la intranet. Su usuario no se borra y puedes volver a darle acceso cuando quieras.`, boton: 'Retirar acceso' }))) return;
+    try { await retirarAccesoEquipo(p.user_id); aviso('Acceso retirado'); vistaEquipoAdmin(usuario); } catch (err) { aviso(err.message, 'error'); }
+  };
+  $('#f-eq').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await darAccesoEquipo($('#eq-email').value.trim(), $('#eq-nombre').value.trim()); aviso('Acceso otorgado'); vistaEquipoAdmin(usuario); } catch (err) { aviso(err.message, 'error'); }
+  };
+}
+
+// ---------------- Registro de actividad ----------------
+const ACCIONES = {
+  ingreso: 'Ingreso', salida: 'Salida', sesion_vencida: 'Sesión cerrada por inactividad', lista_vista: 'Lista vista', ficha_vista: 'Ficha vista',
+  ficha_estado: 'Estado de ficha', ficha_guardada: 'Ficha guardada', pdf_descargado: 'PDF descargado', reporte_exportado: 'Reporte exportado',
+  prospecto_actualizado: 'Prospecto actualizado', reclamo_visto: 'Reclamo visto', reclamo_actualizado: 'Reclamo actualizado',
+  revision_accesos: 'Revisión de accesos', acceso_otorgado: 'Acceso otorgado', acceso_retirado: 'Acceso retirado',
+};
+async function vistaActividadAdmin(usuario, filtro) {
+  marcoAdmin('actividad', `
+    <div class="lista-cab"><div><h1>Registro de actividad</h1><p class="muted">Quién entró, qué fichas vio o descargó y qué cambió. Los registros no se pueden editar ni borrar. Se muestran los últimos 300.</p></div>
+      <div class="lista-acc"><input type="search" id="buscar" placeholder="Buscar por usuario o detalle"></div></div>
+    <div id="chips"></div>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead><tbody id="filas"><tr><td colspan="4">Cargando…</td></tr></tbody></table></div>`, usuario);
+  let l = [];
+  try { l = await listarActividad(); } catch (err) { $('#filas').innerHTML = `<tr><td colspan="4" class="muted">${escapar(err.message)}</td></tr>`; return; }
+  const pintar = () => {
+    const q = $('#buscar').value.trim().toLowerCase();
+    const tipos = [...new Set(l.map((x) => x.accion))];
+    $('#chips').innerHTML = chipsFiltro([['', 'Todas', l.length], ...tipos.map((t) => [t, ACCIONES[t] || t, l.filter((x) => x.accion === t).length])], filtro, '#/admin/actividad');
+    const v = l.filter((x) => (!filtro || x.accion === filtro) && (!q || [x.email, x.detalle].some((y) => (y || '').toLowerCase().includes(q))));
+    $('#filas').innerHTML = v.length ? v.map((x) => `<tr><td>${fechaHora(x.created_at)}</td><td>${escapar(x.email || '')}</td><td>${escapar(ACCIONES[x.accion] || x.accion)}</td><td>${escapar(x.detalle || '')}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="muted">Todavía no hay actividad registrada.</td></tr>';
+  };
+  pintar();
+  $('#buscar').oninput = pintar;
+}
+
 function vistaLogin() {
   // Mismo estilo que el ingreso de inversionistas: fondo azul con imagen y formulario centrado.
   marco(`
@@ -1139,76 +1500,119 @@ function vistaLogin() {
   document.body.classList.add('modo-flujo', 'modo-acceso');
   $('#login').onsubmit = async (e) => {
     e.preventDefault();
-    try { await ingresar($('#em').value, $('#pw').value); router(); } catch (err) { aviso(err.message, 'error'); }
+    try { await ingresar($('#em').value, $('#pw').value); registrarActividad('ingreso'); router(); } catch (err) { aviso(err.message, 'error'); }
   };
 }
 
-async function vistaLista(usuario) {
-  marco(`${pestanasAdmin('fichas')}
+async function vistaLista(usuario, filtro) {
+  marcoAdmin('fichas', `
     <div class="lista-cab">
-      <h1>Fichas de clientes</h1>
+      <div><h1>Fichas de clientes</h1><p class="muted">Persona natural. Abre una ficha para revisarla y avanzarla.</p></div>
       <div class="lista-acc">
-        <input type="search" id="buscar" placeholder="Buscar por nombre o documento">
         <button class="btn btn-sec" id="x-crs">Exportar CRS</button>
         <button class="btn btn-sec" id="x-ubo">Exportar UBO</button>
-        <a class="btn btn-pri" href="#/admin/nueva">Nueva ficha</a>
+        <a class="btn btn-pri" href="#/admin/nueva">${ICO.mas} Nueva ficha</a>
       </div>
     </div>
-    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cliente</th><th>Documento</th><th>Estado</th><th>Actualizado</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>`,
-  { subtitulo: 'Panel interno', acciones: `<span class="usuario">${escapar(usuario.email)}</span>${MODO_DEMO ? '' : '<button class="btn btn-link" id="b-salir">Salir</button>'}` });
-  const bs = $('#b-salir'); if (bs) bs.onclick = async () => { await salir(); router(); };
-
+    <div class="filtros-fila"><div id="chips"></div><input type="search" id="buscar" placeholder="Buscar por nombre, documento o folio"></div>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cliente</th><th>Documento</th><th>Folio</th><th>Estado</th><th>Actualizada</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="6">Cargando…</td></tr></tbody></table></div>
+    <p class="muted tabla-pie" id="total"></p>`,
+  usuario);
   let fichas = [];
   try { fichas = await listarFichas(); } catch (err) { aviso(err.message, 'error'); }
+  registrarActividad('lista_vista', 'fichas');
   const pintar = () => {
     const q = $('#buscar').value.trim().toLowerCase();
-    const l = fichas.filter((f) => !q || `${f.nombre_completo} ${f.numero_documento} ${f.folio || ''}`.toLowerCase().includes(q));
+    $('#chips').innerHTML = chipsFiltro([['', 'Todas', fichas.length], ...ESTADOS.map((e) => [e.value, e.label, fichas.filter((f) => f.estado === e.value).length]).filter(([v, , n]) => n || v === filtro)], filtro, '#/admin/fichas');
+    const l = fichas.filter((f) => (!filtro || f.estado === filtro) && (!q || `${f.nombre_completo} ${f.numero_documento} ${f.folio || ''} ${f.email || ''}`.toLowerCase().includes(q)));
     $('#filas').innerHTML = l.length ? l.map((f) => `
-      <tr>
+      <tr class="fila-link" data-ir="${escapar(f.id)}">
         <td><a href="#/admin/${f.id}">${escapar(f.nombre_completo || '(sin nombre)')}</a><div class="muted">${escapar(f.email || '')}</div></td>
-        <td>${escapar([f.tipo_documento, f.numero_documento].filter(Boolean).join(' '))}${f.folio ? `<div class="muted">Folio ${escapar(f.folio)}</div>` : ''}</td>
+        <td>${escapar([f.tipo_documento, f.numero_documento].filter(Boolean).join(' '))}</td>
+        <td>${f.folio ? `<strong>${escapar(f.folio)}</strong>` : '<span class="muted">—</span>'}</td>
         <td><span class="estado e-${escapar(f.estado)}">${escapar(etqEstado(f.estado))}</span></td>
-        <td>${new Date(f.updated_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })}</td>
+        <td>${fechaHora(f.updated_at)}</td>
         <td class="der"><button class="btn btn-link" data-pdf="${f.id}">PDF</button></td>
-      </tr>`).join('') : '<tr><td colspan="5" class="muted">No hay fichas todavía.</td></tr>';
+      </tr>`).join('') : `<tr><td colspan="6" class="muted">${fichas.length ? 'No hay fichas que coincidan.' : 'No hay fichas todavía.'}</td></tr>`;
+    $('#total').textContent = `${l.length} ${l.length === 1 ? 'ficha' : 'fichas'}`;
   };
   pintar();
   $('#buscar').oninput = pintar;
   $('#filas').onclick = async (e) => {
-    const id = e.target.dataset.pdf; if (!id) return;
+    const id = e.target.dataset.pdf;
+    if (!id) { const tr = e.target.closest('[data-ir]'); if (tr && !e.target.closest('a, button')) location.hash = `#/admin/${tr.dataset.ir}`; return; }
     const f = fichas.find((x) => x.id === id);
+    registrarActividad('pdf_descargado', `Ficha ${f.folio || f.nombre_completo}`);
     (await pdf()).descargarPDF(f.datos, { id, folio: f.folio, interno: true, estado: etqEstado(f.estado) });
   };
   const hoy = new Date().toISOString().slice(0, 10);
-  $('#x-crs').onclick = () => descargarCSV(`Reporte_CRS_${hoy}.csv`, COLUMNAS_CRS, filasCRS(fichas));
-  $('#x-ubo').onclick = () => descargarCSV(`Reporte_UBO_${hoy}.csv`, COLUMNAS_UBO, filasUBO(fichas));
+  $('#x-crs').onclick = () => { registrarActividad('reporte_exportado', 'CRS'); descargarCSV(`Reporte_CRS_${hoy}.csv`, COLUMNAS_CRS, filasCRS(fichas)); };
+  $('#x-ubo').onclick = () => { registrarActividad('reporte_exportado', 'UBO'); descargarCSV(`Reporte_UBO_${hoy}.csv`, COLUMNAS_UBO, filasUBO(fichas)); };
 }
 
-async function vistaEditor(id) {
+// Avance de la ficha: los pasos y lo que toca hacer en cada estado.
+const PASOS_FICHA = [['enviada', 'Recibida'], ['revision', 'En revisión'], ['aprobada', 'Aprobada'], ['en_firma', 'En firma'], ['firmada', 'Firmada']];
+const AVANCE_FICHA = {
+  borrador: ['Borrador interno. Complétalo y guárdalo para que entre a revisión.', []],
+  enviada: ['El cliente envió su ficha y espera la revisión.', [['revision', 'Empezar revisión', 'pri']]],
+  revision: ['En revisión. Apruébala si todo está conforme u obsérvala si hay algo por corregir.', [['observada', 'Observar', 'sec'], ['aprobada', 'Aprobar', 'pri']]],
+  observada: ['Observada. El asesor(a) a cargo coordina con el cliente la corrección de sus datos.', [['revision', 'Volver a revisión', 'pri']]],
+  aprobada: ['Aprobada. El siguiente paso es enviarla a firma por Keynua.', [['firma', 'Enviar a firma (Keynua)', 'pri']]],
+  en_firma: ['Enviada a firma por Keynua. Pasará a Firmada cuando el cliente firme.', []],
+  firmada: ['Firmada. El cliente quedó registrado.', []],
+};
+function htmlAvance(estado) {
+  const idx = estado === 'observada' ? 1 : PASOS_FICHA.findIndex(([v]) => v === estado);
+  const [txt, acciones] = AVANCE_FICHA[estado] || ['', []];
+  return `<ol class="avance">${PASOS_FICHA.map(([, l], i) => `<li class="${i < idx || estado === 'firmada' ? 'hecho' : i === idx ? (estado === 'observada' ? 'actual observada' : 'actual') : ''}"><span>${i < idx || estado === 'firmada' ? '✓' : i + 1}</span>${i === 1 && estado === 'observada' ? 'Observada' : escapar(l)}</li>`).join('')}</ol>
+    <div class="avance-pie"><p>${escapar(txt)}</p><div>${acciones.map(([v, l, t]) => `<button type="button" class="btn btn-${t}" data-paso="${v}">${escapar(l)}</button>`).join('')}</div></div>`;
+}
+
+async function vistaEditor(id, usuario) {
   let registro = null;
   if (id) {
     try { registro = await obtenerFicha(id); } catch (err) { aviso(err.message, 'error'); }
-    if (!registro) { location.hash = '#/admin'; return; }
+    if (!registro) { location.hash = '#/admin/fichas'; return; }
+    registrarActividad('ficha_vista', `${registro.folio || ''} ${registro.nombre_completo || ''}`.trim());
   }
-  marco(`
+  marcoAdmin('fichas', `
     <div class="lista-cab">
-      <div><a href="#/admin" class="volver">← Fichas</a><h1 id="tit">${escapar(registro?.nombre_completo || 'Nueva ficha')}</h1>${registro?.folio ? `<p class="muted">Folio ${escapar(registro.folio)}</p>` : ''}</div>
+      <div><a href="#/admin/fichas" class="volver">← Fichas</a><h1 id="tit">${escapar(registro?.nombre_completo || 'Nueva ficha')}</h1>${registro ? `<p class="muted">${escapar([registro.tipo_documento, registro.numero_documento].filter(Boolean).join(' '))}${registro.folio ? ` · Folio ${escapar(registro.folio)}` : ''} · recibida el ${fechaCorta(registro.created_at)}</p>` : ''}</div>
       <div class="lista-acc">
         <label class="estado-sel">Estado <select id="estado">${ESTADOS.map((e) => `<option value="${e.value}">${e.label}</option>`).join('')}</select></label>
       </div>
     </div>
+    ${registro ? '<section class="tarjeta-avance" id="avance"></section>' : ''}
     <section id="versiones" class="versiones" hidden></section>
     <form id="ficha" novalidate></form>
     <div class="barra"><div class="barra-in">
       <button type="button" class="btn btn-sec" id="b-pdf">Descargar PDF</button>
       ${id ? '<button type="button" class="btn btn-sec" id="b-firma">Enviar a firma (Keynua)</button>' : ''}
       <button type="button" class="btn btn-pri" id="b-guardar">Guardar</button>
-    </div></div>`, { subtitulo: 'Panel interno' });
+    </div></div>`, usuario);
 
   const form = crearFormulario($('#ficha'), { interno: true });
   if (registro) form.cargar(await enlacesArchivos(structuredClone(registro.datos)));
   if (registro) pintarVersiones(registro);
   $('#estado').value = registro?.estado || 'borrador';
+  // Botones del avance: guardan la ficha con el nuevo estado (y los cambios que se hayan hecho).
+  const pintarAvance = (estado) => { const a = $('#avance'); if (a) a.innerHTML = htmlAvance(estado); };
+  pintarAvance(registro?.estado);
+  const av = $('#avance');
+  if (av) av.onclick = async (e) => {
+    const b = e.target.closest('[data-paso]'); if (!b) return;
+    const nuevo = b.dataset.paso;
+    if (nuevo === 'firma') { $('#b-firma')?.click(); return; }
+    if (nuevo === 'aprobada') { const er = form.validar(); if (er.length) { aviso(`Faltan ${er.length} campo(s) para aprobarla`, 'error'); return; } }
+    if (nuevo === 'observada' && !(await confirmar({ titulo: 'Observar ficha', texto: 'La ficha quedará observada. Coordina con el cliente qué datos debe corregir.', boton: 'Observar' }))) return;
+    b.disabled = true;
+    try {
+      await guardarFicha(id, form.datos, nuevo, form.archivos);
+      $('#estado').value = nuevo; pintarAvance(nuevo); olvidarDatosAdmin();
+      registrarActividad('ficha_estado', `${registro.folio || registro.nombre_completo}: ${etqEstado(nuevo)}`);
+      aviso(`Ficha ${etqEstado(nuevo).toLowerCase()}`);
+    } catch (err) { aviso(`No se pudo guardar: ${err.message}`, 'error'); b.disabled = false; }
+  };
 
   $('#b-guardar').onclick = async (e) => {
     const estado = $('#estado').value;
@@ -1220,8 +1624,10 @@ async function vistaEditor(id) {
     e.target.disabled = true;
     try {
       const r = await guardarFicha(id, form.datos, estado, form.archivos);
-      aviso('Ficha guardada');
+      aviso('Ficha guardada'); olvidarDatosAdmin();
+      registrarActividad('ficha_guardada', `${registro?.folio || nombreCompleto(form.datos)}: ${etqEstado(estado)}`);
       if (!id) { location.hash = `#/admin/${r.id}`; return; }
+      pintarAvance(estado);
       $('#tit').textContent = nombreCompleto(form.datos) || 'Ficha';
     } catch (err) { aviso(`No se pudo guardar: ${err.message}`, 'error'); }
     e.target.disabled = false;
@@ -1237,7 +1643,7 @@ async function vistaEditor(id) {
       const blob = await (await pdf()).pdfBlob(form.datos, { id, estado: 'Para firma' });
       const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
       await enviarAFirma(id, b64);
-      $('#estado').value = 'en_firma';
+      $('#estado').value = 'en_firma'; pintarAvance('en_firma'); olvidarDatosAdmin();
       aviso(`Enviada a firma. Keynua escribirá a ${form.datos.email}`);
     } catch (err) { aviso(`No se pudo enviar a firma: ${err.message}`, 'error'); }
     bf.disabled = false; bf.textContent = 'Enviar a firma (Keynua)';
@@ -1245,6 +1651,7 @@ async function vistaEditor(id) {
   $('#b-pdf').onclick = async () => {
     const incompletos = validar(form.datos, { interno: false }).length;
     if (incompletos) aviso(`El PDF sale con ${incompletos} campo(s) pendientes`, 'error');
+    registrarActividad('pdf_descargado', `Ficha ${registro?.folio || nombreCompleto(form.datos)}`);
     (await pdf()).descargarPDF(form.datos, { id, folio: registro?.folio, interno: true, estado: etqEstado($('#estado').value) });
   };
 }
@@ -1289,7 +1696,7 @@ async function pintarVersiones(registro) {
 
 // ---------------- Router ----------------
 function router() {
-  document.body.classList.remove('modo-flujo', 'modo-acceso', 'modo-plataforma', 'modo-actualizar');
+  document.body.classList.remove('modo-flujo', 'modo-acceso', 'modo-plataforma', 'modo-actualizar', 'modo-admin');
   const ruta = location.hash.replace(/^#/, '') || '/';
   window.scrollTo(0, 0);
   const legales = ['/terminos', '/privacidad', '/declaracion', '/nueva-clave'];
