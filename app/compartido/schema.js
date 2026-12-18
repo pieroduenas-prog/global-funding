@@ -6,7 +6,7 @@
 
 import { provinciasDe, distritosDe } from './catalogos.js';
 import { validarCelular } from './prefijos.js';
-import { PAISES, NACIONALIDADES, DEPARTAMENTOS_PE, TIPOS_DOC, SI_NO, BANCOS, MONEDAS, MONEDA_FONDO } from './catalogos.js';
+import { PAISES, NACIONALIDADES, DEPARTAMENTOS_PE, TIPOS_DOC, SI_NO, BANCOS, MONEDAS } from './catalogos.js';
 
 const esPeru = (v) => v === 'PE';
 // Solo se registran mayores de edad: no se recopilan datos de menores (D.S. 016-2024-JUS, arts. 22 y 23)
@@ -375,8 +375,9 @@ export const SECCIONES = [
     grupo: 'ambos', // en la ficha (cuenta individual inicial) y en la apertura de cuentas mancomunadas
     titulo: 'Inversión prevista',
     campos: [
-      { id: 'moneda_inversion', label: 'Moneda de inversión', type: 'checks', options: MONEDA_FONDO, w: 12, req: true, def: () => ['PEN'] },
-      { id: 'monto_pen', label: 'Monto referencial en soles (S/)', type: 'number', w: 6 },
+      { id: 'moneda_inversion', label: 'Moneda(s) de inversión', type: 'checks', options: MONEDAS, w: 12, req: true },
+      { id: 'monto_pen', label: 'Monto estimado a invertir en soles (S/)', type: 'number', w: 6, showIf: (d) => (d.moneda_inversion || []).includes('PEN') },
+      { id: 'monto_usd', label: 'Monto estimado a invertir en dólares (US$)', type: 'number', w: 6, showIf: (d) => (d.moneda_inversion || []).includes('USD') },
     ],
   },
   {
@@ -394,7 +395,7 @@ export const SECCIONES = [
         id: 'cuentas_bancarias', label: 'Cuentas bancarias', type: 'repeater', w: 12, min: 1, addLabel: 'Agregar cuenta',
         campos: [
           { id: 'banco', label: 'Banco', type: 'select', options: BANCOS, w: 4, req: true },
-          { id: 'moneda', label: 'Moneda', type: 'select', options: MONEDA_FONDO, w: 2, req: true, def: 'PEN' },
+          { id: 'moneda', label: 'Moneda', type: 'select', options: MONEDAS, w: 2, req: true },
           {
             id: 'tipo_cuenta', label: 'Tipo', type: 'select', w: 2, req: true,
             options: [
@@ -443,9 +444,7 @@ export const SECCIONES = [
   {
     id: 'fiscal',
     titulo: 'Residencia fiscal (CRS) y FATCA',
-    // Los formularios W-9 y W-8BEN y las autorizaciones de reporte a SUNAT e IRS quedan pendientes hasta que se confirme la
-    // clasificación tributaria del fondo (observación legal 8, dic. 2026). Por ahora solo se recogen los datos.
-    intro: 'Declaración jurada de residencia fiscal.',
+    intro: 'Declaración jurada de residencia fiscal según el Decreto Supremo N° 256-2018-EF (intercambio automático de información financiera con SUNAT).',
     campos: [
       { id: 'otra_residencia_fiscal', type: 'radio', options: SI_NO, w: 12, req: true, alFinal: true, label: '¿Eres residente fiscal en algún país distinto al Perú?', help: 'Por ejemplo, porque vives allí o debes declarar impuestos allí como residente.' },
       {
@@ -473,6 +472,7 @@ export const SECCIONES = [
         text: 'De acuerdo con la ley FATCA (Foreign Account Tax Compliance Act) de los Estados Unidos, es US Person quien:\n• Tiene nacionalidad estadounidense, aunque tenga otra nacionalidad o no viva en EE. UU.\n• Tiene pasaporte estadounidense.\n• Nació en EE. UU. y no ha renunciado a esa nacionalidad.\n• Es residente permanente en EE. UU. (tiene green card).\n• Cumple la prueba de presencia sustancial en EE. UU.',
       },
       { id: 'us_tin', label: 'SSN / ITIN de EE. UU.', type: 'text', w: 6, req: true, showIf: (d) => d.es_us_person === 'si' },
+      { id: 'note_fatca', type: 'note', w: 12, text: 'Si es US Person debe entregar el formulario IRS W-9. Si tiene nacionalidad distinta a la peruana y no es US Person, el formulario IRS W-8BEN.', showIf: (d) => d.es_us_person === 'si' || (d.nacionalidad && !esPeru(d.nacionalidad)) || d.tiene_otras_nacionalidades === 'si' },
     ],
   },
   {
@@ -536,7 +536,7 @@ export const SECCIONES = [
       },
       {
         id: 'dj_residencia_fiscal', type: 'checkbox', w: 12, req: true,
-        label: 'Declaro bajo juramento que la información de residencia fiscal que he indicado es correcta.',
+        label: 'Declaro bajo juramento que la información de residencia fiscal es correcta y autorizo a Global Funding a reportarla a SUNAT en cumplimiento del D.S. N° 256-2018-EF (CRS) y, de corresponder, de la normativa FATCA.',
       },
       {
         id: 'dj_beneficiario_final', type: 'checkbox', w: 12, req: true,
@@ -544,7 +544,7 @@ export const SECCIONES = [
       },
       {
         id: 'autoriza_datos', type: 'checkbox', w: 12, req: true,
-        label: 'Autorizo a Global Funding a tratar mis datos personales, incluidos mis datos de identificación y contacto, y mis datos económicos y financieros (actividad, ingresos, patrimonio, origen de fondos, cuentas bancarias, inversiones y perfil de inversionista), así como mis datos tributarios, para la gestión de mi relación como cliente, la elaboración de mi perfil referencial, el cumplimiento de obligaciones legales y regulatorias, y su conservación una vez concluida la relación por el plazo legal, conforme a la Ley N° 29733 y su Reglamento. Puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición en cualquier momento.',
+        label: 'Autorizo a Global Funding a tratar mis datos personales, incluidos mis datos de identificación y contacto, y mis datos económicos y financieros (actividad, ingresos, patrimonio, origen de fondos, cuentas bancarias y perfil de inversionista), así como mis datos tributarios, para la gestión de mi relación como cliente, la evaluación de mi perfil, el cumplimiento de obligaciones legales y regulatorias, y su conservación una vez concluida la relación por el plazo legal, conforme a la Ley N° 29733 y su Reglamento. Puedo ejercer mis derechos de acceso, rectificación, cancelación y oposición en cualquier momento.',
       },
       {
         id: 'autoriza_cuentas', type: 'checkbox', w: 12, req: true,

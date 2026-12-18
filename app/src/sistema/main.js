@@ -86,7 +86,7 @@ function marco(contenido, { subtitulo = 'Persona natural', acciones = '' } = {})
       </div>
     </header>
     <main class="contenido">${contenido}</main>
-    <footer class="pie"><a href="../">Global Funding</a> · Lima, Perú</footer>`;
+    <footer class="pie"><a href="../">Global Funding</a> · Lima, Perú${EN_INTRANET ? '' : ' · <a class="pie-derechos" href="/datos-personales.html" target="_blank" rel="noopener">Sus derechos sobre sus datos</a>'}</footer>`;
 }
 
 // ---------------- Formularios paso a paso (ficha de cliente y apertura de cuenta) ----------------
@@ -246,7 +246,7 @@ function vistaAcceso(modo = 'crear') {
         <h2 class="acceso-titulo">${crear ? 'Crea tu usuario' : 'Inicia sesión'}</h2>
         <form id="f-acceso" class="grid" novalidate>
           <div class="campo w12"><label class="label" for="em">Correo electrónico</label><input id="em" type="email" autocomplete="email" required value="${escapar(correoPrevio)}"></div>
-          <div class="campo w12"><label class="label" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" required${crear ? ' minlength="12"' : ''}>${crear ? '<div class="help">Mínimo 12 caracteres. Una frase corta es fácil de recordar.</div>' : ''}</div>
+          <div class="campo w12"><label class="label" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="${crear ? 'new-password' : 'current-password'}" required${crear ? ' minlength="8"' : ''}>${crear ? '<div class="help">Mínimo 8 caracteres.</div>' : ''}</div>
           ${crear ? '<div class="campo w12"><label class="label" for="pw2">Repite tu contraseña</label><input id="pw2" type="password" autocomplete="new-password" required></div>' : ''}
           ${crear ? ACEPTACIONES_REGISTRO : ''}
           <div class="w12"><button class="btn btn-pri ancho" id="b-acceso">${crear ? 'Crear usuario y continuar' : 'Ingresar'}</button></div>
@@ -266,7 +266,7 @@ function vistaAcceso(modo = 'crear') {
     e.preventDefault();
     const email = $('#em').value.trim().toLowerCase(); const pw = $('#pw').value;
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return aviso('Ingresa un correo válido', 'error');
-    if (crear && pw.length < 12) return aviso('La contraseña debe tener al menos 12 caracteres', 'error');
+    if (crear && pw.length < 8) return aviso('La contraseña debe tener al menos 8 caracteres', 'error');
     if (crear && pw !== $('#pw2').value) return aviso('Las contraseñas no coinciden', 'error');
     if (crear && [...document.querySelectorAll('[data-acepta]')].some((x) => !x.checked)) return aviso('Para crear tu usuario, marca las dos casillas de aceptación', 'error');
     const b = $('#b-acceso'); b.disabled = true;
@@ -339,11 +339,11 @@ function vistaNuevaClave(email, codigoDemo) {
   marco(`<div class="tarjeta login"><h1>Crea una nueva contraseña</h1>
     <p class="cod-texto">Escribe el código de 6 dígitos que enviamos a <strong>${escapar(email)}</strong>.${codigoDemo ? ` <span class="demo-codigo">Modo demostración: tu código es ${codigoDemo}</span>` : ''}</p>
     <form id="f-clave" class="grid" novalidate><div class="campo w12"><label class="label" for="cod-clave">Código</label><input id="cod-clave" class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div>
-    <div class="campo w12"><label class="label" for="pw">Nueva contraseña</label><input id="pw" type="password" autocomplete="new-password" minlength="12" required><div class="help">Mínimo 12 caracteres. Una frase corta es fácil de recordar.</div></div>
+    <div class="campo w12"><label class="label" for="pw">Nueva contraseña</label><input id="pw" type="password" autocomplete="new-password" minlength="8" required><div class="help">Mínimo 8 caracteres.</div></div>
     <div class="w12"><button class="btn btn-pri ancho">Guardar contraseña</button></div></form></div>`, { subtitulo: 'Nueva contraseña' });
   $('#f-clave').onsubmit = async (e) => {
     e.preventDefault();
-    if ($('#pw').value.length < 12) return aviso('La contraseña debe tener al menos 12 caracteres', 'error');
+    if ($('#pw').value.length < 8) return aviso('La contraseña debe tener al menos 8 caracteres', 'error');
     try { await cambiarClave(email, $('#cod-clave').value, $('#pw').value); aviso('Contraseña actualizada. Ya puedes iniciar sesión.'); if (EN_INTRANET) vistaLogin(); else { location.hash = '#/ingresar'; vistaAcceso('ingresar'); } } catch (err) { aviso(err.message, 'error'); }
   };
 }
@@ -1115,7 +1115,7 @@ function vistaSimulador(usuario) {
         </div>
         <div class="sim-kpis">
           <div class="sim-kpi destacado"><span>Cupón neto</span><strong>${m(r.cuponNeto)}</strong><small>${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}${r.tasaIR ? `, después de la retención de IR (${irTxt(r.tasaIR)})` : ', sin retención de IR'}</small></div>
-          <div class="sim-kpi"><span>Ganancia total neta</span><strong>${m(r.interesNeto)}</strong><small>intereses en todo el plazo${r.tasaIR ? ', después de la retención de IR' : ''}</small></div>
+          <div class="sim-kpi destacado"><span>Ganancia total neta</span><strong>${m(r.interesNeto)}</strong><small>intereses en todo el plazo${r.tasaIR ? ', después de la retención de IR' : ''}</small></div>
         </div>
         <div class="tabla-wrap"><table class="tabla sim-tabla"><thead><tr><th>N°</th><th>Fecha de pago</th><th class="der">Cupón${conIR ? ' bruto' : ''}</th>${conIR ? `<th class="der">IR ${irTxt(r.tasaIR)}</th><th class="der">Cupón neto</th>` : ''}<th class="der">Capital</th><th class="der">Total a recibir</th></tr></thead><tbody>
           ${r.filas.map((x) => `<tr><td>${x.n}</td><td>${fechaISO(x.fecha)}${x.capital ? ' <span class="chip">Vencimiento</span>' : ''}</td><td class="der">${m(x.bruto)}</td>${conIR ? `<td class="der">${x.ir ? "−" : ""}${m(x.ir)}</td><td class="der">${m(x.neto)}</td>` : ''}<td class="der">${x.capital ? m(x.capital) : '—'}</td><td class="der"><strong>${m(x.totalNeto)}</strong></td></tr>`).join('')}

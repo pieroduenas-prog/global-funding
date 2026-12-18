@@ -24,10 +24,10 @@ export async function rutasPublicas(app) {
   app.post('/prospectos', limitada, async (req) => {
     if (esRobot(req)) return { ok: true };
     const b = req.body;
-    const p = leerCampos(b, { nombre: [true, 120], celular: [true, 20, TELEFONO], tipo_documento: [true, 4], numero_documento: [true, 15], monto_rango: [true, 20] });
+    const p = leerCampos(b, { nombre: [true, 120], celular: [true, 20, TELEFONO], tipo_documento: [true, 4], numero_documento: [true, 15], moneda: [true, 3, /^(PEN|USD)$/], monto_rango: [true, 20] });
     revisarDocumento(p, ['DNI', 'CE', 'PAS', 'PTP']);
     if (validarCelular(p.celular)) throw new Falla(400, 'Revise el número de celular.', { campo: 'celular' });
-    if (!RANGOS.some(([v]) => v === p.monto_rango)) throw new Falla(400, 'Elige el monto.', { campo: 'monto_rango' });
+    if (!RANGOS[p.moneda].some(([v]) => v === p.monto_rango)) throw new Falla(400, 'Elige el monto.', { campo: 'monto_rango' });
     if (b.acepta_terminos !== true || b.acepta_declaracion !== true) throw new Falla(400, 'Para continuar, acepte los términos, la política y la declaración.');
     p.email = b.email ? correoValido(b.email) : null;
     const id = randomUUID();

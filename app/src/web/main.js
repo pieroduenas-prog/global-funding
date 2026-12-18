@@ -1,9 +1,8 @@
 // Comportamiento de la web, igual al de la maqueta. Cambia dónde se guardan los datos: en nuestro servidor.
 import '../comun/aviso-prueba.js';
-import { DOCUMENTOS } from '../../compartido/legal.js';
+import { DOCUMENTOS, conEnlaces } from '../../compartido/legal.js';
 import { RANGOS } from '../../compartido/prospectos.js';
 import { api } from '../comun/api.js';
-import './aviso-legal.js';
 
 const WHATSAPP = "51907857090";
 // Al cargar o recargar, la página siempre abre en el inicio
@@ -27,9 +26,10 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) window.scrollTo(0,
   const campo = (n) => form.elements[n];
   const valor = (n) => { const c = campo(n); return c ? (c.value || "").trim() : ""; };
 
-  // Solo soles: es la moneda de las cuotas del fondo
-  montos.innerHTML = RANGOS.map(([v, t], k) =>
-    `<label class="opcion"><input type="radio" name="monto_rango" value="${v}"${k ? "" : " required"}><span>${t}</span></label>`).join("");
+  const pintarMontos = (moneda) => {
+    montos.innerHTML = RANGOS[moneda].map(([v, t], k) =>
+      `<label class="opcion"><input type="radio" name="monto_rango" value="${v}"${k ? "" : " required"}><span>${t}</span></label>`).join("");
+  };
 
   const irA = (n) => {
     slides.forEach((s) => { s.hidden = s.dataset.paso !== String(n); });
@@ -53,7 +53,7 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) window.scrollTo(0,
   };
   const completo1 = () => campo("acepta_terminos").checked && campo("acepta_declaracion").checked &&
     ["nombre", "celular", "numero_documento"].every((n) => valor(n));
-  const completo2 = () => completo1() && Boolean(form.querySelector("[name=monto_rango]:checked"));
+  const completo2 = () => completo1() && Boolean(form.querySelector("[name=moneda]:checked") && form.querySelector("[name=monto_rango]:checked"));
   const actualizar = () => { btnSig.disabled = !completo1(); btn.disabled = !completo2(); };
   const limpiar = () => {
     error1.hidden = true; error.hidden = true;
@@ -73,6 +73,7 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) window.scrollTo(0,
       num.maxLength = dni ? 8 : 15;
       num.inputMode = dni ? "numeric" : "text";
     }
+    if (e.target.name === "moneda") pintarMontos(e.target.value);
     actualizar();
   });
   // Enter en el paso 1 avanza al paso 2
@@ -110,13 +111,14 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) window.scrollTo(0,
       numero_documento: valor("numero_documento"),
       celular: `${campo("codigo_pais").selectedOptions[0].dataset.prefijo} ${valor("celular").replace(/\D/g, "")}`,
       email: valor("email").toLowerCase() || null,
+      moneda: form.querySelector("[name=moneda]:checked").value,
       monto_rango: form.querySelector("[name=monto_rango]:checked").value,
       acepta_terminos: true,
       acepta_declaracion: true,
       sitio_web: valor("sitio_web"),
     };
     // Mensaje prellenado para el asesor
-    const rango = RANGOS.find(([v]) => v === prospecto.monto_rango)[2];
+    const rango = RANGOS[prospecto.moneda].find(([v]) => v === prospecto.monto_rango)[2];
     const mensaje = `Hola, mi nombre es ${prospecto.nombre}. Estoy interesado(a) en invertir ${rango}. ` +
       "¿Me puedes brindar mayor información sobre los productos de inversión de Global Funding?";
     const urlWa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(mensaje)}`;
@@ -191,9 +193,10 @@ document.getElementById("year").textContent = new Date().getFullYear();
   function abrir(clave) {
     const d = L[clave]; if (!d) return;
     titulo.textContent = d.titulo;
+    document.getElementById('modal-derechos').hidden = clave !== 'privacidad';
     let html = `<p class="legal__meta">${esc(d.actualizado)}</p><p class="legal__draft">Borrador pendiente de revisión legal.</p>`;
     if (d.intro) html += `<p>${esc(d.intro)}</p>`;
-    html += d.secciones.map(([t, ps]) => `<h3>${esc(t)}</h3>${ps.map((x) => `<p>${esc(x)}</p>`).join('')}`).join('');
+    html += d.secciones.map(([t, ps]) => `<h3>${esc(t)}</h3>${ps.map((x) => `<p>${conEnlaces(esc(x))}</p>`).join('')}`).join('');
     if (d.cierre) html += d.cierre.map((x) => `<p>${esc(x)}</p>`).join('');
     body.innerHTML = html;
     body.scrollTop = 0;

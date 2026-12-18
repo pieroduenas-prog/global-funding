@@ -192,7 +192,7 @@ export async function construirDefinicion(d, { id, folio: folioFicha, interno = 
   }
   contenido.push(firmas(d));
   contenido.push({
-    text: 'Documentos a adjuntar: copia del documento de identidad vigente del titular (y del apoderado y cónyuge, de corresponder); vigencia de poder con antigüedad no mayor a 3 meses si actúa mediante apoderado; constancia de las cuentas bancarias declaradas.',
+    text: 'Documentos a adjuntar: copia del documento de identidad vigente del titular (y del apoderado y cónyuge, de corresponder); vigencia de poder con antigüedad no mayor a 3 meses si actúa mediante apoderado; formulario IRS W-9 o W-8BEN si corresponde; constancia de las cuentas bancarias declaradas.',
     fontSize: 6.5, color: C.grisMedio, margin: [0, 14, 0, 0], lineHeight: 1.15,
   });
   contenido.push(...anexos(d));
@@ -551,7 +551,7 @@ function anexos(d) {
     { ol: PEP_CATEGORIAS.map((t) => ({ text: t, fontSize: 8, lineHeight: 1.25, margin: [0, 0, 0, 3] })), type: 'lower-alpha', margin: [8, 0, 0, 0] },
   );
 
-  // Anexo 4: FATCA. Sin W-9 / W-8BEN ni autorización de reporte a SUNAT e IRS hasta confirmar la clasificación tributaria del fondo (observación legal 8)
+  // Anexo 4: FATCA
   const otrasNac = (d.tiene_otras_nacionalidades === 'si' ? d.otras_nacionalidades || [] : []).map((n) => [gentilicio(n.pais) || '—', n.tipo_documento, n.numero_documento]);
   out.push(
     tituloAnexo(4, 'Formulario FATCA', 'Foreign Account Tax Compliance Act – Ley de cumplimiento tributario de cuentas extranjeras de los Estados Unidos.'),
@@ -565,6 +565,8 @@ function anexos(d) {
   if (otrasNac.length) out.push(tablaSimple(['Nacionalidad', 'Tipo de documento', 'N° de documento'], otrasNac));
   if (d.es_us_person === 'si') out.push(...cuadro([dato('SSN / ITIN de EE. UU.', d.us_tin, 12)]));
   out.push(
+    P('Si tiene una nacionalidad distinta a la peruana debe entregar adicionalmente el formulario IRS W-8BEN (si no es US Person) o el formulario IRS W-9 (si es US Person), disponibles en www.irs.gov.'),
+    P('En caso de ser US Person, declaro haber sido informado sobre FATCA y autorizo de manera libre, expresa e inequívoca a Global Funding a proporcionar a la SUNAT o al IRS mis datos personales, de identificación tributaria, de mis inversiones y sus saldos y movimientos, para el cumplimiento de FATCA. Me comprometo a entregar oportunamente la documentación que Global Funding requiera con ese fin.'),
     P('Declaro que la información proporcionada es verdadera y asumo total responsabilidad por ella, conforme a la Ley N° 29733, Ley de Protección de Datos Personales, y su Reglamento.'),
     firmaAnexo(d),
   );
@@ -595,7 +597,7 @@ function anexos(d) {
     ]));
   }
   out.push(
-    P('Declaro bajo juramento que la información consignada es exacta y verdadera. Me comprometo a comunicar cualquier cambio dentro de los quince (15) días hábiles siguientes mediante una nueva declaración jurada.', { margin: [0, 6, 0, 7] }),
+    P('Declaro bajo juramento que la información consignada es exacta y verdadera, y que conozco que es recabada en virtud del D.S. N° 256-2018-EF y sus normas modificatorias. Autorizo a Global Funding a compartir estos datos con la Superintendencia Nacional de Aduanas y de Administración Tributaria (SUNAT) y a conservarlos una vez concluida la relación contractual, para el cumplimiento de las obligaciones legales. Me comprometo a comunicar cualquier cambio dentro de los quince (15) días hábiles siguientes mediante una nueva declaración jurada.', { margin: [0, 6, 0, 7] }),
     firmaAnexo(d),
   );
   return out;
@@ -697,7 +699,7 @@ function armarSimulacion({ d, r }, alturas) {
     encabezadoSeccion(2, 'Resumen'),
     ...filaCajas('k', [
       kpi('Cupón neto', m(r.cuponNeto), `${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}${r.tasaIR ? `, después de la retención de IR (${irTxt(r.tasaIR)})` : ', sin retención de IR'}`, true),
-      kpi('Ganancia total neta', m(r.interesNeto), r.tasaIR ? 'intereses en todo el plazo, después de la retención de IR' : 'intereses en todo el plazo'),
+      kpi('Ganancia total neta', m(r.interesNeto), r.tasaIR ? 'intereses en todo el plazo, después de la retención de IR' : 'intereses en todo el plazo', true),
     ], alturas, { mb: 10 }),
     encabezadoSeccion(3, 'Cronograma de pagos'),
     hTabla ? { id: 'tabla', stack: [

@@ -6,11 +6,17 @@ body { font-family: 'Manrope Variable', 'Manrope', system-ui, sans-serif; }
 /* Versión de prueba y campo señuelo para robots */
 .franja-prueba { margin: 0; padding: 7px 16px; background: #E6EEF6; color: #0F2D48; font-size: .9rem; font-weight: 600; text-align: center; }
 .trampa { position: absolute; left: -9999px; }
-/* Aviso legal que se acepta al entrar (observación legal 3): usa la misma ventana de los textos legales */
-.modal--aviso .modal__body { max-height: min(60vh, 460px); overflow: auto; }
 /* Derechos sobre los datos personales: misma página del libro de reclamaciones */
 .derechos__tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 700px) { .derechos__tipos { grid-template-columns: 1fr; } }
+.modal__foot { flex-wrap: wrap; gap: 10px; }
+.modal__foot [hidden] { display: none; }
 :focus-visible { outline: 3px solid #6E9CC4; outline-offset: 2px; }
 /* En celulares muy angostos, la cifra más larga se salía 2 px de la pantalla */
 @media (max-width: 340px) { .cifras strong { font-size: 1.05rem; } }
+/* En celulares, el paso 2 del formulario era más ancho que la pantalla */
+.lead-form__slide { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 480px) {
+  .lead-form__acciones { flex-direction: column-reverse; align-items: stretch; }
+  .lead-form__acciones .lead-form__btn { flex: none; }
+}

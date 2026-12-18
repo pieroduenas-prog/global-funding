@@ -2,7 +2,7 @@
 
 Sistema completo de Global Funding: la página web pública, la plataforma donde el cliente se registra y sigue sus inversiones, y la intranet del equipo. Las tres funcionan sobre un servidor propio, sin Supabase.
 
-**Versión 1.12 · 17/12/2026 · en pruebas, solo con datos ficticios**
+**Versión 1.14 · 18/12/2026 · en pruebas, solo con datos ficticios**
 
 [Ver la versión de prueba](#versión-de-prueba) · [Instalar en la PC](#instalar-en-la-pc) · [Cómo probarlo](#cómo-probarlo) · [Estructura](#estructura) · [Seguridad](#seguridad) · [Publicar](#publicar-en-un-servidor) · [Pendientes](#pendientes)
 
@@ -20,7 +20,6 @@ Sistema completo de Global Funding: la página web pública, la plataforma donde
 | Plataforma del cliente | [/plataforma/](https://globalfunding.globalgo.site/plataforma/) | Crear un usuario, o «Entrar sin registrarme» |
 | Intranet | [/intranet/](https://globalfunding.globalgo.site/intranet/) | «Entrar sin usuario» |
 | Libro de reclamaciones | [/libro-reclamaciones.html](https://globalfunding.globalgo.site/libro-reclamaciones.html) | Directo |
-| Datos personales | [/datos-personales.html](https://globalfunding.globalgo.site/datos-personales.html) | Directo |
 
 > [!WARNING]
 > Es una demostración abierta: cualquiera con el enlace ve lo que se registre. No ingreses datos ni documentos reales.
@@ -44,7 +43,6 @@ La intranet trae además prospectos, un reclamo y una solicitud de datos persona
 
 **Página web**
 - Contacto con un asesor, libro de reclamaciones y solicitudes sobre datos personales.
-- Aviso legal que se acepta al entrar.
 
 **Plataforma del cliente**
 - Registro con verificación del correo e ingreso en dos pasos.
@@ -85,7 +83,7 @@ Usa una ventana normal para el cliente y una de incógnito para la intranet, as�
 2. **Revisión:** en la intranet, abre la ficha en **Fichas**, revísala y apruébala.
 3. **Inversión:** en **Operaciones**, vincula un título valor al cliente y comprueba que lo vea en su plataforma.
 4. **Mancomunada:** entra como Ana Pérez («Entrar sin registrarme»), propón un cambio, cierra sesión y acéptalo como Luis Gómez («entra como él»).
-5. **Web:** envía el formulario de contacto, un reclamo y una solicitud de datos personales; los tres llegan a la intranet.
+5. **Web:** envía el formulario de contacto y un reclamo; los dos llegan a la intranet.
 
 ## Estructura
 
@@ -117,22 +115,20 @@ app/
 
 ### Relación con el resto del repositorio
 
-Todo lo de esta rama está en `app/`; las demás carpetas no se modificaron. El diseño es el de la maqueta original, al día hasta el commit `3b343f3`:
+Todo lo de esta rama está en `app/`; las demás carpetas no se modificaron. El diseño es el de la maqueta original, al día hasta el commit `4b68371`:
 
-- `src/web/` parte de la web de la raíz. Lo propio está en `web.css`, `aviso-legal.js`, `derechos.js` y en el guardado en nuestro servidor.
+- `src/web/` parte de la web de la raíz. Lo propio está en `web.css`, `derechos.js` y en el guardado en nuestro servidor.
 - `src/sistema/` parte de `plataforma/src`, con los cambios mínimos para nuestro servidor. Lo propio está en `db.js`, que reemplaza la conexión con Supabase, y en `propio.css`.
 
 **El diseño debe seguir igual a la maqueta**, con los colores y la letra del manual de marca (Manrope, `#0F2D48`, `#1E4364` y `#34658E`).
 
 ### Diferencias a propósito con la maqueta
 
-- **Moneda:** el fondo es solo en soles.
-- **Tributario:** no se piden los formularios W-9 y W-8BEN ni la autorización de reporte a SUNAT e IRS, por indicación de Legal.
-- **Acceso:** contraseña de 12 caracteres o más y código en cada ingreso. La contraseña olvidada también se cambia con un código.
+- **Acceso:** contraseña de 8 caracteres o más y código en cada ingreso. La contraseña olvidada también se cambia con un código.
 - **Ficha:** el avance se guarda cifrado en el servidor, no en el navegador.
+- **Datos personales:** página "Sus derechos sobre sus datos" (pie de la web y de la plataforma, y Política de privacidad) y su sección en la intranet, por la Ley N.° 29733.
 - **Contacto:** WhatsApp se abre después de guardar los datos, para no perder a nadie si algo falla.
 - **Títulos retirados:** dejan de mostrarse, pero queda su registro.
-- **Intranet:** tiene además la sección **Datos personales**, para atender a tiempo los derechos de la Ley N.° 29733.
 
 ## Seguridad
 
@@ -152,7 +148,7 @@ Todo lo de esta rama está en `app/`; las demás carpetas no se modificaron. El 
 Necesita Docker Swarm y Traefik.
 
 1. Crea el `.env` en el servidor. Las variables están explicadas en [`.env.example`](.env.example) y en [`despliegue/stack-vps.yml`](despliegue/stack-vps.yml).
-2. Construye la imagen: `docker build -t global-funding:1.12 .`
+2. Construye la imagen: `docker build -t global-funding:1.14 .`
 3. Pon esa versión en `VERSION`, dentro del `.env`.
 4. Despliega desde la carpeta del `.env`:
 

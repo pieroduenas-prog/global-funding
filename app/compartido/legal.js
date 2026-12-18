@@ -65,7 +65,7 @@ export const TERMINOS = {
 // Cubre los diez puntos que exige el art. 6.1 del D.S. 016-2024-JUS.
 export const PRIVACIDAD = {
   titulo: 'Política de Privacidad y Tratamiento de Datos Personales',
-  actualizado: 'Versión borrador, 16 de diciembre de 2026',
+  actualizado: 'Versión borrador, 18 de diciembre de 2026',
   secciones: [
     ['1. Quién es responsable de tus datos', [
       `${ENTIDAD.razon} (Global Funding), con RUC ${ENTIDAD.ruc} y domicilio en ${ENTIDAD.domicilio}, Lima, Perú. Tratamos tus datos conforme a la Ley N.° 29733, Ley de Protección de Datos Personales, y su Reglamento, aprobado por el D.S. N.° 016-2024-JUS. Para cualquier consulta sobre tus datos, escríbenos a ${ENTIDAD.correo}.`,
@@ -77,13 +77,13 @@ export const PRIVACIDAD = {
       'Económicos y financieros: actividad, ingresos, patrimonio, origen de fondos, cuentas bancarias e inversiones.',
       'Tributarios: residencia fiscal, número de identificación tributaria, RUC y condición de US Person.',
       'De uso y seguridad: fecha, hora, dirección IP y tipo de navegador de tus ingresos, y las confirmaciones que haces con código.',
-      'Del formulario de contacto de nuestra web: nombre, documento, celular, correo y el monto referencial sobre el que deseas recibir información. Si lo autorizaste, usaremos tu nombre, documento, celular y correo para completar tu ficha. Podrás revisarlos y cambiarlos.',
+      'Del formulario de contacto de nuestra web: nombre, documento, celular, correo, moneda y monto referencial sobre el que deseas recibir información. Si lo autorizaste, usaremos tu nombre, documento, celular y correo para completar tu ficha. Podrás revisarlos y cambiarlos.',
       'No registramos a menores de 18 años ni recopilamos sus datos.',
     ]],
     ['3. Para qué los usamos', [
       'Para lo necesario en tu relación con nosotros: evaluar y gestionar tu registro, administrar tus inversiones, firmar tus documentos, permitirte actualizar tus datos, atender tus consultas, reclamos y solicitudes, y proteger tu cuenta.',
       'Para contactarte por WhatsApp, teléfono o correo y darte la información que pediste en nuestra web.',
-      'Para cumplir la ley: debida diligencia, prevención del lavado de activos y del financiamiento del terrorismo, identificación de personas expuestas políticamente y de beneficiarios finales, y obligaciones tributarias que correspondan.',
+      'Para cumplir la ley: debida diligencia, prevención del lavado de activos y del financiamiento del terrorismo, identificación de personas expuestas políticamente y de beneficiarios finales, su reporte a la SUNAT y el intercambio automático de información financiera (CRS y FATCA).',
       'Solo si lo autorizas aparte: usar tus datos de identificación y contacto para enviarte información comercial y publicidad de productos y servicios de Global Funding y de las demás empresas del Grupo Global, al que pertenece. Puedes retirar ese permiso cuando quieras desde "Actualizar mis datos" en tu plataforma o escribiéndonos, sin dar motivos y sin que afecte tu relación como cliente.',
     ]],
     ['4. Qué pasa si no nos das tus datos', [
@@ -138,11 +138,14 @@ export const DECLARACION = {
 };
 
 /** Queda en la bitácora junto a cada aceptación. Cambiarla cada vez que se modifique un texto. */
-export const VERSION_LEGAL = '2026-12-17-borrador';
+export const VERSION_LEGAL = '2026-12-18-borrador';
 
 export const DOCUMENTOS = { terminos: TERMINOS, privacidad: PRIVACIDAD, declaracion: DECLARACION };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/** La política nombra la página de derechos: ese nombre se muestra como enlace. Recibe texto ya escapado. */
+export const conEnlaces = (html) => html.replace('Sus derechos sobre sus datos', '<a href="/datos-personales.html" target="_blank" rel="noopener">Sus derechos sobre sus datos</a>');
 
 export function htmlLegal(doc, { modal = false } = {}) {
   return `
@@ -152,7 +155,7 @@ export function htmlLegal(doc, { modal = false } = {}) {
       <div class="muted">${esc(doc.actualizado)}</div>
       <div class="borrador-legal">${esc(AVISO)}</div>
       ${doc.intro ? `<p>${esc(doc.intro)}</p>` : ''}
-      ${doc.secciones.map(([t, ps]) => `<h2>${esc(t)}</h2>${ps.map((p) => `<p>${esc(p)}</p>`).join('')}`).join('')}
+      ${doc.secciones.map(([t, ps]) => `<h2>${esc(t)}</h2>${ps.map((p) => `<p>${conEnlaces(esc(p))}</p>`).join('')}`).join('')}
       ${(doc.cierre || []).map((p) => `<p>${esc(p)}</p>`).join('')}
     </article>`;
 }

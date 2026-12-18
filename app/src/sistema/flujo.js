@@ -55,7 +55,7 @@ export const PANTALLAS = [
     sub: 'Declaración de residencia fiscal (D.S. N° 256-2018-EF). Puedes añadir más de un país.',
     campos: ['residencias_fiscales'],
   },
-  { tipo: 'pregunta', etapa: 1, titulo: '¿Eres US Person?', campos: ['es_us_person', 'us_tin', 'info_us_person'], ocultarEtiquetas: true },
+  { tipo: 'pregunta', etapa: 1, titulo: '¿Eres US Person?', campos: ['es_us_person', 'us_tin', 'info_us_person', 'note_fatca'], ocultarEtiquetas: true },
   { tipo: 'pregunta', etapa: 1, titulo: '¿Cuentas con RUC y RUT?', campos: ['tiene_ruc', 'ruc', 'tiene_rut', 'rut'] },
   {
     tipo: 'intro', etapa: 2, ilustracion: 'metas', foto: 'sala', fotoPos: '50% 60%', boton: 'Continuar registro',
@@ -116,7 +116,7 @@ export const PANTALLAS = [
     tipo: 'pregunta', etapa: 3, cuenta: true, titulo: 'Domicilio y poder de tu apoderado',
     campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
   },
-  { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen'] },
+  { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen', 'monto_usd'] },
   { tipo: 'pregunta', etapa: 3, cuenta: true, titulo: '¿En qué cuentas recibirás tus pagos?', campos: ['info_cuentas_titular', 'cuentas_bancarias'] },
   {
     tipo: 'pregunta', etapa: 3, id: 'declaraciones', titulo: 'Declaraciones juradas',
@@ -148,7 +148,7 @@ export const PANTALLAS_CUENTA = [
     tipo: 'pregunta', etapa: 1, titulo: 'Domicilio y poder de tu apoderado',
     campos: ['apoderado_pais_residencia', 'apoderado_direccion', 'apoderado_partida', 'apoderado_asiento', 'apoderado_oficina_registral', 'apoderado_poder_archivo'],
   },
-  { tipo: 'pregunta', etapa: 2, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen'] },
+  { tipo: 'pregunta', etapa: 2, titulo: '¿En qué moneda invertirás?', sub: 'El monto es referencial; puedes dejarlo en blanco.', campos: ['moneda_inversion', 'monto_pen', 'monto_usd'] },
   { tipo: 'pregunta', etapa: 2, titulo: '¿En qué cuentas recibirás tus pagos?', campos: ['info_cuentas_titulares', 'cuentas_bancarias'] },
   { tipo: 'pregunta', etapa: 3, titulo: 'Revisa y acepta', final: true, campos: ['acepta_anexo', 'info_codigo'] },
 ];

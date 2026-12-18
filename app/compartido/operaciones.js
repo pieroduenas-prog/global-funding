@@ -36,9 +36,8 @@ export function revisarOperacion(bruto) {
     else datos[k] = !v ? null : NUMERICOS.includes(k) ? Number(v) : v;
   }
   if (!errores.length && datos.fecha_vencimiento && datos.fecha_vencimiento < datos.fecha_emision) errores.push({ ruta: 'fecha_vencimiento', msg: 'El vencimiento no puede ser anterior a la emisión.' });
-  // Las cuotas del fondo están en soles y no pagan intereses: sus resultados son variables (observación legal 1)
+  // Las cuotas del fondo no pagan intereses: sus resultados son variables (observación legal 1)
   if (datos.instrumento === 'cuotas_participacion') {
-    if (datos.moneda === 'USD') errores.push({ ruta: 'moneda', msg: 'Las cuotas de participación están en soles.' });
     if (datos.tasa_anual != null) errores.push({ ruta: 'tasa_anual', msg: 'Las cuotas de participación no tienen tasa: sus resultados son variables.' });
     if (datos.periodicidad_pago) errores.push({ ruta: 'periodicidad_pago', msg: 'Las cuotas de participación no pagan intereses.' });
   }

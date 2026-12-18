@@ -122,9 +122,9 @@ export async function rutasInternas(app) {
   app.get('/prospectos/exportar', async (req, reply) => {
     const l = listaDe('prospectos', 'id');
     anotar(req, 'reporte_exportado', null, `prospectos: ${l.length}`);
-    const filas = l.map((p) => [new Date(p.created_at).toLocaleString('es-PE', { timeZone: 'America/Lima' }), p.nombre, p.tipo_documento, p.numero_documento, p.celular, p.email, textoRango(p.monto_rango), ESTADOS_PROSPECTO.find(([v]) => v === p.estado)[1], p.notas]);
+    const filas = l.map((p) => [new Date(p.created_at).toLocaleString('es-PE', { timeZone: 'America/Lima' }), p.nombre, p.tipo_documento, p.numero_documento, p.celular, p.email, p.moneda || String(p.monto_rango || '').slice(0, 3), textoRango(p.monto_rango), ESTADOS_PROSPECTO.find(([v]) => v === p.estado)[1], p.notas]);
     return reply.type('text/csv; charset=utf-8').header('Content-Disposition', nombreArchivo('Prospectos'))
-      .send(csv(['Fecha', 'Nombre', 'Tipo de documento', 'N° de documento', 'Celular', 'Correo', 'Monto referencial', 'Estado', 'Notas'], filas));
+      .send(csv(['Fecha', 'Nombre', 'Tipo de documento', 'N° de documento', 'Celular', 'Correo', 'Moneda', 'Monto referencial', 'Estado', 'Notas'], filas));
   });
   app.get('/reclamaciones', lista('reclamos', () => listaDe('reclamaciones', 'codigo')));
   app.put('/reclamaciones/:id', async (req) => {

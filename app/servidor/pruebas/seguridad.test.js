@@ -187,7 +187,7 @@ test('un cambio en la mancomunada necesita el código de cada titular', async ()
   assert.equal((await luis.post(`/cambios/${r.cuerpo.id}/aceptar`)).cuerpo.estado, 'aplicado');
   const nueva = (await leer(ana)).cuentas.find((c) => c.id === cuenta.id);
   assert.equal(nueva.datos.monto_pen, 9000);
-  assert.equal((await ana.post(`/cuentas/${cuenta.id}/cambios`, { datos: { ...datos, moneda_inversion: ['USD'] } })).status, 400, 'el fondo es solo en soles');
+  assert.equal((await ana.post(`/cuentas/${cuenta.id}/cambios`, { datos: { ...datos, moneda_inversion: ['EUR'] } })).status, 400, 'solo soles o dólares');
   assert.equal(nueva.datos.porcentaje_titular, 60, 'la participación no se cambia por esta vía');
   assert.ok(!JSON.stringify(nueva).includes('"ip"'));
 });
@@ -198,7 +198,7 @@ test('solo el equipo registra títulos valor y cada cliente ve los suyos, sin la
   const individual = (await ana.get('/plataforma')).cuerpo.cuentas.find((c) => c.inicial);
   const datos = { instrumento: 'bonos_corporativos', fondo: 'Fondo Uno', serie: 'Serie A', fecha_emision: '2026-12-01', fecha_vencimiento: '2027-12-01', moneda: 'PEN', monto: 50000.5, tasa_anual: 8.25, periodicidad_pago: 'trimestral', estado: 'vigente', notas: 'secreto del equipo' };
   assert.equal((await ana.post('/interno/operaciones', { cuenta_id: individual.id, datos })).status, 404);
-  for (const malo of [{ monto: 0 }, { monto: 'x' }, { monto: 1.005 }, { instrumento: 'acciones' }, { fecha_emision: '2026-13-45' }, { fecha_vencimiento: '2026-01-01' }, { tasa_anual: -1 }, { numero_valores: 1.5 }, { moneda: { a: 1 } }, { instrumento: 'cuotas_participacion' }, { instrumento: 'cuotas_participacion', tasa_anual: null, periodicidad_pago: null, moneda: 'USD' }]) {
+  for (const malo of [{ monto: 0 }, { monto: 'x' }, { monto: 1.005 }, { instrumento: 'acciones' }, { fecha_emision: '2026-13-45' }, { fecha_vencimiento: '2026-01-01' }, { tasa_anual: -1 }, { numero_valores: 1.5 }, { moneda: { a: 1 } }, { instrumento: 'cuotas_participacion' }, { moneda: 'EUR' }]) {
     assert.equal((await equipo.post('/interno/operaciones', { cuenta_id: individual.id, datos: { ...datos, ...malo } })).status, 400, JSON.stringify(malo));
   }
   assert.equal((await equipo.post('/interno/operaciones', { cuenta_id: 'no-existe', datos })).status, 404);
@@ -244,14 +244,15 @@ test('una confirmación sirve para una sola operación', async () => {
 
 test('los formularios públicos validan, ignoran robots y no se pueden leer', async () => {
   const n = navegador();
-  const p = { nombre: 'Rosa Díaz', celular: '999888777', tipo_documento: 'DNI', numero_documento: '44556677', monto_rango: 'PEN_100K_MAS', acepta_terminos: true, acepta_declaracion: true };
+  const p = { nombre: 'Rosa Díaz', celular: '999888777', tipo_documento: 'DNI', numero_documento: '44556677', moneda: 'PEN', monto_rango: 'PEN_100K_MAS', acepta_terminos: true, acepta_declaracion: true };
   assert.equal((await n.post('/prospectos', p)).status, 200);
+  assert.equal((await n.post('/prospectos', { ...p, nombre: 'Rosa Dólares', moneda: 'USD', monto_rango: 'USD_10K_30K' })).status, 200);
   assert.equal((await n.post('/prospectos', { ...p, nombre: 'Robot', sitio_web: 'http://spam' })).status, 200);
-  for (const malo of [{ numero_documento: '1' }, { monto_rango: 'USD_30K_MAS' }, { acepta_terminos: 'true' }, { nombre: { a: 1 } }, { email: 'x' }, { monto_rango: '__proto__' }]) {
+  for (const malo of [{ numero_documento: '1' }, { monto_rango: 'USD_30K_MAS' }, { moneda: 'EUR' }, { moneda: '' }, { acepta_terminos: 'true' }, { nombre: { a: 1 } }, { email: 'x' }, { monto_rango: '__proto__' }]) {
     assert.equal((await n.post('/prospectos', { ...p, ...malo })).status, 400, JSON.stringify(malo));
   }
   const lista = (await (await demo('equipo')).get('/interno/prospectos')).cuerpo;
-  assert.deepEqual(lista.filter((x) => !x.id.startsWith('ejemplo-')).map((x) => x.nombre), ['Rosa Díaz']);
+  assert.deepEqual(lista.filter((x) => !x.id.startsWith('ejemplo-')).map((x) => x.nombre).sort(), ['Rosa Dólares', 'Rosa Díaz'].sort());
 });
 
 test('derechos sobre los datos: plazos, privacidad y retiro de la publicidad', async () => {

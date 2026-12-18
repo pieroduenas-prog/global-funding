@@ -56,7 +56,7 @@ export async function verificarClave(clave, guardada) {
 const COMUNES = ['123456', 'password', 'contrasena', 'contraseña', 'qwerty', 'globalfunding', 'global', 'abcdef', '111111', 'iloveyou', 'admin'];
 /** Devuelve el motivo por el que no se acepta la contraseña, o null. */
 export function problemaClave(clave, email) {
-  if (typeof clave !== 'string' || clave.length < 12) return 'Usa al menos 12 caracteres. Una frase corta es fácil de recordar.';
+  if (typeof clave !== 'string' || clave.length < 8) return 'Usa al menos 8 caracteres.';
   if (clave.length > 128) return 'Usa como máximo 128 caracteres.';
   const c = clave.toLowerCase();
   if (new Set(c).size < 5) return 'Usa más caracteres distintos.';

@@ -40,9 +40,6 @@ export const BANCOS = [
   'Caja Ica', 'Caja Metropolitana de Lima', 'Otro (banco del exterior u otro)',
 ].map((b) => ({ value: b, label: b }));
 
-// Las cuotas del fondo están solo en soles (observación legal 1, dic. 2026)
-export const MONEDA_FONDO = [{ value: 'PEN', label: 'Soles (S/)' }];
-
 export const MONEDAS = [
   { value: 'PEN', label: 'Soles (S/)' },
   { value: 'USD', label: 'Dólares (US$)' },
