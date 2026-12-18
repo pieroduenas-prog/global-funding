@@ -699,7 +699,7 @@ function armarSimulacion({ d, r }, alturas) {
     encabezadoSeccion(2, 'Resumen'),
     ...filaCajas('k', [
       kpi('Cupón neto', m(r.cuponNeto), `${r.filas.length > 1 ? `${r.filas.length} cupones iguales` : '1 cupón'}${r.tasaIR ? `, después de la retención de IR (${irTxt(r.tasaIR)})` : ', sin retención de IR'}`, true),
-      kpi('Ganancia total neta', m(r.interesNeto), r.tasaIR ? 'intereses en todo el plazo, después de la retención de IR' : 'intereses en todo el plazo'),
+      kpi('Ganancia total neta', m(r.interesNeto), r.tasaIR ? 'intereses en todo el plazo, después de la retención de IR' : 'intereses en todo el plazo', true),
     ], alturas, { mb: 10 }),
     encabezadoSeccion(3, 'Cronograma de pagos'),
     hTabla ? { id: 'tabla', stack: [
