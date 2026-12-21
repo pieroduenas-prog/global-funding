@@ -2,7 +2,7 @@
 
 Sistema completo de Global Funding: la página web pública, la plataforma donde el cliente se registra y sigue sus inversiones, y la intranet del equipo. Las tres funcionan sobre un servidor propio, sin Supabase.
 
-**Versión 1.14 · 18/12/2026 · en pruebas, solo con datos ficticios**
+**Versión 1.15 · 21/12/2026 · publicada en www.globalfunding.com.pe**
 
 [Ver la versión de prueba](#versión-de-prueba) · [Instalar en la PC](#instalar-en-la-pc) · [Cómo probarlo](#cómo-probarlo) · [Estructura](#estructura) · [Seguridad](#seguridad) · [Publicar](#publicar-en-un-servidor) · [Pendientes](#pendientes)
 
@@ -148,7 +148,7 @@ Todo lo de esta rama está en `app/`; las demás carpetas no se modificaron. El 
 Necesita Docker Swarm y Traefik.
 
 1. Crea el `.env` en el servidor. Las variables están explicadas en [`.env.example`](.env.example) y en [`despliegue/stack-vps.yml`](despliegue/stack-vps.yml).
-2. Construye la imagen: `docker build -t global-funding:1.14 .`
+2. Construye la imagen: `docker build -t global-funding:1.15 .`
 3. Pon esa versión en `VERSION`, dentro del `.env`.
 4. Despliega desde la carpeta del `.env`:
 
@@ -173,9 +173,9 @@ Guarda una copia de `GF_CLAVE_DATOS` fuera del servidor: **si se pierde, los dat
 Antes de trabajar con clientes reales:
 
 - [ ] **Keynua:** cargar las llaves, probar el envío a firma y recibir el aviso de documento firmado. Mientras tanto, la firma se marca a mano.
-- [ ] **Correo:** cargar las credenciales de Microsoft Graph, agregar las variables `GRAPH_*` a `stack-vps.yml` y probar el envío.
+- [x] **Correo:** credenciales de Microsoft Graph cargadas en el servidor; los correos salen desde inversionista@globalfunding.com.pe.
 - [ ] **Inversiones:** definir de dónde saldrán el cronograma, los pagos y los documentos. Hoy los títulos se registran a mano en Operaciones.
-- [ ] **Textos legales:** aprobar los borradores y completar los trámites de protección de datos personales.
-- [ ] **Publicación:** definir el dominio y el hosting oficiales.
+- [ ] **Textos legales:** legal dio conformidad al contenido; falta inscribir los bancos de datos personales.
+- [x] **Publicación:** en www.globalfunding.com.pe, en el servidor de la empresa (`despliegue/stack-produccion.yml`).
 - [ ] **Base de datos:** decidir si se mantiene SQLite o se pasa a SQL Server.
 - [ ] **Seguridad:** prueba de penetración por un tercero.
