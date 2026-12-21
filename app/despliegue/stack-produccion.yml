@@ -1,0 +1,63 @@
+# Sistema real de Global Funding (sin modo demostración), junto al de muestra en el mismo servidor con Docker Swarm y Traefik.
+# Atiende en ${DOMINIO} (www) y redirige ${DOMINIO_RAIZ} hacia él. El .env, que no va en el repositorio, define VERSION,
+# DOMINIO, DOMINIO_RAIZ, CARPETA_DATOS, RED_TRAEFIK, GF_CLAVE_DATOS y las credenciales de Microsoft Graph.
+# Para desplegar, desde la carpeta que tiene el .env:
+#   set -a && . ./.env && set +a && docker stack deploy -c stack-produccion.yml gfproduccion
+services:
+  web:
+    image: global-funding:${VERSION}
+    environment:
+      GF_ORIGEN: https://${DOMINIO}
+      GF_PUERTO: "8080"
+      GF_PROXIES: "1"
+      GF_DATOS: /datos
+      GF_CLAVE_DATOS: ${GF_CLAVE_DATOS:?falta GF_CLAVE_DATOS}
+      GF_DEMO: "0"
+      GRAPH_TENANT: ${GRAPH_TENANT:?falta GRAPH_TENANT}
+      GRAPH_CLIENTE: ${GRAPH_CLIENTE:?falta GRAPH_CLIENTE}
+      GRAPH_SECRETO: ${GRAPH_SECRETO:?falta GRAPH_SECRETO}
+      GRAPH_REMITENTE: ${GRAPH_REMITENTE:?falta GRAPH_REMITENTE}
+      KEYNUA_URL: ${KEYNUA_URL:-}
+      KEYNUA_API_KEY: ${KEYNUA_API_KEY:-}
+      KEYNUA_TOKEN: ${KEYNUA_TOKEN:-}
+      KEYNUA_PLANTILLA: ${KEYNUA_PLANTILLA:-}
+    volumes:
+      - ${CARPETA_DATOS:?falta CARPETA_DATOS}:/datos
+    networks: [proxy]
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: [/tmp]
+    deploy:
+      replicas: 1
+      # La base es un archivo: la versión anterior se detiene antes de que arranque la nueva
+      update_config: { order: stop-first, failure_action: rollback }
+      restart_policy: { condition: any, delay: 10s }
+      resources:
+        limits: { memory: 1024M, cpus: "1" }
+      placement:
+        constraints: [node.role == manager]
+      labels:
+        traefik.enable: "true"
+        traefik.docker.network: ${RED_TRAEFIK}
+        traefik.http.routers.gfproduccion.rule: Host(`${DOMINIO}`)
+        traefik.http.routers.gfproduccion.entrypoints: websecure
+        traefik.http.routers.gfproduccion.tls.certresolver: letsencryptresolver
+        traefik.http.routers.gfproduccion.service: gfproduccion
+        traefik.http.services.gfproduccion.loadbalancer.server.port: "8080"
+        # El dominio sin www solo redirige (301) a la dirección con www
+        traefik.http.routers.gfproduccion-raiz.rule: Host(`${DOMINIO_RAIZ}`)
+        traefik.http.routers.gfproduccion-raiz.entrypoints: websecure
+        traefik.http.routers.gfproduccion-raiz.tls.certresolver: letsencryptresolver
+        traefik.http.routers.gfproduccion-raiz.service: gfproduccion
+        traefik.http.routers.gfproduccion-raiz.middlewares: gfproduccion-a-www
+        traefik.http.middlewares.gfproduccion-a-www.redirectregex.regex: ^https?://[^/]+/(.*)
+        traefik.http.middlewares.gfproduccion-a-www.redirectregex.replacement: https://${DOMINIO}/$${1}
+        traefik.http.middlewares.gfproduccion-a-www.redirectregex.permanent: "true"
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+networks:
+  proxy:
+    external: true
+    name: ${RED_TRAEFIK:?falta RED_TRAEFIK}
