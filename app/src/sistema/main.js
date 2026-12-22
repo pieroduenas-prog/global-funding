@@ -281,6 +281,13 @@ function vistaAcceso(modo = 'crear') {
   enlazarAcceso();
 }
 
+// Un doble clic no debe pedir dos códigos: el segundo anula al primero y los correos pueden llegar en otro orden.
+async function unaVez(boton, tarea) {
+  if (boton.disabled) return;
+  boton.disabled = true;
+  try { await tarea(); } catch (err) { aviso(err.message, 'error'); } finally { boton.disabled = false; }
+}
+
 // Botones comunes a los dos ingresos: demostración y contraseña olvidada.
 function enlazarAcceso() {
   document.querySelectorAll('[data-invitado]').forEach((b) => {
@@ -290,7 +297,7 @@ function enlazarAcceso() {
   if (bo) bo.onclick = async () => {
     const email = $('#em').value.trim().toLowerCase();
     if (!email) return aviso('Escribe tu correo primero', 'error');
-    try { const r = await recuperarClave(email); vistaNuevaClave(email, r.demo); aviso(`Si ${email} tiene un usuario, le enviamos un código para crear una nueva contraseña`); } catch (err) { aviso(err.message, 'error'); }
+    await unaVez(bo, async () => { const r = await recuperarClave(email); vistaNuevaClave(email, r.demo); aviso(`Si ${email} tiene un usuario, le enviamos un código para crear una nueva contraseña`); });
   };
 }
 
@@ -328,9 +335,9 @@ function pasoCodigo(formulario, email, codigoDemo, { titulo, texto, verificar, r
     const b = $('#b-cod-reg'); b.disabled = true;
     try { await verificar(c); location.hash = '#/'; router(); } catch (err) { aviso(err.message, 'error'); b.disabled = false; }
   };
-  $('#b-reenviar').onclick = async () => {
-    try { const r = await reenviar(); $('#cod-demo').innerHTML = demoTxt(r.demo); aviso(`Te enviamos un nuevo código a ${email}`); } catch (err) { aviso(err.message, 'error'); }
-  };
+  $('#b-reenviar').onclick = (e) => unaVez(e.currentTarget, async () => {
+    const r = await reenviar(); $('#cod-demo').innerHTML = demoTxt(r.demo); aviso(`Te enviamos un nuevo código a ${email}. Usa solo el último.`);
+  });
   $('#b-cambiar').onclick = volver;
 }
 
@@ -703,7 +710,7 @@ function pedirCodigo({ titulo, texto, accion, detalle = '' }) {
     };
     dlg.addEventListener('click', async (e) => {
       if (e.target.closest('[data-cancelar]')) return cerrar(false);
-      if (e.target.closest('[data-reenviar]')) return enviar();
+      const br = e.target.closest('[data-reenviar]'); if (br) return unaVez(br, enviar);
       const b = e.target.closest('[data-confirmar]'); if (!b) return;
       const codigo = $('#cod', dlg).value.replace(/\D/g, '');
       const er = $('#cod-error', dlg);
@@ -715,7 +722,7 @@ function pedirCodigo({ titulo, texto, accion, detalle = '' }) {
     $('#cod', dlg).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); dlg.querySelector('[data-confirmar]').click(); } });
     dlg.showModal();
     $('#cod', dlg).focus();
-    enviar();
+    unaVez($('[data-reenviar]', dlg), enviar);
   });
 }
 
@@ -1554,7 +1561,7 @@ function vistaLogin() {
         <form id="login" class="grid">
           <div class="campo w12"><label class="label" for="em">Correo</label><input id="em" type="email" autocomplete="username" required></div>
           <div class="campo w12"><label class="label" for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password" required></div>
-          <div class="w12"><button class="btn btn-pri ancho">Ingresar</button></div>
+          <div class="w12"><button class="btn btn-pri ancho" id="b-login">Ingresar</button></div>
           <div class="w12 centro"><button type="button" class="btn btn-link" id="b-olvide">¿Olvidaste tu contraseña?</button></div>
         </form>
         <div id="acceso-msg"></div>
@@ -1566,7 +1573,7 @@ function vistaLogin() {
   $('#login').onsubmit = async (e) => {
     e.preventDefault();
     const email = $('#em').value.trim().toLowerCase();
-    try { const r = await ingresar(email, $('#pw').value); pasoCodigoIngreso('#login', email, r.demo); } catch (err) { aviso(err.message, 'error'); }
+    await unaVez($('#b-login'), async () => { const r = await ingresar(email, $('#pw').value); pasoCodigoIngreso('#login', email, r.demo); });
   };
   enlazarAcceso();
 }
