@@ -2,7 +2,7 @@
 
 Sistema completo de Global Funding: la página web pública, la plataforma donde el cliente se registra y sigue sus inversiones, y la intranet del equipo. Las tres funcionan sobre un servidor propio, sin Supabase.
 
-**Versión 1.17 · 22/12/2026 · publicada en www.globalfunding.com.pe**
+**Versión 1.38 · 29/12/2026 · publicada en www.globalfunding.com.pe**
 
 [Ver la versión de prueba](#versión-de-prueba) · [Instalar en la PC](#instalar-en-la-pc) · [Cómo probarlo](#cómo-probarlo) · [Estructura](#estructura) · [Seguridad](#seguridad) · [Publicar](#publicar-en-un-servidor) · [Pendientes](#pendientes)
 
@@ -50,8 +50,8 @@ La intranet trae además prospectos, un reclamo y una solicitud de datos persona
 - Inversiones individuales y mancomunadas: los cambios se aplican cuando los aceptan los titulares.
 
 **Intranet**
-- **Clientes:** fichas (revisar, observar, aprobar y enviar a firma), inversiones, operaciones y actualizaciones.
-- **Página web:** prospectos, reclamos y solicitudes sobre datos personales.
+- **Clientes:** fichas (revisar, observar, aprobar y enviar a firma), firmas, inversiones, operaciones y actualizaciones.
+- **Página web:** prospectos (embudo de 7 etapas, en `compartido/prospectos.js`), reclamos y solicitudes sobre datos personales.
 - **Comercial:** simulador con PDF.
 - **Administración:** equipo con acceso y registro de actividad.
 
@@ -107,7 +107,7 @@ app/
 | Textos legales | `compartido/legal.js` (sube también `VERSION_LEGAL` para que se vuelvan a aceptar) |
 | Campos y reglas de la ficha | `compartido/schema.js` |
 | Cálculo del simulador | `compartido/simulador.js` |
-| Firma con Keynua | `servidor/keynua.js` |
+| Firma con Keynua | `servidor/keynua.js` (conexión), `servidor/firmas.js` (envíos y tope) y `servidor/simulador-firma.js` (solo demostración) |
 | Envío de correos | `servidor/correo.js` |
 | Límites y plazos | `servidor/config.js` |
 
@@ -148,7 +148,7 @@ Todo lo de esta rama está en `app/`; las demás carpetas no se modificaron. El 
 Necesita Docker Swarm y Traefik.
 
 1. Crea el `.env` en el servidor. Las variables están explicadas en [`.env.example`](.env.example) y en [`despliegue/stack-vps.yml`](despliegue/stack-vps.yml).
-2. Construye la imagen: `docker build -t global-funding:1.17 .`
+2. Construye la imagen: `docker build -t global-funding:1.38 .`
 3. Pon esa versión en `VERSION`, dentro del `.env`.
 4. Despliega desde la carpeta del `.env`:
 
@@ -172,10 +172,10 @@ Guarda una copia de `GF_CLAVE_DATOS` fuera del servidor: **si se pierde, los dat
 
 Antes de trabajar con clientes reales:
 
-- [ ] **Keynua:** cargar las llaves, probar el envío a firma y recibir el aviso de documento firmado. Mientras tanto, la firma se marca a mano.
+- [ ] **Keynua:** la ficha y los contratos (Marco, Complementario y Orden de Compra) se envían a firmar juntos o por separado, con DNI, carné de extranjería o pasaporte (este con otro proceso y el permiso de Migraciones verificado). Cada envío pide confirmación y queda en **Firmas** con quién lo hizo; `KEYNUA_TOPE_MES` limita cuántos se hacen al mes (20 si no se indica). Al firmarse, el PDF se guarda cifrado. Está probado con respuestas simuladas: falta cargar las llaves y el secreto del webhook, y probarlo con la cuenta. Sin llaves, la demostración simula la firma y el sistema real la marca a mano. Con llaves, la demostración solo envía a los correos de `KEYNUA_CORREOS_PRUEBA`.
 - [x] **Correo:** credenciales de Microsoft Graph cargadas en el servidor; los correos salen desde inversionista@globalfunding.com.pe.
-- [ ] **Inversiones:** definir de dónde saldrán el cronograma, los pagos y los documentos. Hoy los títulos se registran a mano en Operaciones.
-- [ ] **Textos legales:** legal dio conformidad al contenido; falta inscribir los bancos de datos personales.
+- [x] **Inversiones:** el equipo registra cada inversión, sus documentos y sus pagos en Operaciones; el cronograma se calcula solo.
+- [ ] **Textos legales:** bancos de datos inscritos el 22/12/2026: inversionistas (PJ-2026-7247) y potenciales inversionistas (PJ-2026-7249); falta que legal autorice quitar la marca de borrador.
 - [x] **Publicación:** en www.globalfunding.com.pe, en el servidor de la empresa (`despliegue/stack-produccion.yml`).
 - [ ] **Base de datos:** decidir si se mantiene SQLite o se pasa a SQL Server.
 - [ ] **Seguridad:** prueba de penetración por un tercero.

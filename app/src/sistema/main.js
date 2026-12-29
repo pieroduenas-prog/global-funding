@@ -15,15 +15,22 @@ import {
   misInvitaciones, aceptarCuenta, esStaff, listarCuentas, cambiarEstadoCuenta, entrarComoInvitado, INVITADOS_DEMO, ETAPAS_DEMO,
   actualizarMisDatos, misActualizaciones, listarActualizaciones, cambiarEstadoActualizacion, actualizacionesDeFicha,
   proponerCambioCuenta, eliminarCuentaPendiente, cambiosDeCuentas, listarCambiosCuentas, aceptarCambioCuenta, rechazarCambioCuenta,
-  listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, codigoPorCorreo, aceptoEnRegistro,
+  listarOperaciones, misOperaciones, guardarOperacion, eliminarOperacion, cargarDocumento, quitarDocumento, registrarPagos, quitarPago, codigoPorCorreo, aceptoEnRegistro,
   listarProspectos, actualizarProspecto, listarReclamos, responderReclamo, registrarActividad, listarActividad,
   ultimaRevisionAccesos, listarEquipo, darAccesoEquipo, retirarAccesoEquipo,
-  datosInicio, pendientes, listarSolicitudes, cambiarEstadoSolicitud, descargar, firmaActiva, confirmarIngreso, reenviarCodigoIngreso,
+  datosInicio, pendientes, listarSolicitudes, cambiarEstadoSolicitud, descargar, firmaDeFicha, listarFirmas, anularFirma, simularFirma, confirmarIngreso, reenviarCodigoIngreso,
   prepararBorrador, leerBorrador, guardarBorrador, borrarBorrador, contactoDeLaWeb, mantenerSesion,
 } from './db.js';
 import { cambiosFicha, cambiosCuenta, BLOQUEADOS, DE_LA_FIRMA, lleno } from '../../compartido/cambios.js';
+import { cronogramaDe, vencimientoDe } from '../../compartido/cronograma.js';
+import { hoyLima } from '../../compartido/pagos.js';
+import { DOCUMENTOS_FIRMA, DOCUMENTOS_INVERSION, ESTADOS_ENVIO, MAXIMO_ENVIO, PESO_SEGURO, nombreDocumento } from '../../compartido/documentos.js';
+import { FONDOS } from '../../compartido/fondos.js';
+import { nombreTitulo } from '../../compartido/operaciones.js';
+import { ESTADOS_OPE, ICONOS, INSTRUMENTOS, PERIODICIDAD, SIMBOLO, alternarOjo, conteoTxt, escapar, estadoOpe, fechaISO, htmlCronograma, htmlResumen, montoTxt, pintarInversiones, situacionTxt, tasaTxt, totalesVigentes } from './inversiones.js';
 import { PLAZOS, plazosPara, PRODUCTOS, TIPOS_INVERSIONISTA, frecuenciasPara, simular, irTxt, AVISO_SIMULACION } from '../../compartido/simulador.js';
 import { ESTADOS_SOLICITUD, nombreDerecho } from '../../compartido/derechos.js';
+import { ESTADOS_PROSPECTO, etapaProspecto, textoRango } from '../../compartido/prospectos.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 // El panel del equipo vive en su propia dirección (/intranet), separada del registro e ingreso de inversionistas
@@ -48,7 +55,6 @@ const ESTADOS = [
   { value: 'firmada', label: 'Firmada' },
 ];
 const etqEstado = (v) => (ESTADOS.find((e) => e.value === v) || { label: v }).label;
-const escapar = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Las confirmaciones llevan código por correo. La maqueta puede apagarlo; nuestro servidor siempre lo pide.
 let CON_CODIGO = true;
@@ -305,7 +311,7 @@ function enlazarAcceso() {
 function pasoCodigoRegistro(email, codigoDemo) {
   pasoCodigo('#f-acceso', email, codigoDemo, {
     titulo: 'Confirma tu correo', texto: 'Ingrésalo para confirmar tu correo y continuar con tu ficha.',
-    verificar: (c) => verificarRegistro(email, c), reenviar: () => reenviarCodigoRegistro(email), volver: () => vistaAcceso('crear'),
+    destino: '#/registro', verificar: (c) => verificarRegistro(email, c), reenviar: () => reenviarCodigoRegistro(email), volver: () => vistaAcceso('crear'),
   });
 }
 // Segundo paso del ingreso, de clientes y del equipo: la contraseña sola no abre la sesión.
@@ -315,7 +321,7 @@ function pasoCodigoIngreso(formulario, email, codigoDemo) {
     verificar: confirmarIngreso, reenviar: reenviarCodigoIngreso, volver: () => (EN_INTRANET ? vistaLogin() : vistaAcceso('ingresar')),
   });
 }
-function pasoCodigo(formulario, email, codigoDemo, { titulo, texto, verificar, reenviar, volver }) {
+function pasoCodigo(formulario, email, codigoDemo, { titulo, texto, verificar, reenviar, volver, destino = '#/' }) {
   $(formulario).hidden = true;
   $('.acceso-titulo').textContent = titulo;
   const otro = $('.acceso-otro'); if (otro) otro.hidden = true;
@@ -333,7 +339,7 @@ function pasoCodigo(formulario, email, codigoDemo, { titulo, texto, verificar, r
     const c = $('#cod-reg').value.replace(/\D/g, '');
     if (c.length !== 6) return aviso('Ingresa los 6 dígitos', 'error');
     const b = $('#b-cod-reg'); b.disabled = true;
-    try { await verificar(c); location.hash = '#/'; router(); } catch (err) { aviso(err.message, 'error'); b.disabled = false; }
+    try { await verificar(c); location.hash = destino; router(); } catch (err) { aviso(err.message, 'error'); b.disabled = false; }
   };
   $('#b-reenviar').onclick = (e) => unaVez(e.currentTarget, async () => {
     const r = await reenviar(); $('#cod-demo').innerHTML = demoTxt(r.demo); aviso(`Te enviamos un nuevo código a ${email}. Usa solo el último.`);
@@ -390,17 +396,19 @@ function vistaEnviada(datos, id, folio) {
       <p>Recibimos tu ficha de cliente${folio ? `, folio <strong>${escapar(folio)}</strong>` : ''}. La revisaremos y, una vez aprobada, el equipo de Global Funding te hará llegar tu ficha con sus anexos por Keynua para que la firmes digitalmente.</p>
       <p>Una vez firmada, quedarás registrado(a) para invertir. No necesitas imprimir nada y, mientras tanto, puedes verla en tu plataforma.</p>
       <p><strong>Antes de firmar, revisa con atención la ficha y sus anexos.</strong></p>
-      <p>Si encuentras algún error, puedes corregirlo directamente desde tu plataforma, en "Actualizar mis datos". Si necesitas apoyo, contacta a tu asesor(a) a cargo.</p>
+      <p>Si encuentras algún error, puedes corregirlo directamente desde tu plataforma, en "Completar ficha". Si necesitas apoyo, contacta a tu asesor(a) a cargo.</p>
       <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-pdf">Descargar copia en PDF</button></div>
     </div>`, { subtitulo: 'Ficha de cliente' });
   $('#b-pdf').onclick = async () => (await pdf()).descargarPDF(datos, { id, folio, estado: 'Enviada' });
 }
 
 // ---------------- Plataforma del inversionista ----------------
-const ESTADO_FICHA_CLIENTE = {
-  enviada: ['Recibida, en revisión', 'info'], revision: ['En revisión', 'info'], observada: ['Observada: revisa y corrige', 'alerta'],
-  aprobada: ['Aprobada, pronto te llegará para firmar', 'info'], en_firma: ['Enviada a firma por Keynua', 'alerta'], firmada: ['Firmada', 'ok'],
+// El cliente ve dos estados de su ficha (Kevin, 28/12/2026). Mientras no la firme, "Completar ficha" le dice qué falta.
+const FALTA_FICHA = {
+  aprobada: 'Su ficha ya está aprobada. Le llegará un correo de Keynua para que la firme.',
+  en_firma: 'Le enviamos su ficha por Keynua. Revise su correo y fírmela para completar su registro.',
 };
+const EN_REVISION = 'Ya recibimos su ficha y la estamos revisando. Cuando esté aprobada, se la enviaremos por Keynua para que la firme.';
 const ESTADOS_CUENTA = {
   pendiente_cotitulares: ['Pendiente de cotitulares', 'alerta'], por_revisar: ['En revisión', 'info'], activa: ['Activa', 'ok'],
   observada: ['Observada', 'alerta'],
@@ -413,12 +421,12 @@ const fechaCorta = (v) => new Date(v).toLocaleDateString('es-PE', { day: '2-digi
 const pctTxt = (v) => (v === '' || v == null ? '' : `${Number(v).toLocaleString('es-PE', { maximumFractionDigits: 2 })} %`);
 
 // Datos comunes de la plataforma del cliente.
-async function datosPlataforma(subtitulo) {
+async function datosPlataforma(subtitulo, { sinFicha = false } = {}) {
   const u = await sesionActual();
   if (!u) return null;
   let ficha = null;
   try { ficha = await miFicha(); } catch (err) { aviso(err.message, 'error'); }
-  if (!ficha) { location.hash = '#/registro'; return null; }
+  if (!ficha && !sinFicha) { location.hash = '#/registro'; return null; }
   vigilarInactividad();
   marco('<div class="plataforma"><p class="muted">Cargando…</p></div>', { subtitulo, acciones: accionesUsuario(u) });
   document.body.classList.add('modo-plataforma');
@@ -440,8 +448,8 @@ async function aceptarInvitacion(cuentaId, alTerminar) {
 const tarjetaInvitacion = (i) => `
   <section class="pl-card pl-invitacion">
     <div><span class="eyebrow">Invitación</span>
-    <h2>${escapar(i.abierta_por || 'Otro cliente')} te agregó como cotitular</h2>
-    <p>${escapar(tipoCuenta(i))}${i.porcentaje != null ? ` · tu participación: ${pctTxt(i.porcentaje)}` : ''}. Para que la inversión quede activa, confirma tu participación${CON_CODIGO ? ' con un código que te enviaremos a tu correo' : ' aquí'}.</p></div>
+    <h2>${escapar(i.abierta_por || 'Otro cliente')} le agregó como cotitular</h2>
+    <p>${escapar(tipoCuenta(i))}${i.porcentaje != null ? ` · su participación: ${pctTxt(i.porcentaje)}` : ''}. Para que la inversión quede activa, confirme su participación${CON_CODIGO ? ' con un código que le enviaremos a su correo' : ' aquí'}.</p></div>
     <button class="btn btn-pri" data-aceptar="${escapar(i.cuenta_id)}">${conCodigo('Aceptar')}</button>
   </section>`;
 
@@ -450,43 +458,88 @@ const listaTitulares = (c) => `<ul class="pl-titulares">${c.titulares.map((x) =>
 async function vistaInicio(ruta) {
   const u = await sesionActual();
   if (!u) return vistaAcceso(['/registrate', '/crear-cuenta'].includes(ruta) ? 'crear' : 'ingresar');
-  const p = await datosPlataforma('Inicio');
+  const p = await datosPlataforma('Inicio', { sinFicha: true });
   if (!p) return;
-  const { ficha, cuentas, invitaciones, cambios, u: yo } = p;
+  const { ficha, cuentas, invitaciones, acts, cambios, u: yo } = p;
+  const ops = ficha ? await misOperaciones().catch(() => []) : [];
   const porAceptar = (c) => cambios.some((x) => x.cuenta_id === c.id && x.estado === 'pendiente' && !(x.aceptaciones || []).some((a) => a.user_id === yo.id));
-  const [etq, tono] = ESTADO_FICHA_CLIENTE[ficha.estado] || [ficha.estado, 'info'];
-  const nombre = ficha.datos?.nombres || '';
+  const nombre = ficha?.datos?.nombres || '';
   const mancomunadas = cuentas.filter((c) => c.tipo === 'mancomunada');
+  const invirtio = ops.length > 0; const firmada = ficha?.estado === 'firmada';
+  const individuales = ops.filter((o) => o.modalidad === 'individual');
+  const botones = invirtio || firmada
+    ? `<button type="button" class="pl-enlace" data-descargar-ficha>${ICONOS.descargar}Descargar ficha</button><a class="pl-enlace" href="#/mis-datos">${ICONOS.lapiz}Actualizar ficha</a>${individuales.length ? '<a class="btn btn-pri" href="#/inversion/individual">Ver inversiones</a>' : ''}`
+    : '<button type="button" class="btn btn-pri" data-completar>Completar ficha</button>';
+  $('.plataforma').classList.toggle('cifras-ocultas', invirtio);
   $('.plataforma').innerHTML = `
     <section class="pl-hero">
-      <div><span class="eyebrow">Tu plataforma</span><h1>Hola${nombre ? `, ${escapar(nombre)}` : ''}</h1>
-      <p>Elige un tipo de inversión para ver tus datos y tus inversiones.</p></div>
-      <a class="btn btn-claro" href="#/cuentas/nueva">+ Inversión mancomunada</a>
+      <div><h1>Hola${nombre ? `, ${escapar(nombre)}` : ''}</h1>
+      <p>${invirtio ? 'Desde aquí puede consultar sus inversiones, descargar o actualizar su ficha de registro y agregar una ficha mancomunada.'
+    : 'Aquí puede ver el estado de su ficha de registro. Cuando realice su primera inversión, también podrá consultarla desde este panel.'}</p></div>
     </section>
     ${invitaciones.map(tarjetaInvitacion).join('')}
-    <h2 class="pl-titulo">Tipos de inversión</h2>
-    <div class="pl-cuentas pl-tipos">
-      <a class="pl-card pl-cuenta pl-tipo pl-tipo-ind" href="#/inversion/individual">
-        <div class="pl-cuenta-cab"><div><span class="eyebrow">Inversión individual</span><h3>${escapar(ficha.nombre_completo || 'Tu ficha')}</h3></div><span class="pill p-${tono}">${escapar(etq)}</span></div>
-        <p class="muted">${escapar([ficha.tipo_documento, ficha.numero_documento].filter(Boolean).join(' '))}</p>
-        <p>Tus inversiones individuales, tu ficha de cliente para descargar y la opción de actualizar tus datos.</p>
-        <span class="pl-ver">${ficha.estado === 'observada' ? 'Corregir mi ficha' : 'Ver inversiones y ficha'} →</span>
-      </a>
+    ${invirtio ? htmlResumen(ops) : ''}
+    <h2 class="pl-titulo">Modalidades de inversión</h2>
+    <div class="pl-modalidades">
+      <section class="pl-card pl-mod">
+        <span class="pl-mod-ico">${ICONOS.persona}</span>
+        <div class="pl-mod-txt"><h3>Inversión individual${invirtio ? '' : ` <span class="pill p-${firmada ? 'ok' : 'alerta'}">${firmada ? 'Ficha firmada' : 'Ficha pendiente'}</span>`}</h3>${individuales.length ? `<p>${conteoTxt(individuales)}</p>` : ''}</div>
+        <div class="pl-mod-acc">${botones}</div>
+      </section>
       ${mancomunadas.map((c) => {
         const [e, t] = ESTADOS_CUENTA[c.estado] || [c.estado, 'info'];
-        return `<a class="pl-card pl-cuenta pl-tipo" href="#/inversion/${escapar(c.id)}">
-          <div class="pl-cuenta-cab"><div><span class="eyebrow">Inversión mancomunada</span><h3>${escapar(tipoCuenta(c))}</h3></div><span class="pill p-${t}">${escapar(e)}</span></div>
+        const suyas = ops.filter((o) => o.cuenta_id === c.id);
+        return `<section class="pl-card pl-mod">
+          <span class="pl-mod-ico">${ICONOS.personas}</span>
+          <div class="pl-mod-txt"><h3>Inversión mancomunada <span class="pill p-${t}">${escapar(e)}</span></h3>
+          <p>${suyas.length ? conteoTxt(suyas) : escapar(tipoCuenta(c))}</p>
           ${listaTitulares(c)}
-          ${porAceptar(c) ? '<p class="pl-aviso-cambio">Hay un cambio de datos esperando tu aceptación</p>' : ''}
-          <span class="pl-ver">Ver datos e inversiones →</span>
-        </a>`;
+          ${porAceptar(c) ? '<p class="pl-aviso-cambio">Hay un cambio de datos esperando su aceptación</p>' : ''}</div>
+          <div class="pl-mod-acc"><a class="btn btn-pri" href="#/inversion/${escapar(c.id)}">${suyas.length ? 'Ver inversiones' : 'Ver datos'}</a></div>
+        </section>`;
       }).join('')}
-      <a class="pl-card pl-nueva" href="#/cuentas/nueva"><span>+</span>Agregar inversión mancomunada<small>Con otra u otras personas, con o sin apoderado</small></a>
+      ${ficha ? '<a class="pl-agregar" href="#/cuentas/nueva"><span aria-hidden="true">+</span><strong>Inversión mancomunada</strong><small>Con otra u otras personas, con o sin apoderado</small></a>' : ''}
     </div>`;
   $('.plataforma').onclick = (e) => {
     const ac = e.target.closest('[data-aceptar]');
-    if (ac) aceptarInvitacion(ac.dataset.aceptar, () => vistaInicio('/'));
+    if (ac) return aceptarInvitacion(ac.dataset.aceptar, () => vistaInicio('/'));
+    const ojo = e.target.closest('[data-ojo]'); if (ojo) return alternarOjo(ojo);
+    if (e.target.closest('[data-descargar-ficha]')) return descargarFicha(ficha, acts);
+    if (e.target.closest('[data-completar]')) {
+      if (!ficha || ficha.estado === 'observada') { location.hash = '#/registro'; return; }
+      const dlg = dialogo('Su ficha está pendiente de firma', `<p>${FALTA_FICHA[ficha.estado] || EN_REVISION}</p><p>Si necesita corregir algo, todavía puede hacerlo.</p>`,
+        '<button type="button" class="btn btn-sec" data-copia>Descargar copia</button><a class="btn btn-pri" href="#/mis-datos" data-cerrar>Revisar mis datos</a>');
+      $('[data-copia]', dlg).onclick = () => fichaPDF(ficha);
+    }
   };
+}
+
+function dialogo(titulo, cuerpo, pie = '') {
+  const dlg = document.createElement('dialog');
+  dlg.className = 'dlg-legal dlg-codigo';
+  dlg.innerHTML = `<button type="button" class="dlg-x" data-cerrar aria-label="Cerrar">×</button><div class="dlg-cuerpo"><h2>${escapar(titulo)}</h2>${cuerpo}</div><div class="dlg-pie">${pie}</div>`;
+  document.body.append(dlg);
+  dlg.addEventListener('close', () => dlg.remove());
+  dlg.addEventListener('click', (e) => { if (e.target.closest('[data-cerrar]')) dlg.close(); });
+  dlg.showModal();
+  return dlg;
+}
+const fichaPDF = async (f) => (await pdf()).descargarPDF(f.datos, { id: f.id, folio: f.folio, estado: f.estado === 'firmada' ? 'Firmada' : 'Pendiente de firma' });
+
+// La ficha sola se descarga de frente; si además hay documentos firmados o anexos, se elige.
+function descargarFicha(ficha, acts) {
+  const firmados = ficha.firmados || [];
+  if (!firmados.length && !acts.length) return fichaPDF(ficha);
+  const dlg = dialogo('Descargar ficha', `<ul class="pl-docs">
+    ${firmados.some((d) => d.documentos.includes('ficha')) ? '' : '<li><strong>Ficha de registro</strong><span class="docs-acc"><button type="button" class="btn btn-link" data-ficha>Descargar</button></span></li>'}
+    ${firmados.map((d) => `<li><strong>${escapar(nombresDe(d.documentos))}${d.simulado ? ' (prueba)' : ''}</strong><span class="docs-acc"><a href="/api/archivos/${escapar(d.archivo)}" download>Descargar</a></span></li>`).join('')}
+    ${acts.map((a) => `<li><strong>Anexo: actualización del ${fechaCorta(a.created_at)}</strong><span class="docs-acc"><button type="button" class="btn btn-link" data-act="${escapar(a.id)}">Descargar</button></span></li>`).join('')}</ul>`,
+  '<button type="button" class="btn btn-sec" data-cerrar>Cerrar</button>');
+  dlg.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-ficha]')) fichaPDF(ficha);
+    const a = e.target.closest('[data-act]');
+    if (a) (await pdf()).descargarAnexoActualizacion({ ...acts.find((x) => x.id === a.dataset.act), ficha });
+  });
 }
 
 // Resumen breve de la mancomunada (el detalle completo está en el anexo PDF).
@@ -500,50 +553,53 @@ const resumenMancomunada = (c) => {
   ].filter(Boolean).join(' · ');
 };
 
-// Operaciones (títulos valor) de una modalidad
-const INSTRUMENTOS = { cuotas_participacion: 'Cuotas de participación', papeles_comerciales: 'Papeles comerciales', bonos_corporativos: 'Bonos corporativos' };
-const PERIODICIDAD = { mensual: 'Mensual', trimestral: 'Trimestral', semestral: 'Semestral', anual: 'Anual', al_vencimiento: 'Al vencimiento' };
-const ESTADOS_OPE = { vigente: 'Vigente', pagada: 'Pagada' };
-const SIMBOLO = { PEN: 'S/', USD: 'US$' };
-const fechaISO = (v) => (v ? v.split('-').reverse().join('/') : '—'); // 'AAAA-MM-DD' sin pasar por zona horaria
-const montoTxt = (moneda, v) => `${SIMBOLO[moneda] || moneda} ${Number(v).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const totalesVigentes = (lista) => Object.entries(lista.filter((o) => o.estado === 'vigente').reduce((t, o) => ({ ...t, [o.moneda]: (t[o.moneda] || 0) + Number(o.monto) }), {}))
-  .map(([m, v]) => montoTxt(m, v)).join(' · ');
+const pesoTxt = (bytes) => (bytes >= 1048576 ? `${(bytes / 1048576).toLocaleString('es-PE', { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
-// "Mis inversiones": los títulos valor que el equipo vinculó a esta modalidad (solo lectura).
-const misInversiones = (tipo, lista) => `<section class="pl-card pl-inv-lista pl-ops">
-  <div class="pl-ops-cab"><div><span class="eyebrow">Mis inversiones ${tipo}</span><h2>${lista.length ? `${lista.length} ${lista.length === 1 ? 'inversión' : 'inversiones'}` : 'Aún no tienes inversiones'}</h2></div>
-  ${totalesVigentes(lista) ? `<p class="pl-ops-total">Vigente<strong>${totalesVigentes(lista)}</strong></p>` : ''}</div>
-  ${lista.length ? `<div class="tabla-wrap"><table class="tabla"><thead><tr><th>Instrumento</th><th class="der">Monto</th><th>Tasa anual</th><th>Emisión</th><th>Vencimiento</th><th>Estado</th></tr></thead><tbody>
-    ${lista.map((o) => `<tr><td><strong>${escapar(INSTRUMENTOS[o.instrumento] || o.instrumento)}</strong><div class="muted">${escapar([o.fondo, o.serie].filter(Boolean).join(' · '))}</div></td>
-      <td class="der">${montoTxt(o.moneda, o.monto)}${o.numero_valores ? `<div class="muted">${o.numero_valores.toLocaleString('es-PE')} valores</div>` : ''}</td>
-      <td>${o.tasa_anual == null ? '—' : `${Number(o.tasa_anual).toLocaleString('es-PE', { maximumFractionDigits: 4 })} %`}${o.periodicidad_pago ? `<div class="muted">Pago ${escapar((PERIODICIDAD[o.periodicidad_pago] || '').toLowerCase())}</div>` : ''}</td>
-      <td>${fechaISO(o.fecha_emision)}</td><td>${fechaISO(o.fecha_vencimiento)}</td>
-      <td><span class="estado e-${o.estado === 'vigente' ? 'aprobada' : 'pagada'}">${ESTADOS_OPE[o.estado] || o.estado}</span></td></tr>`).join('')}
-  </tbody></table></div>` : `<p class="muted">Cuando Global Funding registre tus inversiones ${tipo}, aquí verás cada una con su monto, plazo y estado.</p>`}
-</section>`;
+// Un PDF se abre en otra pestaña; un Word solo se descarga
+const enlacesDocumento = (d) => `<span class="docs-acc">${d.formato === 'PDF' ? `<a href="/api/archivos/${escapar(d.id)}?ver=1" target="_blank" rel="noopener" aria-label="Ver ${escapar(nombreDocumento(d.tipo))}, se abre en otra pestaña">Ver</a>` : ''}<a href="/api/archivos/${escapar(d.id)}" download aria-label="Descargar ${escapar(nombreDocumento(d.tipo))}">Descargar</a></span>`;
+
+// Apartado de una inversión: condiciones, fondo, documentos cargados y cronograma.
+async function vistaTitulo(ref, opId) {
+  const p = await datosPlataforma('Detalle de inversión');
+  if (!p) return;
+  const cuenta = ref === 'individual' ? p.cuentas.find((c) => c.inicial) : p.cuentas.find((c) => c.id === ref);
+  const o = (await misOperaciones().catch(() => [])).find((x) => x.id === opId && x.cuenta_id === cuenta?.id);
+  if (!o) { aviso('No encontramos esa inversión', 'error'); location.hash = '#/'; return; }
+  const dato = (etiqueta, valor) => (valor ? `<div><dt>${etiqueta}</dt><dd>${escapar(valor)}</dd></div>` : '');
+  const descripcion = Object.hasOwn(FONDOS, o.fondo || '') ? FONDOS[o.fondo] : '';
+  $('.plataforma').innerHTML = `<a class="pl-volver" href="#/inversion/${escapar(ref)}">← Volver a mis inversiones</a>
+    <section class="pl-card pl-det">
+      <h2 class="pl-det-tit">${escapar(nombreTitulo(o) || INSTRUMENTOS[o.instrumento])} ${estadoOpe(o)}</h2>
+      ${descripcion ? `<p class="pl-fondo">${escapar(descripcion)}</p>` : ''}
+      <dl class="pl-datos">
+        ${dato('Monto invertido', montoTxt(o.moneda, o.monto))}
+        ${dato('Tasa nominal anual', o.tasa_anual == null ? '' : tasaTxt(o))}
+        ${dato('Periodicidad', PERIODICIDAD[o.periodicidad_pago])}
+        ${dato('Inicio', fechaISO(o.fecha_emision))}
+        ${dato('Vencimiento', o.fecha_vencimiento && fechaISO(o.fecha_vencimiento))}
+        ${dato('Código de certificado', o.codigo_valor)}
+        ${dato('N° de valores', o.numero_valores?.toLocaleString('es-PE'))}
+      </dl>
+      ${o.documentos.length ? `<details class="pl-desplegable" open><summary>Documentos (${o.documentos.length})</summary>
+        <ul class="pl-docs">${o.documentos.map((d) => `<li><strong>${escapar(nombreDocumento(d.tipo))}</strong>${enlacesDocumento(d)}</li>`).join('')}</ul></details>` : ''}
+    </section>
+    ${o.cronograma ? htmlCronograma(o, o.cronograma) : ''}`;
+}
 
 // Detalle de un tipo de inversión: la individual (ficha completa) o una mancomunada.
 async function vistaInversion(id) {
-  const p = await datosPlataforma(id === 'individual' ? 'Inversión individual' : 'Inversión mancomunada');
+  const p = await datosPlataforma('Mis inversiones');
   if (!p) return;
-  const { ficha, cuentas, invitaciones, acts, cambios, u } = p;
+  const { ficha, cuentas, invitaciones, cambios, u } = p;
   const ops = await misOperaciones().catch(() => []);
-  const volver = '<a class="pl-volver" href="#/">← Tipos de inversión</a>';
+  const volver = '<a class="pl-volver" href="#/">← Volver a mi panel</a>';
   if (id === 'individual') {
     if (ficha.estado === 'observada') { location.hash = '#/registro'; return; }
-    const [etq, tono] = ESTADO_FICHA_CLIENTE[ficha.estado] || [ficha.estado, 'info'];
     const ind = cuentas.find((c) => c.inicial) || null;
     $('.plataforma').innerHTML = `${volver}
-      <section class="pl-card pl-det-cab">
-        <div><span class="eyebrow">Inversión individual${ind?.codigo ? ` · ${escapar(ind.codigo)}` : ''}</span>
-        <h2>${escapar(ficha.nombre_completo || '')}</h2>
-        <p class="muted">${escapar([ficha.tipo_documento, ficha.numero_documento].filter(Boolean).join(' '))} · <span class="pill p-${tono}">${escapar(etq)}</span></p>
-        ${acts.length ? `<p class="pl-act">Actualizaste tus datos el ${fechaCorta(acts[0].created_at)}. <button class="btn btn-link en-linea" data-act="${escapar(acts[0].id)}">Descargar anexo</button></p>` : ''}</div>
-        <div class="pl-acc"><a class="btn btn-pri" href="#/mis-datos">Actualizar mis datos</a><button class="btn btn-sec" id="b-mi-pdf">Descargar mi ficha</button></div>
-      </section>
-      ${misInversiones('individuales', ops.filter((o) => o.cuenta_id === ind?.id))}`;
-    $('#b-mi-pdf').onclick = async () => (await pdf()).descargarPDF(ficha.datos, { id: ficha.id, folio: ficha.folio, estado: etq });
+      <div class="pl-quien"><h1>Mis inversiones individuales</h1><p>${[ficha.nombre_completo, ind?.codigo].filter(Boolean).map(escapar).join(' · ')}</p></div>
+      <div id="mis-inversiones"></div>`;
+    pintarInversiones($('#mis-inversiones'), 'individuales', ops.filter((o) => o.cuenta_id === ind?.id), 'individual');
   } else {
     const c = cuentas.find((x) => x.id === id);
     if (!c) { aviso('No encontramos esa inversión', 'error'); location.hash = '#/'; return; }
@@ -557,11 +613,13 @@ async function vistaInversion(id) {
         <p><span class="pill p-${t}">${escapar(e)}</span></p>
         ${listaTitulares(c)}
         <p class="muted pl-mini">${escapar(resumenMancomunada(c))}</p>
-        <p class="muted pl-mini">Tus datos personales se actualizan desde tu <a href="#/inversion/individual">inversión individual</a>.</p></div>
+        <p class="muted pl-mini">Sus datos personales se actualizan desde <a href="#/">su panel</a>, en "Actualizar ficha".</p></div>
         <div class="pl-acc">${c.codigo && !cambios.some((x) => x.cuenta_id === c.id && x.estado === 'pendiente') ? `<a class="btn btn-pri" href="#/inversion/${escapar(c.id)}/modificar">Modificar datos de la inversión</a>` : ''}<button class="btn btn-sec" data-anexo>Descargar anexo</button>${!c.codigo && c.abierta_por === u.id ? '<button class="btn btn-link btn-peligro" data-eliminar>Eliminar inversión</button>' : ''}</div>
       </section>
       ${tarjetaCambios(c, cambios.filter((x) => x.cuenta_id === c.id), u)}
-      ${misInversiones('mancomunadas', ops.filter((o) => o.cuenta_id === c.id))}`;
+      <div class="pl-quien"><h1>Mis inversiones mancomunadas</h1><p>${escapar(codigoInv(c))}</p></div>
+      <div id="mis-inversiones"></div>`;
+    pintarInversiones($('#mis-inversiones'), 'mancomunadas', ops.filter((o) => o.cuenta_id === c.id), c.id);
   }
   $('.plataforma').onclick = async (e) => {
     if (e.target.closest('[data-anexo]')) return (await pdf()).descargarAnexoCuenta(cuentas.find((x) => x.id === id));
@@ -593,8 +651,6 @@ async function vistaInversion(id) {
       try { await rechazarCambioCuenta(cbNo.dataset.cambioRechazar); aviso('El cambio quedó sin efecto'); vistaInversion(id); } catch (err) { aviso(err.message, 'error'); cbNo.disabled = false; }
       return;
     }
-    const ap = e.target.closest('[data-act]');
-    if (ap) return (await pdf()).descargarAnexoActualizacion({ ...acts.find((x) => x.id === ap.dataset.act), ficha });
     const ac = e.target.closest('[data-aceptar]');
     if (ac) aceptarInvitacion(ac.dataset.aceptar, () => vistaInversion(id));
   };
@@ -764,7 +820,7 @@ async function vistaActualizarDatos() {
   await prepararBorrador('actualizacion');
   const form = vistaFlujo({
     pantallas, etapas: ETAPAS, grupo: 'cliente',
-    claveBorrador: 'actualizacion', subtitulo: 'Actualizar mis datos', acciones: accionesUsuario(u),
+    claveBorrador: 'actualizacion', subtitulo: 'Actualizar ficha', acciones: accionesUsuario(u),
     textoEnviar: conCodigo('Guardar'),
     inicial: (borrador) => ({ ...ficha.datos, ...(borrador || {}), ...Object.fromEntries(BLOQUEADOS.filter((k) => lleno(ficha.datos[k])).map((k) => [k, ficha.datos[k]])), email: ficha.email }),
     alEnviar: async (f) => {
@@ -812,8 +868,8 @@ function vistaDatosActualizados(act) {
       <div class="check" aria-hidden="true">✓</div>
       <h1>Actualizaste tus datos</h1>
       <p>Tu ficha de cliente ya tiene los datos nuevos. El cambio quedó registrado como anexo, con tu confirmación${CON_CODIGO ? ' por código' : ''}, fecha y hora. Nuestro equipo lo revisará y te escribirá si necesita algún sustento.</p>
-      <div class="acciones"><a class="btn btn-pri" href="#/inversion/individual">Ver mi ficha</a><button class="btn btn-sec" id="b-act-pdf">Descargar anexo (PDF)</button></div>
-    </div>`, { subtitulo: 'Actualizar mis datos' });
+      <div class="acciones"><a class="btn btn-pri" href="#/">Ir a mi plataforma</a><button class="btn btn-sec" id="b-act-pdf">Descargar anexo (PDF)</button></div>
+    </div>`, { subtitulo: 'Actualizar ficha' });
   $('#b-act-pdf').onclick = async () => (await pdf()).descargarAnexoActualizacion(act);
 }
 
@@ -869,6 +925,7 @@ async function vistaAdmin(ruta) {
   const [, , id, sub] = ruta.split('/').map((x) => (x ? decodeURIComponent(x) : x));
   if (!id) return vistaInicioAdmin(usuario);
   if (id === 'fichas') return vistaLista(usuario, sub);
+  if (id === 'firmas') return vistaFirmasAdmin(usuario);
   if (id === 'cuentas') return vistaCuentasAdmin(usuario);
   if (id === 'actualizaciones') return vistaActualizacionesAdmin(usuario);
   if (id === 'herramientas') return vistaSimulador(usuario);
@@ -886,6 +943,7 @@ const ico = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" 
 const ICO = {
   inicio: ico('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
   fichas: ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),
+  firmas: ico('<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13 20h7"/>'),
   cuentas: ico('<path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z"/>'),
   operaciones: ico('<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>'),
   actualizaciones: ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'),
@@ -902,7 +960,7 @@ const ICO = {
 };
 const MENU_ADMIN = [
   [null, [['inicio', '#/admin', 'Inicio']]],
-  ['Clientes', [['fichas', '#/admin/fichas', 'Fichas'], ['cuentas', '#/admin/cuentas', 'Inversiones'], ['operaciones', '#/admin/operaciones', 'Operaciones'], ['actualizaciones', '#/admin/actualizaciones', 'Actualizaciones']]],
+  ['Clientes', [['fichas', '#/admin/fichas', 'Fichas'], ['firmas', '#/admin/firmas', 'Firmas'], ['cuentas', '#/admin/cuentas', 'Inversiones'], ['operaciones', '#/admin/operaciones', 'Operaciones'], ['actualizaciones', '#/admin/actualizaciones', 'Actualizaciones']]],
   ['Página web', [['prospectos', '#/admin/prospectos', 'Prospectos'], ['reclamos', '#/admin/reclamos', 'Libro de reclamaciones'], ['solicitudes', '#/admin/solicitudes', 'Datos personales']]],
   ['Comercial', [['herramientas', '#/admin/herramientas', 'Herramientas comerciales']]],
   ['Administración', [['equipo', '#/admin/equipo', 'Equipo con acceso'], ['actividad', '#/admin/actividad', 'Registro de actividad']]],
@@ -1141,10 +1199,10 @@ function vistaSimulador(usuario) {
 }
 
 // ---------------- Operaciones (títulos valor por modalidad) ----------------
-const tasaTxt = (o) => (o.tasa_anual == null ? '—' : `${Number(o.tasa_anual).toLocaleString('es-PE', { maximumFractionDigits: 4 })} %`);
+const atrasoTxt = (n) => (n ? ` <span class="estado e-observada">${n} ${n === 1 ? 'atrasado' : 'atrasados'}</span>` : '');
 const esDeFicha = (c, f) => c.titulares.some((t) => t.ficha_id === f.id || (t.tipo_documento === f.tipo_documento && t.numero_documento === f.numero_documento));
 
-function dialogoOperacion(c, op = null) {
+function dialogoOperacion(c, op = null, residentePeru) {
   return new Promise((resolver) => {
     const o = op || { instrumento: 'papeles_comerciales', moneda: (c.datos?.moneda_inversion || [])[0] || 'PEN', estado: 'vigente' };
     const v = (k) => escapar(o[k] ?? '');
@@ -1156,34 +1214,144 @@ function dialogoOperacion(c, op = null) {
       <p class="muted">Inversión ${escapar(codigoInv(c))} · ${escapar(tipoCuenta(c))}</p>
       <div class="grid">
         <div class="campo w6"><label class="label">Instrumento *</label><select name="instrumento">${sel('instrumento', INSTRUMENTOS)}</select></div>
-        <div class="campo w6"><label class="label">Fondo <span class="opcional">(opcional)</span></label><input name="fondo" value="${v('fondo')}"></div>
-        <div class="campo w6"><label class="label">Emisión / serie <span class="opcional">(opcional)</span></label><input name="serie" value="${v('serie')}" placeholder="Ej. 1ra emisión, Serie A"></div>
-        <div class="campo w6"><label class="label">Código del valor <span class="opcional">(opcional)</span></label><input name="codigo_valor" value="${v('codigo_valor')}" placeholder="ISIN o código CAVALI"></div>
+        <div class="campo w6"><label class="label">Fondo <span class="opcional">(opcional)</span></label><input name="fondo" list="lista-fondos" value="${v('fondo')}"><datalist id="lista-fondos">${Object.keys(FONDOS).map((f) => `<option value="${escapar(f)}"></option>`).join('')}</datalist></div>
+        <div class="campo w6"><label class="label">Serie <span class="opcional">(opcional)</span></label><input name="serie" value="${v('serie')}" placeholder="Ej. A"></div>
+        <div class="campo w3"><label class="label">Emisión <span class="opcional">(opcional)</span></label><input name="numero_emision" value="${v('numero_emision')}" placeholder="Ej. 1"></div>
+        <div class="campo w3"><label class="label">Programa <span class="opcional">(opcional)</span></label><input name="programa" value="${v('programa')}" placeholder="Ej. 1"></div>
+        <div class="campo w6"><label class="label">Código de certificado <span class="opcional">(opcional)</span></label><input name="codigo_valor" value="${v('codigo_valor')}" placeholder="ISIN o código CAVALI"></div>
         <div class="campo w6"><label class="label">Fecha de emisión *</label><input type="date" name="fecha_emision" value="${v('fecha_emision')}" required></div>
-        <div class="campo w6"><label class="label">Fecha de vencimiento <span class="opcional">(opcional)</span></label><input type="date" name="fecha_vencimiento" value="${v('fecha_vencimiento')}"></div>
+        <div class="campo w6"><label class="label">Plazo</label><select id="ope-plazo"></select></div>
+        <div class="campo w6"><label class="label">Fecha de vencimiento *</label><input type="date" name="fecha_vencimiento" value="${v('fecha_vencimiento')}"></div>
         <div class="campo w4"><label class="label">Moneda *</label><select name="moneda">${sel('moneda', { PEN: 'Soles (S/)', USD: 'Dólares (US$)' })}</select></div>
         <div class="campo w4"><label class="label">Monto invertido *</label><input type="number" name="monto" min="0.01" step="0.01" value="${v('monto')}" required></div>
         <div class="campo w4"><label class="label">N° de valores <span class="opcional">(opcional)</span></label><input type="number" name="numero_valores" min="1" step="1" value="${v('numero_valores')}"></div>
-        <div class="campo w4"><label class="label">Tasa anual % <span class="opcional">(opcional)</span></label><input type="number" name="tasa_anual" min="0" step="0.0001" value="${v('tasa_anual')}"></div>
-        <div class="campo w4"><label class="label">Periodicidad de pago <span class="opcional">(opcional)</span></label><select name="periodicidad_pago"><option value="">—</option>${sel('periodicidad_pago', PERIODICIDAD)}</select></div>
+        <div class="campo w4"><label class="label">Tasa anual % *</label><input type="number" name="tasa_anual" min="0" step="0.0001" value="${v('tasa_anual')}"></div>
+        <div class="campo w4"><label class="label">Periodicidad de pago *</label><select name="periodicidad_pago"><option value="">—</option>${sel('periodicidad_pago', PERIODICIDAD)}</select></div>
         <div class="campo w4"><label class="label">Estado</label><select name="estado">${sel('estado', ESTADOS_OPE)}</select></div>
         <div class="campo w12"><label class="label">Notas <span class="opcional">(opcional)</span></label><input name="notas" value="${v('notas')}"></div>
       </div>
+      <div id="ope-crono" class="ope-crono" role="status"></div>
       <p class="cod-error" id="ope-error" hidden></p>
     </form>
     <div class="dlg-pie"><button type="button" class="btn btn-sec" data-cancelar>Cancelar</button><button type="button" class="btn btn-pri" data-guardar>${op ? 'Guardar cambios' : 'Vincular'}</button></div>`;
     document.body.append(dlg);
+    const leer = () => Object.fromEntries(new FormData($('#f-ope', dlg)));
+    // El plazo no se guarda: calcula el vencimiento, y con él sale solo el cronograma del cliente
+    const plazo = $('#ope-plazo', dlg);
+    const refrescar = (e) => {
+      const d = leer(); const venc = $('[name=fecha_vencimiento]', dlg);
+      const lista = plazosPara(d.instrumento === 'bonos_corporativos' ? 'bono' : 'icp');
+      if (e && (e.target === plazo || e.target.name === 'fecha_emision') && lista.some((x) => x.value === plazo.value)) venc.value = vencimientoDe(d.fecha_emision, plazo.value);
+      const actual = lista.find((x) => venc.value && vencimientoDe(d.fecha_emision, x.value) === venc.value)?.value || (e?.target === plazo ? plazo.value : !venc.value && lista.some((x) => x.value === plazo.value) ? plazo.value : '');
+      plazo.innerHTML = `<option value="">Otro</option>${lista.map((x) => `<option value="${x.value}" ${x.value === actual ? 'selected' : ''}>${x.label}</option>`).join('')}`;
+      const caja = $('#ope-crono', dlg); const n = leer();
+      const r = Number(n.monto) > 0 && n.tasa_anual !== '' && n.fecha_emision ? cronogramaDe({ ...n, tasa_anual: Number(n.tasa_anual) }, { residentePeru: residentePeru || 'si' }) : null;
+      caja.innerHTML = r ? `<strong>Cronograma automático:</strong> ${r.filas.length} ${r.filas.length === 1 ? 'cupón' : 'cupones'} de ${montoTxt(n.moneda, r.cuponBruto)}${residentePeru ? ` (neto ${montoTxt(n.moneda, r.cuponNeto)}, IR ${irTxt(r.tasaIR)})` : ''}, del ${fechaISO(r.filas[0].fecha)} al ${fechaISO(r.vencimiento)}.`
+        : 'Para que el cliente vea su cronograma, completa monto, tasa, periodicidad, emisión y uno de los plazos de la lista.';
+    };
+    $('#f-ope', dlg).addEventListener('input', refrescar);
+    refrescar();
     const cerrar = (r) => { dlg.close(); dlg.remove(); resolver(r); };
     dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(false); });
     dlg.addEventListener('click', async (e) => {
       if (e.target.closest('[data-cancelar]')) return cerrar(false);
       const b = e.target.closest('[data-guardar]'); if (!b) return;
-      const datos = { ...Object.fromEntries(new FormData($('#f-ope', dlg))), cuenta_id: c.id };
+      const datos = { ...leer(), cuenta_id: c.id };
       b.disabled = true;
       try { await guardarOperacion(op?.id, datos); cerrar(true); } catch (err) {
         const el = $('#ope-error', dlg); el.textContent = err.message; el.hidden = false; b.disabled = false;
       }
     });
+    dlg.showModal();
+  });
+}
+
+// Pagos de una inversión. Lo que se registra aquí es lo que el cliente ve en su cronograma.
+function dialogoPagos(o) {
+  return new Promise((resolver) => {
+    let r = o.cronograma; let cambio = false;
+    const m = (v) => montoTxt(o.moneda, v);
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-legal dlg-operacion';
+    dlg.innerHTML = `<div class="dlg-cuerpo"><h2>Pagos</h2>
+      <p class="muted">${escapar([INSTRUMENTOS[o.instrumento], o.fondo, o.serie].filter(Boolean).join(' · '))}. Registra cada pago con la fecha en que se hizo. Si vence y no está registrado, aquí figura como atrasado; el cliente lo sigue viendo como próximo pago.</p>
+      <div id="pag-lote"></div><ul class="ope-docs"></ul><p class="cod-error" id="doc-error" role="alert" hidden></p></div>
+      <div class="dlg-pie"><button type="button" class="btn btn-pri" data-cerrar>Listo</button></div>`;
+    document.body.append(dlg);
+    const porPagar = (x) => !x.pagado && o.estado === 'vigente' && x.situacion !== 'pendiente';
+    const pintar = () => {
+      const vencidos = r.filas.filter((x) => x.situacion === 'atrasado');
+      $('#pag-lote', dlg).innerHTML = vencidos.length > 1 ? `<button type="button" class="btn btn-sec" data-lote>Registrar los ${vencidos.length} atrasados como pagados en su fecha</button>` : '';
+      $('.ope-docs', dlg).innerHTML = r.filas.map((x) => `<li><div><strong>Cupón ${x.n} · ${fechaISO(x.fecha)}</strong><span class="muted">Neto a pagar ${m(x.totalNeto)}</span></div>
+        <div class="ope-docs-acc"><span>${situacionTxt(x)}</span>${x.pagado ? `<button type="button" class="btn btn-link en-linea btn-peligro" data-quitar="${x.n}">Quitar</button>` : porPagar(x) ? `<input type="date" value="${hoyLima()}" min="${escapar(o.fecha_emision)}" max="${hoyLima()}" aria-label="Fecha en que se pagó el cupón ${x.n}" data-fecha="${x.n}"><button type="button" class="btn btn-sec" data-pagar="${x.n}">Registrar pago</button>` : ''}</div></li>`).join('');
+    };
+    const hacer = async (tarea) => {
+      const er = $('#doc-error', dlg); er.hidden = true;
+      dlg.classList.add('ocupado');
+      try { r = (await tarea()).cronograma; cambio = true; pintar(); } catch (err) { er.textContent = err.message; er.hidden = false; }
+      dlg.classList.remove('ocupado');
+    };
+    const cerrar = () => { dlg.close(); dlg.remove(); resolver(cambio); };
+    dlg.addEventListener('cancel', (e) => { if (e.target === dlg) { e.preventDefault(); cerrar(); } });
+    dlg.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-cerrar]')) return cerrar();
+      const pagar = e.target.closest('[data-pagar]')?.dataset.pagar; const quitar = e.target.closest('[data-quitar]')?.dataset.quitar;
+      if (pagar) return hacer(() => registrarPagos(o.id, [Number(pagar)], $(`[data-fecha="${pagar}"]`, dlg).value));
+      if (e.target.closest('[data-lote]')) {
+        const vencidos = r.filas.filter((x) => x.situacion === 'atrasado').map((x) => x.n);
+        if (await confirmar({ titulo: 'Registrar pagos', texto: `Los cupones ${vencidos.join(', ')} quedarán como pagados a tiempo. Hazlo solo si de verdad se pagaron en su fecha.`, boton: 'Registrar' })) hacer(() => registrarPagos(o.id, vencidos));
+        return;
+      }
+      if (quitar && await confirmar({ titulo: 'Quitar pago', texto: `El cupón ${quitar} volverá a figurar sin pagar para el cliente.`, boton: 'Quitar' })) hacer(() => quitarPago(o.id, quitar));
+    });
+    pintar();
+    dlg.showModal();
+  });
+}
+
+// Una casilla por documento. El cliente ve solo los que estén cargados.
+function dialogoDocumentos(o) {
+  return new Promise((resolver) => {
+    let cargados = [...o.documentos]; let cambio = false;
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-legal dlg-operacion';
+    dlg.innerHTML = `<div class="dlg-cuerpo"><h2>Documentos</h2>
+      <p class="muted">${escapar([INSTRUMENTOS[o.instrumento], o.fondo, o.serie].filter(Boolean).join(' · '))}. El cliente ve solo los documentos cargados. PDF o Word de hasta 5 MB; recomendamos PDF, que no se puede editar.</p>
+      <ul class="ope-docs"></ul><p class="cod-error" id="doc-error" role="alert" hidden></p></div>
+      <div class="dlg-pie"><button type="button" class="btn btn-pri" data-cerrar>Listo</button></div>`;
+    document.body.append(dlg);
+    const pintar = () => {
+      $('.ope-docs', dlg).innerHTML = DOCUMENTOS_INVERSION.map(([tipo, nombre]) => {
+        const d = cargados.find((x) => x.tipo === tipo);
+        return `<li><div><strong>${nombre}</strong><span class="muted">${d ? `Cargado el ${fechaCorta(d.created_at)} · ${pesoTxt(d.tamano)}` : 'Sin cargar: el cliente no lo ve'}</span></div>
+          <div class="ope-docs-acc">${d ? `${enlacesDocumento(d)}<button type="button" class="btn btn-link en-linea btn-peligro" data-quitar="${tipo}">Quitar</button>` : ''}
+          <label class="btn btn-sec">${d ? 'Reemplazar' : 'Cargar archivo'}<input type="file" accept=".pdf,.docx" data-tipo="${tipo}" aria-label="${nombre}"></label></div></li>`;
+      }).join('');
+    };
+    const hacer = async (tarea) => {
+      const er = $('#doc-error', dlg); er.hidden = true;
+      dlg.classList.add('ocupado');
+      try { await tarea(); cambio = true; } catch (err) { er.textContent = err.message; er.hidden = false; }
+      dlg.classList.remove('ocupado'); pintar();
+    };
+    const cerrar = () => { dlg.close(); dlg.remove(); resolver(cambio); };
+    dlg.addEventListener('cancel', (e) => { if (e.target === dlg) { e.preventDefault(); cerrar(); } });
+    dlg.addEventListener('change', (e) => {
+      const { tipo } = e.target.dataset; const archivo = e.target.files?.[0];
+      if (!tipo || !archivo) return;
+      hacer(async () => {
+        if (archivo.size > 5 * 1024 * 1024) throw new Error('El archivo pesa más de 5 MB. Redúcelo e inténtalo de nuevo.');
+        const { id } = await cargarDocumento(o.id, tipo, archivo);
+        cargados = [...cargados.filter((x) => x.tipo !== tipo), { id, tipo, tamano: archivo.size, formato: /\.pdf$/i.test(archivo.name) ? 'PDF' : 'Word', created_at: new Date().toISOString() }];
+      });
+    });
+    dlg.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-cerrar]')) return cerrar();
+      const tipo = e.target.closest('[data-quitar]')?.dataset.quitar; if (!tipo) return;
+      if (!await confirmar({ titulo: 'Quitar documento', texto: `El cliente dejará de ver "${nombreDocumento(tipo)}" en esta inversión.`, boton: 'Quitar' })) return;
+      hacer(async () => { await quitarDocumento(o.id, tipo); cargados = cargados.filter((x) => x.tipo !== tipo); });
+    });
+    pintar();
     dlg.showModal();
   });
 }
@@ -1203,10 +1371,11 @@ async function vistaOperacionesAdmin(usuario, fichaId) {
       const l = fichas.filter((f) => !q || [f.nombre_completo, f.numero_documento, f.folio].some((x) => (x || '').toLowerCase().includes(q)));
       $('#filas').innerHTML = l.length ? l.map((f) => {
         const mods = cuentas.filter((c) => esDeFicha(c, f));
-        const n = ops.filter((o) => mods.some((c) => c.id === o.cuenta_id)).length;
+        const suyas = ops.filter((o) => mods.some((c) => c.id === o.cuenta_id)); const n = suyas.length;
+        const atrasados = suyas.reduce((t, o) => t + (o.cronograma?.atrasados || 0), 0);
         return `<tr class="fila-link" data-ir="${escapar(f.id)}"><td><a href="#/admin/operaciones/${escapar(f.id)}"><strong>${escapar(f.nombre_completo || '(sin nombre)')}</strong></a></td>
           <td>${escapar([f.tipo_documento, f.numero_documento].filter(Boolean).join(' '))}</td>
-          <td>${mods.map((c) => `<span class="chip">${escapar(codigoInv(c))}</span>`).join(' ') || '<span class="muted">—</span>'}</td><td>${n}</td></tr>`;
+          <td>${mods.map((c) => `<span class="chip">${escapar(codigoInv(c))}</span>`).join(' ') || '<span class="muted">—</span>'}</td><td>${n}${atrasoTxt(atrasados)}</td></tr>`;
       }).join('') : '<tr><td colspan="4" class="muted">No hay clientes que coincidan.</td></tr>';
     };
     $('#buscar').oninput = pintar; pintar();
@@ -1223,7 +1392,7 @@ async function vistaOperacionesAdmin(usuario, fichaId) {
     const l = ops.filter((o) => o.cuenta_id === c.id);
     if (!l.length) return '<p class="muted">Aún no tiene títulos valor vinculados.</p>';
     return `<div class="tabla-wrap"><table class="tabla"><thead><tr><th>Instrumento</th><th>Emisión / serie</th><th>Emisión</th><th>Vencimiento</th><th class="der">Monto</th><th class="der">Tasa</th><th>Estado</th><th></th></tr></thead><tbody>
-      ${l.map((o) => `<tr><td><strong>${escapar(INSTRUMENTOS[o.instrumento] || o.instrumento)}</strong>${o.fondo ? `<div class="muted">${escapar(o.fondo)}</div>` : ''}</td>
+      ${l.map((o) => `<tr><td><strong>${escapar(INSTRUMENTOS[o.instrumento] || o.instrumento)}</strong>${o.fondo ? `<div class="muted">${escapar(o.fondo)}</div>` : ''}<div><button class="btn btn-link en-linea" data-docs="${escapar(o.id)}">Documentos (${o.documentos.length} de ${DOCUMENTOS_INVERSION.length})</button></div>${o.cronograma ? `<div><button class="btn btn-link en-linea" data-pagos="${escapar(o.id)}">Pagos (${o.cronograma.pagados} de ${o.cronograma.filas.length})</button>${atrasoTxt(o.cronograma.atrasados)}</div>` : ''}</td>
         <td>${escapar(o.serie || '—')}${o.codigo_valor ? `<div class="muted">${escapar(o.codigo_valor)}</div>` : ''}</td>
         <td>${fechaISO(o.fecha_emision)}</td><td>${fechaISO(o.fecha_vencimiento)}</td>
         <td class="der">${montoTxt(o.moneda, o.monto)}${o.numero_valores ? `<div class="muted">${o.numero_valores.toLocaleString('es-PE')} valores</div>` : ''}</td><td class="der">${tasaTxt(o)}${o.periodicidad_pago ? `<div class="muted">${escapar(PERIODICIDAD[o.periodicidad_pago])}</div>` : ''}</td>
@@ -1240,14 +1409,21 @@ async function vistaOperacionesAdmin(usuario, fichaId) {
         <p class="muted">${c.tipo === 'mancomunada' ? c.titulares.map((t) => `${escapar(t.nombre || '')} ${pctTxt(t.porcentaje)}`).join(' · ') + ` · ${escapar(tipoCuenta(c))}` : 'Titular único'}</p></div>
         ${c.codigo ? `<button class="btn btn-pri" data-vincular="${escapar(c.id)}">Vincular título valor</button>` : '<span class="muted">Sin código: falta que acepten todos los titulares</span>'}</div>
       ${tabla(c)}</section>`).join('') : '<p class="muted">Este cliente aún no tiene inversiones.</p>'}`;
+  // La retención es la del titular que abrió la inversión; si es otra persona, su condición no está en esta ficha
+  const residencia = (c) => (c.ficha_id === f.id ? f.datos?.residente_peru : undefined);
   $('#ope').onclick = async (e) => {
+    const bp = e.target.closest('[data-pagos]');
+    if (bp) { if (await dialogoPagos(ops.find((x) => x.id === bp.dataset.pagos))) vistaOperacionesAdmin(usuario, fichaId); return; }
+    const bd = e.target.closest('[data-docs]');
+    if (bd) { if (await dialogoDocumentos(ops.find((x) => x.id === bd.dataset.docs))) vistaOperacionesAdmin(usuario, fichaId); return; }
     const bv = e.target.closest('[data-vincular]');
     const be = e.target.closest('[data-editar]');
     const bb = e.target.closest('[data-borrar]');
-    if (bv) { if (await dialogoOperacion(mods.find((c) => c.id === bv.dataset.vincular))) { aviso('Título valor vinculado'); vistaOperacionesAdmin(usuario, fichaId); } }
+    if (bv) { const c = mods.find((x) => x.id === bv.dataset.vincular); if (await dialogoOperacion(c, null, residencia(c))) { aviso('Título valor vinculado'); vistaOperacionesAdmin(usuario, fichaId); } }
     else if (be) {
       const o = ops.find((x) => x.id === be.dataset.editar);
-      if (await dialogoOperacion(mods.find((c) => c.id === o.cuenta_id), o)) { aviso('Cambios guardados'); vistaOperacionesAdmin(usuario, fichaId); }
+      const c = mods.find((x) => x.id === o.cuenta_id);
+      if (await dialogoOperacion(c, o, residencia(c))) { aviso('Cambios guardados'); vistaOperacionesAdmin(usuario, fichaId); }
     } else if (bb) {
       const o = ops.find((x) => x.id === bb.dataset.borrar);
       if (await confirmar({ titulo: 'Quitar título valor', texto: `Se quitará ${INSTRUMENTOS[o.instrumento]} ${o.serie || ''} por ${montoTxt(o.moneda, o.monto)} de esta inversión. Úsalo solo si se vinculó por error.`, boton: 'Quitar' })) {
@@ -1319,23 +1495,197 @@ async function vistaCuentasAdmin(usuario) {
 }
 
 // ---------------- Prospectos de la web (formulario "Conversar con un asesor") ----------------
-const ESTADOS_PROSPECTO = { nuevo: 'Nuevo', contactado: 'Contactado', cita_agendada: 'Cita agendada', inscrito: 'Inscrito', descartado: 'Descartado' };
-const RANGOS_PROSPECTO = {
-  PEN_MENOS_35K: 'Menos de S/ 35,000', PEN_35K_100K: 'S/ 35,000 – 100,000', PEN_100K_MAS: 'S/ 100,000 a más',
-  USD_MENOS_10K: 'Menos de US$ 10,000', USD_10K_30K: 'US$ 10,000 – 30,000', USD_30K_MAS: 'US$ 30,000 a más',
+/** Pide un texto corto y obligatorio. Devuelve null si se cancela. */
+function pedirMotivo({ titulo, texto, etiqueta, boton }) {
+  return new Promise((resolver) => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-legal dlg-codigo';
+    dlg.innerHTML = `<form method="dialog"><div class="dlg-cuerpo"><h2>${escapar(titulo)}</h2><p>${escapar(texto)}</p>
+      <label class="label" for="motivo">${escapar(etiqueta)}</label><textarea id="motivo" rows="3" maxlength="300" required></textarea></div>
+      <div class="dlg-pie"><button type="button" class="btn btn-sec" data-cancelar>Cancelar</button><button class="btn btn-pri">${escapar(boton)}</button></div></form>`;
+    document.body.append(dlg);
+    const cerrar = (v) => { dlg.close(); dlg.remove(); resolver(v); };
+    const campo = dlg.querySelector('textarea');
+    campo.oninput = () => campo.setCustomValidity('');
+    dlg.querySelector('form').onsubmit = (e) => {
+      e.preventDefault();
+      const v = campo.value.trim();
+      if (v) cerrar(v); else { campo.setCustomValidity('Escribe el motivo.'); campo.reportValidity(); }
+    };
+    dlg.querySelector('[data-cancelar]').onclick = () => cerrar(null);
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(null); });
+    dlg.showModal();
+  });
+}
+// ---------------- Firma con Keynua ----------------
+const aBase64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(new Error('No se pudo leer el archivo.')); r.readAsDataURL(blob); });
+const mbTxt = (n) => `${(n / 1048576).toLocaleString('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
+const enviosTxt = (n) => (n === 1 ? '1 envío' : `${n} envíos`);
+const nombresDe = (tipos) => tipos.map(nombreDocumento).join(', ');
+const envioAbierto = (e) => ['en_firma', 'sin_respuesta'].includes(e.estado);
+/** Elegir documentos y forma de envío, ver el peso y confirmar. Devuelve { envios: [{ tipo: base64 }], permiso } o null si se cancela. */
+function pedirFirma({ datos, ficha, estado, firma }) {
+  return new Promise((resolver) => {
+    const pasaporte = datos.tipo_documento === 'PAS'; const simulada = firma.modo === 'simulado';
+    const enFirma = firma.envios.filter(envioAbierto).flatMap((e) => e.documentos);
+    const quedan = Math.max(0, firma.tope - firma.usados);
+    const filas = DOCUMENTOS_FIRMA.map((t) => {
+      const traba = enFirma.includes(t) ? 'Ya está en firma' : t === 'ficha' && estado !== 'aprobada' ? (estado === 'firmada' ? 'Ya está firmada' : 'La ficha debe estar aprobada') : '';
+      return { t, traba };
+    });
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-legal dlg-codigo dlg-firma';
+    dlg.setAttribute('aria-labelledby', 'firma-tit');
+    dlg.innerHTML = `<form method="dialog"><div class="dlg-cuerpo" data-paso="elegir"><h2 id="firma-tit">Enviar a firma</h2>
+      ${simulada ? '<p class="firma-aviso"><strong>Firma simulada.</strong> No se conecta con Keynua, no envía correos y no gasta saldo.</p>' : ''}
+      <p>${simulada ? 'Firmaría' : 'Firmará'} <strong>${escapar(nombreCompleto(datos))}</strong>${simulada ? '' : `. Keynua le escribirá a <strong>${escapar(datos.email)}</strong>`}.</p>
+      <fieldset class="firma-docs"><legend>Documentos</legend>${filas.map(({ t, traba }) => `<div class="firma-doc${traba ? ' trabado' : ''}">
+        <label class="firma-check"><input type="checkbox" name="doc" value="${t}" ${traba ? 'disabled' : 'checked'}> <span>${escapar(nombreDocumento(t))}</span></label>
+        ${traba ? `<small>${traba}</small>` : t === 'ficha' ? `<small>Se agrega sola · ${mbTxt(ficha.size)}</small>` : `<input type="file" id="firma-${t}" accept="application/pdf" aria-label="PDF de ${escapar(nombreDocumento(t))}">`}</div>`).join('')}
+        ${simulada ? '<p class="muted">Si no subes un contrato, se usa un documento de PRUEBA.</p>' : ''}</fieldset>
+      <fieldset class="firma-docs"><legend>Forma de envío</legend>
+        <label class="firma-check"><input type="radio" name="forma" value="junto" checked> <span>Todo en un solo envío</span></label>
+        <label class="firma-check"><input type="radio" name="forma" value="separado"> <span>Un envío por cada documento</span></label></fieldset>
+      <div class="firma-peso"><div class="firma-peso-txt"><span id="firma-peso-et"></span><strong id="firma-peso-n"></strong></div><progress id="firma-barra" max="${MAXIMO_ENVIO}" value="0" aria-labelledby="firma-peso-et"></progress><p id="firma-peso-aviso" role="status"></p></div>
+      ${pasaporte ? '<label class="firma-check"><input type="checkbox" id="firma-permiso"> <span>Verifiqué que tiene el permiso especial de Migraciones para firmar contratos (firma con pasaporte).</span></label>' : ''}
+      </div><div class="dlg-cuerpo" data-paso="confirmar" hidden></div>
+      <div class="dlg-cuerpo firma-error" hidden><p class="cod-error" role="alert"></p></div>
+      <div class="dlg-pie"><button type="button" class="btn btn-sec" data-cancelar>Cancelar</button><button class="btn btn-pri" data-seguir>Continuar</button></div></form>`;
+    document.body.append(dlg);
+    const uno = (s) => dlg.querySelector(s);
+    const cerrar = (v) => { dlg.close(); dlg.remove(); resolver(v); };
+    const falla = (texto) => { uno('.cod-error').textContent = texto; uno('.firma-error').hidden = !texto; };
+    const archivoDe = (t) => (t === 'ficha' ? ficha : uno(`#firma-${t}`)?.files[0] || null);
+    /** Los envíos que saldrían: un grupo de documentos por envío. */
+    const grupos = () => {
+      const elegidos = [...dlg.querySelectorAll('[name=doc]:checked')].map((i) => i.value);
+      return !elegidos.length ? [] : uno('[name=forma]:checked').value === 'junto' ? [elegidos] : elegidos.map((t) => [t]);
+    };
+    const pesoDe = (g) => g.reduce((n, t) => n + (archivoDe(t)?.size || 0), 0);
+    const pesoMayor = () => Math.max(0, ...grupos().map(pesoDe));
+    const pintarPeso = () => {
+      const peso = pesoMayor(); const nivel = peso > MAXIMO_ENVIO ? 'mal' : peso > PESO_SEGURO ? 'ojo' : 'bien';
+      uno('.firma-peso').dataset.nivel = nivel;
+      uno('#firma-peso-et').textContent = grupos().length > 1 ? 'Peso del envío más grande' : 'Peso del envío';
+      uno('#firma-peso-n').textContent = `${mbTxt(peso)} de ${mbTxt(MAXIMO_ENVIO)}`;
+      uno('#firma-barra').value = Math.min(peso, MAXIMO_ENVIO);
+      uno('#firma-peso-aviso').textContent = { mal: 'Supera el máximo de Keynua. Usa archivos más livianos o envíalos por separado.', ojo: `Está cerca del máximo y Keynua podría rechazarlo. Es más seguro no pasar de ${mbTxt(PESO_SEGURO)}.`, bien: '' }[nivel];
+    };
+    dlg.addEventListener('change', (e) => {
+      // Al adjuntar un PDF, su documento queda marcado
+      if (e.target.type === 'file' && e.target.files.length) uno(`[name=doc][value="${e.target.id.slice(6)}"]`).checked = true;
+      falla(''); pintarPeso();
+    });
+    pintarPeso();
+    const paso = (cual) => {
+      dlg.querySelectorAll('[data-paso]').forEach((x) => { x.hidden = x.dataset.paso !== cual; });
+      uno('[data-cancelar]').textContent = cual === 'elegir' ? 'Cancelar' : 'Volver';
+      uno('[data-seguir]').textContent = cual === 'elegir' ? 'Continuar' : `${simulada ? 'Simular' : 'Enviar'} ${enviosTxt(grupos().length)}`;
+    };
+    const enPaso = () => (uno('[data-paso="elegir"]').hidden ? 'confirmar' : 'elegir');
+    const atras = () => { falla(''); if (enPaso() === 'elegir') cerrar(null); else paso('elegir'); };
+    const revisar = () => {
+      const g = grupos(); const todos = g.flat();
+      if (!g.length) return 'Elige al menos un documento.';
+      const falta = !simulada && todos.find((t) => !archivoDe(t));
+      if (falta) return `Adjunta el PDF de ${nombreDocumento(falta)} o quítalo de la lista.`;
+      const otro = todos.find((t) => archivoDe(t) && archivoDe(t).type !== 'application/pdf');
+      if (otro) return `${nombreDocumento(otro)}: el archivo debe ser un PDF.`;
+      if (pesoMayor() > MAXIMO_ENVIO) return `Un envío no puede pasar de ${mbTxt(MAXIMO_ENVIO)}.`;
+      if (pasaporte && !uno('#firma-permiso').checked) return 'Confirma que verificaste el permiso de Migraciones.';
+      if (g.length > quedan) return `Son ${enviosTxt(g.length)} y este mes ${quedan === 1 ? 'queda 1 disponible' : `quedan ${quedan} disponibles`} de ${firma.tope}.`;
+      return '';
+    };
+    dlg.querySelector('form').onsubmit = async (e) => {
+      e.preventDefault();
+      const error = revisar(); falla(error);
+      if (error) return;
+      const g = grupos();
+      if (enPaso() === 'elegir') {
+        uno('[data-paso="confirmar"]').innerHTML = `<h2>${simulada ? `¿Simular ${enviosTxt(g.length)}?` : `¿Enviar a firma ${enviosTxt(g.length)}?`}</h2>
+          <ol class="firma-resumen">${g.map((x) => `<li>${escapar(nombresDe(x))} <small>${mbTxt(pesoDe(x))}</small></li>`).join('')}</ol>
+          <p class="firma-aviso${simulada ? '' : ' real'}">${simulada ? 'Es una simulación: con Keynua conectado, cada envío descontaría saldo.' : `<strong>Cada envío descuenta saldo de Keynua</strong> y le llega al cliente. Anularlo después podría no devolver el saldo.`}</p>
+          <p class="muted">${simulada ? 'Simulaciones' : 'Envíos'} de este mes: ${firma.usados} de ${firma.tope}. ${g.length === 1 ? 'Con este serán' : 'Con estos serán'} ${firma.usados + g.length}.</p>`;
+        paso('confirmar'); return;
+      }
+      uno('[data-seguir]').disabled = true;
+      try {
+        const envios = await Promise.all(g.map(async (x) => Object.fromEntries(await Promise.all(x.map(async (t) => [t, archivoDe(t) ? await aBase64(archivoDe(t)) : null])))));
+        cerrar({ envios, permiso: pasaporte });
+      } catch (err) { falla(err.message); uno('[data-seguir]').disabled = false; }
+    };
+    uno('[data-cancelar]').onclick = atras;
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); atras(); });
+    dlg.showModal();
+  });
+}
+
+const TONO_ENVIO = { en_firma: 'info', firmado: 'ok', sin_respuesta: 'alerta', rechazado: 'alerta', vencido: 'alerta' };
+const estadoEnvio = (e) => `<span class="pill p-${TONO_ENVIO[e.estado] || 'gris'}">${escapar(ESTADOS_ENVIO[e.estado] || e.estado)}</span>${e.simulado ? ' <span class="chip">Simulado</span>' : ''}${e.firmado_at ? `<div class="muted">${fechaHora(e.firmado_at)}</div>` : ''}`;
+const accionesEnvio = (e) => `${e.simulado && e.estado === 'en_firma' ? `<button type="button" class="btn btn-link" data-simular="${escapar(e.id)}">Simular firma</button>` : ''}${envioAbierto(e) || e.estado === 'vencido' ? `<button type="button" class="btn btn-link btn-peligro" data-anular="${escapar(e.id)}">Anular</button>` : ''}${e.archivo ? `<a href="/api/archivos/${escapar(e.archivo)}" download>Descargar</a>` : e.estado === 'firmado' ? '<span class="muted">PDF en camino</span>' : ''}`;
+/** Botones de una tabla de envíos. `listo` se llama después de cada cambio. */
+function enlazarEnvios(caja, envios, listo) {
+  caja.onclick = async (ev) => {
+    const b = ev.target.closest('[data-simular], [data-anular]'); if (!b) return;
+    const e = envios.find((x) => x.id === (b.dataset.simular || b.dataset.anular));
+    if (b.dataset.anular && !await confirmar({
+      titulo: 'Anular envío', boton: 'Anular envío',
+      texto: e.estado === 'sin_respuesta' ? `Entra primero a Keynua y comprueba si el envío de ${nombresDe(e.documentos)} se creó. Si está ahí, anúlalo también en su plataforma.` : `El cliente ya no podrá firmar: ${nombresDe(e.documentos)}.${e.simulado ? '' : ' El saldo usado podría no recuperarse.'}`,
+    })) return;
+    b.disabled = true;
+    try {
+      await (b.dataset.anular ? anularFirma(e.id) : simularFirma(e.id));
+      aviso(b.dataset.anular ? 'Envío anulado' : 'Firma simulada: ya puedes descargar el PDF de prueba'); olvidarDatosAdmin(); listo();
+    } catch (err) { aviso(err.message, 'error'); b.disabled = false; }
+  };
+}
+/** En la ficha: los envíos de este cliente. */
+function pintarFirmas(listo) {
+  const caja = $('#firmas'); const { envios } = firmaDeFicha();
+  if (!caja || !envios.length) return;
+  caja.hidden = false;
+  caja.innerHTML = `<h2>Envíos a firma</h2>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Documentos</th><th>Estado</th><th>Enviado</th><th></th></tr></thead><tbody>${envios.map((e) => `<tr>
+      <td>${escapar(nombresDe(e.documentos))}</td><td>${estadoEnvio(e)}</td><td>${fechaHora(e.created_at)}<div class="muted">${escapar(e.enviado_por)}</div></td><td class="der firma-acc">${accionesEnvio(e)}</td></tr>`).join('')}</tbody></table></div>`;
+  enlazarEnvios(caja, envios, listo);
+}
+async function vistaFirmasAdmin(usuario) {
+  marcoAdmin('firmas', `
+    <div class="lista-cab"><div><h1>Firmas</h1><p class="muted">Qué se envió a firmar, quién lo envió y en qué quedó. Los envíos se hacen desde la ficha del cliente.</p></div></div>
+    <div id="firma-uso"></div>
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Cliente</th><th>Documentos</th><th>Estado</th><th>Enviado</th><th></th></tr></thead><tbody id="filas"><tr><td colspan="5">Cargando…</td></tr></tbody></table></div>`, usuario);
+  const cargar = async () => {
+    let r;
+    try { r = await listarFirmas(); } catch (err) { if ($('#filas')) $('#filas').innerHTML = `<tr><td colspan="5" class="muted">${escapar(err.message)}</td></tr>`; return; }
+    if (!$('#firma-uso')) return; // cambió de pantalla mientras cargaba
+    const { modo, usados, tope } = r.consumo;
+    $('#firma-uso').innerHTML = `<div class="ini-aviso${modo === 'real' && usados >= tope ? '' : ' ok'}"><p>${modo === 'real' ? `<strong>${usados} de ${tope} envíos usados este mes.</strong> Cada envío descuenta saldo de Keynua. También cuentan los anulados y los que quedaron sin respuesta.`
+      : modo === 'simulado' ? `<strong>Firma simulada: ${usados} de ${tope} este mes.</strong> Keynua no está conectado: nada de esto envía correos ni gasta saldo.` : '<strong>Keynua todavía no está conectado.</strong> La firma se marca a mano en cada ficha.'}</p></div>`;
+    $('#filas').innerHTML = r.envios.length ? r.envios.map((e) => `<tr>
+      <td><a href="#/admin/${escapar(e.ficha_id)}">${escapar(e.cliente || '(sin nombre)')}</a><div class="muted">${escapar(e.folio || '')}</div></td>
+      <td>${escapar(nombresDe(e.documentos))}</td><td>${estadoEnvio(e)}</td><td>${fechaHora(e.created_at)}<div class="muted">${escapar(e.enviado_por)}</div></td><td class="der firma-acc">${accionesEnvio(e)}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="muted">Todavía no se ha enviado nada a firmar.</td></tr>';
+    enlazarEnvios($('#filas'), r.envios, cargar);
+  };
+  await cargar();
+}
+const pistaProspecto = (p) => {
+  if (p.estado === 'descartado') return p.motivo ? `Motivo: ${p.motivo}` : '';
+  const pista = ESTADOS_PROSPECTO.find(([v]) => v === p.estado)?.[2];
+  return !pista || p.estado === 'inversion_activa' ? pista || '' : `Avanza cuando: ${pista[0].toLowerCase()}${pista.slice(1)}`;
 };
 async function vistaProspectosAdmin(usuario, filtro) {
   marcoAdmin('prospectos', `
     <div class="lista-cab"><div><h1>Prospectos de la web</h1><p class="muted">Personas que dejaron sus datos en "Conversar con un asesor" antes de abrir WhatsApp.</p></div>
       <div class="lista-acc"><input type="search" id="buscar" placeholder="Buscar por nombre, documento o celular"><button class="btn btn-sec" id="x-csv">Exportar</button></div></div>
     <div id="chips"></div>
-    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Fecha</th><th>Prospecto</th><th>Contacto</th><th>Monto referencial</th><th>Estado</th><th>Notas</th></tr></thead><tbody id="filas"><tr><td colspan="6">Cargando…</td></tr></tbody></table></div>`, usuario);
+    <div class="tabla-wrap"><table class="tabla"><thead><tr><th>Fecha</th><th>Prospecto</th><th>Contacto</th><th>Monto referencial</th><th>Etapa</th><th>Notas</th></tr></thead><tbody id="filas"><tr><td colspan="6">Cargando…</td></tr></tbody></table></div>`, usuario);
   let l = [];
   try { l = await listarProspectos(); } catch (err) { aviso(err.message, 'error'); }
   registrarActividad('lista_vista', 'prospectos');
   const pintar = () => {
     const q = $('#buscar').value.trim().toLowerCase();
-    $('#chips').innerHTML = chipsFiltro([['', 'Todos', l.length], ...Object.entries(ESTADOS_PROSPECTO).map(([v, t]) => [v, t, l.filter((p) => p.estado === v).length]).filter(([v, , n]) => n || v === filtro)], filtro, '#/admin/prospectos');
+    $('#chips').innerHTML = chipsFiltro([['', 'Todos', l.length], ...ESTADOS_PROSPECTO.map(([v, t]) => [v, t, l.filter((p) => p.estado === v).length])], filtro, '#/admin/prospectos');
     const v = l.filter((p) => (!filtro || p.estado === filtro) && (!q || [p.nombre, p.numero_documento, p.celular, p.email].some((x) => (x || '').toLowerCase().includes(q))));
     $('#filas').innerHTML = v.length ? v.map((p) => {
       const wa = String(p.celular || '').replace(/\D/g, '');
@@ -1343,8 +1693,8 @@ async function vistaProspectosAdmin(usuario, filtro) {
         <td>${fechaHora(p.created_at)}<div class="muted">${haceTxt(p.created_at)}</div></td>
         <td><strong>${escapar(p.nombre || '(sin nombre)')}</strong><div class="muted">${escapar([p.tipo_documento, p.numero_documento].filter(Boolean).join(' '))}</div></td>
         <td>${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener">${escapar(p.celular)}</a>` : '—'}${p.email ? `<div><a href="mailto:${escapar(p.email)}" class="muted">${escapar(p.email)}</a></div>` : ''}</td>
-        <td>${escapar(RANGOS_PROSPECTO[p.monto_rango] || p.monto_rango || '—')}</td>
-        <td><select data-estado="${escapar(p.id)}" aria-label="Estado del prospecto">${Object.entries(ESTADOS_PROSPECTO).map(([k, t]) => `<option value="${k}" ${k === p.estado ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+        <td>${escapar(textoRango(p.monto_rango) || '—')}</td>
+        <td><select data-estado="${escapar(p.id)}" aria-label="Etapa de ${escapar(p.nombre || 'este prospecto')}">${ESTADOS_PROSPECTO.map(([k, t], i) => `<option value="${k}" ${k === p.estado ? 'selected' : ''}>${k === 'descartado' ? '' : `${i + 1}. `}${t}</option>`).join('')}</select><div class="muted etapa-pista">${escapar(pistaProspecto(p))}</div></td>
         <td><textarea data-notas="${escapar(p.id)}" rows="1" class="nota-linea" placeholder="Agregar nota" aria-label="Notas">${escapar(p.notas || '')}</textarea></td>
       </tr>`;
     }).join('') : `<tr><td colspan="6" class="muted">${l.length ? 'No hay prospectos que coincidan.' : 'Todavía nadie ha dejado sus datos en la web.'}</td></tr>`;
@@ -1354,9 +1704,15 @@ async function vistaProspectosAdmin(usuario, filtro) {
   $('#filas').onchange = async (e) => {
     const s = e.target.closest('[data-estado]'); const n = e.target.closest('[data-notas]');
     try {
-      if (s) { await actualizarProspecto(s.dataset.estado, { estado: s.value }); l.find((x) => x.id === s.dataset.estado).estado = s.value; registrarActividad('prospecto_actualizado', `${ESTADOS_PROSPECTO[s.value]}`); aviso('Estado actualizado'); olvidarDatosAdmin(); pintar(); }
+      if (s) {
+        const p = l.find((x) => x.id === s.dataset.estado); const estado = s.value;
+        const motivo = estado === 'descartado' ? await pedirMotivo({ titulo: 'Descartar prospecto', texto: `${p.nombre || 'Este prospecto'} dejará de avanzar en el embudo. Podrás retomarlo si vuelve a interesarse.`, etiqueta: 'Motivo', boton: 'Descartar' }) : null;
+        if (estado === 'descartado' && !motivo) { pintar(); return; }
+        await actualizarProspecto(p.id, { estado, motivo }); Object.assign(p, { estado, motivo });
+        aviso(`Etapa: ${etapaProspecto(estado)}`); olvidarDatosAdmin(); pintar();
+      }
       if (n) { await actualizarProspecto(n.dataset.notas, { notas: n.value }); l.find((x) => x.id === n.dataset.notas).notas = n.value; aviso('Nota guardada'); }
-    } catch (err) { aviso(err.message, 'error'); }
+    } catch (err) { aviso(err.message, 'error'); if (s) pintar(); }
   };
   $('#x-csv').onclick = () => {
     descargar('/interno/prospectos/exportar');
@@ -1519,8 +1875,8 @@ async function vistaEquipoAdmin(usuario) {
 // ---------------- Registro de actividad ----------------
 const ACCIONES = {
   acceso: 'Ingreso', acceso_fallido: 'Intento fallido de ingreso', acceso_bloqueado: 'Acceso bloqueado', salida: 'Salida', sesion_vencida: 'Sesión cerrada por inactividad', clave_cambiada: 'Contraseña cambiada',
-  lista_vista: 'Lista vista', ficha_vista: 'Ficha vista', ficha_creada: 'Ficha creada', ficha_editada: 'Ficha guardada', pdf_descargado: 'PDF descargado', archivo_visto: 'Adjunto descargado', enviada_a_firma: 'Enviada a firma',
-  reporte_exportado: 'Reporte exportado', cuenta_estado: 'Estado de inversión', titulo_vinculado: 'Título valor vinculado', titulo_editado: 'Título valor editado', titulo_retirado: 'Título valor quitado',
+  lista_vista: 'Lista vista', ficha_vista: 'Ficha vista', ficha_creada: 'Ficha creada', ficha_editada: 'Ficha guardada', pdf_descargado: 'PDF descargado', archivo_visto: 'Adjunto descargado', firmada_en_keynua: 'Firmada en Keynua', pdf_firmado_guardado: 'PDF firmado guardado', enviada_a_firma: 'Enviada a firma', envio_firma_anulado: 'Envío a firma anulado', envio_firma_fallido: 'Envío a firma con error', firma_simulada: 'Firma simulada',
+  reporte_exportado: 'Reporte exportado', cuenta_estado: 'Estado de inversión', titulo_vinculado: 'Título valor vinculado', titulo_editado: 'Título valor editado', titulo_retirado: 'Título valor quitado', documento_cargado: 'Documento cargado', documento_quitado: 'Documento quitado', pago_registrado: 'Pago registrado', pago_quitado: 'Pago quitado',
   actualizacion_estado: 'Actualización revisada', prospectos_estado: 'Prospecto actualizado', prospecto_nota: 'Nota de prospecto', reclamo_visto: 'Reclamo visto', reclamaciones_estado: 'Reclamo actualizado',
   solicitudes_estado: 'Solicitud de datos actualizada', permisos_revisados: 'Revisión de accesos', equipo_creado: 'Acceso otorgado', acceso_devuelto: 'Acceso devuelto', acceso_retirado: 'Acceso retirado',
 };
@@ -1632,8 +1988,8 @@ const AVANCE_FICHA = {
   revision: ['En revisión. Apruébala si todo está conforme u obsérvala si hay algo por corregir.', [['observada', 'Observar', 'sec'], ['aprobada', 'Aprobar', 'pri']]],
   observada: ['Observada. El asesor(a) a cargo coordina con el cliente la corrección de sus datos.', [['revision', 'Volver a revisión', 'pri']]],
   aprobada: ['Aprobada. El siguiente paso es enviarla a firma por Keynua.', [['firma', 'Enviar a firma (Keynua)', 'pri']]],
-  en_firma: ['Enviada a firma por Keynua. Pasará a Firmada cuando el cliente firme.', []],
-  firmada: ['Firmada. El cliente quedó registrado.', []],
+  en_firma: ['Ficha enviada a firma. Pasará a Firmada cuando el cliente firme.', []],
+  firmada: ['Ficha firmada. El cliente quedó registrado.', []],
 };
 function htmlAvance(estado) {
   const idx = estado === 'observada' ? 1 : PASOS_FICHA.findIndex(([v]) => v === estado);
@@ -1643,7 +1999,7 @@ function htmlAvance(estado) {
 }
 
 async function vistaEditor(id, usuario) {
-  let registro = null;
+  let registro = null; // `estado` cambia al avanzar la ficha, para saber si hay cambios sin guardar
   if (id) {
     try { registro = await obtenerFicha(id); } catch (err) { aviso(err.message, 'error'); }
     if (!registro) { location.hash = '#/admin/fichas'; return; }
@@ -1657,6 +2013,7 @@ async function vistaEditor(id, usuario) {
       </div>
     </div>
     ${registro ? '<section class="tarjeta-avance" id="avance"></section>' : ''}
+    <section id="firmas" class="versiones" hidden></section>
     <section id="versiones" class="versiones" hidden></section>
     <form id="ficha" novalidate></form>
     <div class="barra"><div class="barra-in">
@@ -1668,6 +2025,7 @@ async function vistaEditor(id, usuario) {
   const form = crearFormulario($('#ficha'), { interno: true });
   if (registro) form.cargar(await enlacesArchivos(structuredClone(registro.datos)));
   if (registro) pintarVersiones(registro);
+  if (registro) pintarFirmas(() => vistaEditor(id, usuario));
   $('#estado').value = registro?.estado || 'borrador';
   // Botones del avance: guardan la ficha con el nuevo estado (y los cambios que se hayan hecho).
   const pintarAvance = (estado) => { const a = $('#avance'); if (a) a.innerHTML = htmlAvance(estado); };
@@ -1682,7 +2040,7 @@ async function vistaEditor(id, usuario) {
     b.disabled = true;
     try {
       await guardarFicha(id, form.datos, nuevo, form.archivos);
-      $('#estado').value = nuevo; pintarAvance(nuevo); olvidarDatosAdmin();
+      registro.estado = nuevo; $('#estado').value = nuevo; pintarAvance(nuevo); olvidarDatosAdmin();
       registrarActividad('ficha_estado', `${registro.folio || registro.nombre_completo}: ${etqEstado(nuevo)}`);
       aviso(`Ficha ${etqEstado(nuevo).toLowerCase()}`);
     } catch (err) { aviso(`No se pudo guardar: ${err.message}`, 'error'); b.disabled = false; }
@@ -1701,7 +2059,7 @@ async function vistaEditor(id, usuario) {
       aviso('Ficha guardada'); olvidarDatosAdmin();
       registrarActividad('ficha_guardada', `${registro?.folio || nombreCompleto(form.datos)}: ${etqEstado(estado)}`);
       if (!id) { location.hash = `#/admin/${r.id}`; return; }
-      pintarAvance(estado);
+      registro.estado = estado; pintarAvance(estado);
       $('#tit').textContent = nombreCompleto(form.datos) || 'Ficha';
     } catch (err) { aviso(`No se pudo guardar: ${err.message}`, 'error'); }
     e.target.disabled = false;
@@ -1710,17 +2068,27 @@ async function vistaEditor(id, usuario) {
   if (bf) bf.onclick = async () => {
     const er = form.validar();
     if (er.length) { aviso(`Completa ${er.length} campo(s) antes de enviar a firma`, 'error'); return; }
-    if (!firmaActiva()) { aviso('El envío a Keynua se activa cuando estén configuradas sus llaves.', 'error'); return; }
-    bf.disabled = true; bf.textContent = 'Enviando a Keynua…';
+    const firma = firmaDeFicha(); const estado = $('#estado').value;
+    if (!firma.modo) { aviso('El envío a Keynua se activa cuando estén configuradas sus llaves.', 'error'); return; }
+    if (estado !== registro.estado) { aviso('Guarda la ficha antes de enviarla a firma.', 'error'); return; }
+    if (!['aprobada', 'en_firma', 'firmada'].includes(estado)) { aviso('Aprueba la ficha antes de enviarla a firma.', 'error'); return; }
+    if (!['DNI', 'CE', 'PAS'].includes(form.datos.tipo_documento)) { aviso('Solo se puede firmar con DNI, carné de extranjería o pasaporte. Actualiza el documento del cliente.', 'error'); return; }
+    bf.disabled = true;
+    let hechos = 0; let total = 0;
     try {
-      await guardarFicha(id, form.datos, $('#estado').value, form.archivos);
-      const blob = await (await pdf()).pdfBlob(form.datos, { id, estado: 'Para firma' });
-      const b64 = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
-      await enviarAFirma(id, b64);
-      $('#estado').value = 'en_firma'; pintarAvance('en_firma'); olvidarDatosAdmin();
-      aviso(`Enviada a firma. Keynua escribirá a ${form.datos.email}`);
-    } catch (err) { aviso(`No se pudo enviar a firma: ${err.message}`, 'error'); }
-    bf.disabled = false; bf.textContent = 'Enviar a firma (Keynua)';
+      const pedido = await pedirFirma({ datos: form.datos, estado, firma, ficha: await (await pdf()).pdfBlob(form.datos, { id, estado: 'Para firma' }) });
+      if (!pedido) { bf.disabled = false; return; }
+      total = pedido.envios.length;
+      // Lo que se firma debe ser igual a lo guardado
+      if (pedido.envios.some((d) => 'ficha' in d)) await guardarFicha(id, form.datos, estado, form.archivos);
+      for (const documentos of pedido.envios) { // uno por uno: si algo falla, no se envía el resto
+        bf.textContent = `Enviando ${hechos + 1} de ${total}…`;
+        await enviarAFirma(id, { documentos, permiso_migraciones: pedido.permiso });
+        hechos += 1;
+      }
+      aviso(firma.modo === 'simulado' ? `Simulación lista: ${enviosTxt(total)} en firma` : `Enviado a firma. Keynua escribirá a ${form.datos.email}`);
+    } catch (err) { aviso(hechos ? `Se ${hechos === 1 ? 'hizo 1 envío' : `hicieron ${hechos} envíos`} de ${total}. El siguiente falló: ${err.message}` : `No se pudo enviar a firma: ${err.message}`, 'error'); }
+    olvidarDatosAdmin(); vistaEditor(id, usuario);
   };
   $('#b-pdf').onclick = async () => {
     const incompletos = validar(form.datos, { interno: false }).length;
@@ -1786,6 +2154,7 @@ function router() {
   else if (ruta === '/cuentas/nueva') vistaAbrirCuenta();
   else if (ruta === '/mis-datos') vistaActualizarDatos();
   else if (/^\/inversion\/[^/]+\/modificar$/.test(ruta)) vistaModificarCuenta(decodeURIComponent(ruta.split('/')[2]));
+  else if (/^\/inversion\/[^/]+\/titulo\/[^/]+$/.test(ruta)) vistaTitulo(...ruta.split('/').filter((_, i) => i === 2 || i === 4).map(decodeURIComponent));
   else if (ruta.startsWith('/inversion/')) vistaInversion(decodeURIComponent(ruta.slice('/inversion/'.length)));
   else vistaInicio(ruta);
 }

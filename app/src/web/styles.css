@@ -120,6 +120,7 @@ p { margin: 0 0 1em; }
 .footer__top img { height: 52px; width: auto; }
 .footer__top nav { display: flex; gap: 24px; flex-wrap: wrap; }
 .footer a { color: var(--blanco); text-decoration: none; }
+.footer .footer__enlace { text-decoration: underline; overflow-wrap: anywhere; }
 .footer__legal { padding-top: 24px; }
 .footer__legal p { margin: 0 0 .7em; }
 

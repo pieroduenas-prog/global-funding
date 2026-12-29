@@ -8,6 +8,9 @@ const ENTIDAD = {
 
 };
 
+// Correo de las constancias INS-2026-8505 y INS-2026-8507, del 22/12/2026. Si se crea uno propio para esto, actualizar también las inscripciones.
+const CORREO_DATOS = 'jbarrientos@globalfunding.com.pe';
+
 const AVISO = 'BORRADOR – pendiente de revisión legal.';
 
 export const TERMINOS = {
@@ -65,13 +68,22 @@ export const TERMINOS = {
 // Cubre los diez puntos que exige el art. 6.1 del D.S. 016-2024-JUS.
 export const PRIVACIDAD = {
   titulo: 'Política de Privacidad y Tratamiento de Datos Personales',
-  actualizado: 'Versión borrador, 18 de diciembre de 2026',
+  actualizado: 'Versión borrador, 23 de diciembre de 2026',
   secciones: [
     ['1. Quién es responsable de tus datos', [
-      `${ENTIDAD.razon} (Global Funding), con RUC ${ENTIDAD.ruc} y domicilio en ${ENTIDAD.domicilio}, Lima, Perú. Tratamos tus datos conforme a la Ley N.° 29733, Ley de Protección de Datos Personales, y su Reglamento, aprobado por el D.S. N.° 016-2024-JUS. Para cualquier consulta sobre tus datos, escríbenos a ${ENTIDAD.correo}.`,
-      'Guardamos tus datos en los bancos de datos "Prospectos", "Clientes" y "Reclamos y solicitudes" de Global Funding. [Completar con los códigos de inscripción en el Registro Nacional de Protección de Datos Personales.]',
+      `${ENTIDAD.razon} (Global Funding), con RUC ${ENTIDAD.ruc} y domicilio en ${ENTIDAD.domicilio}, Lima, Perú. Tratamos tus datos conforme a la Ley N.° 29733, Ley de Protección de Datos Personales, y su Reglamento, aprobado por el D.S. N.° 016-2024-JUS. Para cualquier consulta sobre tus datos, escríbenos a ${CORREO_DATOS}.`,
     ]],
-    ['2. Qué datos usamos', [
+    ['2. Bancos de datos personales', [
+      'Los datos personales que nos proporcionas se incorporan a los siguientes bancos de datos, inscritos en el Registro Nacional de Protección de Datos Personales:',
+      '"Inversionistas de los fondos privados administrados por Global Funding S.A.C.", código PJ-2026-7247.',
+      '"Potenciales inversionistas de los fondos privados administrados por Global Funding S.A.C.", código PJ-2026-7249.',
+      `Titular: Global Funding S.A.C., RUC ${ENTIDAD.ruc}, con domicilio en Calle Antequera N.° 777, piso 6, San Isidro, Lima.`,
+      'Finalidad para inversionistas: verificar tu identidad, aplicar la debida diligencia y la prevención de lavado de activos, y gestionar suscripciones, rescates, pagos de rendimientos, reportes y obligaciones legales.',
+      'Finalidad para potenciales inversionistas: atender tus consultas, evaluar tu perfil, enviarte información con tu autorización y gestionar tu eventual incorporación como inversionista.',
+      'Proveedores y transferencia internacional: para prestar nuestros servicios, tus datos pueden almacenarse o tratarse a través de proveedores ubicados fuera del Perú: Hostinger International Ltd. (Brasil), que aloja nuestro servidor, y Google LLC, Microsoft Corporation y Meta Platforms Inc. (Estados Unidos).',
+      `Tus derechos: puedes ejercer tus derechos de información, acceso, rectificación, cancelación y oposición escribiendo a ${CORREO_DATOS} o en el domicilio indicado. Si consideras que no fuiste atendido, puedes presentar una reclamación ante la Autoridad Nacional de Protección de Datos Personales.`,
+    ]],
+    ['3. Qué datos usamos', [
       'Identificación y contacto: nombres, documento de identidad, fecha y lugar de nacimiento, nacionalidad, correo, teléfono y domicilio.',
       'Familia, cuando la norma lo exige: cónyuge o conviviente y, en su caso, familiares con cargo público.',
       'Económicos y financieros: actividad, ingresos, patrimonio, origen de fondos, cuentas bancarias e inversiones.',
@@ -80,42 +92,42 @@ export const PRIVACIDAD = {
       'Del formulario de contacto de nuestra web: nombre, documento, celular, correo, moneda y monto referencial sobre el que deseas recibir información. Si lo autorizaste, usaremos tu nombre, documento, celular y correo para completar tu ficha. Podrás revisarlos y cambiarlos.',
       'No registramos a menores de 18 años ni recopilamos sus datos.',
     ]],
-    ['3. Para qué los usamos', [
+    ['4. Para qué los usamos', [
       'Para lo necesario en tu relación con nosotros: evaluar y gestionar tu registro, administrar tus inversiones, firmar tus documentos, permitirte actualizar tus datos, atender tus consultas, reclamos y solicitudes, y proteger tu cuenta.',
       'Para contactarte por WhatsApp, teléfono o correo y darte la información que pediste en nuestra web.',
       'Para cumplir la ley: debida diligencia, prevención del lavado de activos y del financiamiento del terrorismo, identificación de personas expuestas políticamente y de beneficiarios finales, su reporte a la SUNAT y el intercambio automático de información financiera (CRS y FATCA).',
       'Solo si lo autorizas aparte: usar tus datos de identificación y contacto para enviarte información comercial y publicidad de productos y servicios de Global Funding y de las demás empresas del Grupo Global, al que pertenece. Puedes retirar ese permiso cuando quieras desde "Actualizar mis datos" en tu plataforma o escribiéndonos, sin dar motivos y sin que afecte tu relación como cliente.',
     ]],
-    ['4. Qué pasa si no nos das tus datos', [
+    ['5. Qué pasa si no nos das tus datos', [
       'Los campos obligatorios de la ficha son los que exige la ley o los que necesitamos para la relación contractual. Sin ellos no podremos registrarte como cliente. Los campos marcados como "opcional" y el permiso de publicidad no son necesarios.',
     ]],
-    ['5. Quién más puede recibirlos', [
+    ['6. Quién más puede recibirlos', [
       'Autoridades que los pidan conforme a ley, como la Unidad de Inteligencia Financiera, la SUNAT o un juez.',
       'Proveedores que trabajan para nosotros, obligados a guardar reserva: Hostinger (servidor), Microsoft (envío de correos) y Keynua (firma digital). CAVALI recibe los datos necesarios para registrar tu inversión.',
       'Solo si autorizaste la publicidad: las empresas del Grupo Global [completar con sus razones sociales], que usarán tus datos de identificación y contacto únicamente para enviarte su información comercial. No les compartimos tus datos económicos, financieros ni tributarios.',
       'Si decides escribirnos por WhatsApp, esa conversación se rige también por las condiciones de ese servicio. No vendemos tus datos.',
     ]],
-    ['6. Envío de datos fuera del Perú', [
+    ['7. Envío de datos fuera del Perú', [
       'El servidor donde se guardan tus datos está en São Paulo, Brasil, y algunos proveedores pueden operar desde otros países. Exigimos a estos proveedores garantías de protección equivalentes a las de la ley peruana.',
     ]],
-    ['7. Tu perfil de inversionista', [
+    ['8. Tu perfil de inversionista', [
       'Con tus respuestas, el sistema calcula un perfil (conservador, moderado o agresivo). Es solo referencial: no es una recomendación de inversión y por sí solo no decide si te aceptamos como cliente. Esa evaluación la hace una persona de nuestro equipo.',
     ]],
-    ['8. Cuánto tiempo los guardamos', [
+    ['9. Cuánto tiempo los guardamos', [
       'Clientes: mientras dure la relación y, después, por el plazo que exigen las normas de prevención del lavado de activos y tributarias, que puede llegar a diez (10) años.',
       'Formulario de contacto: hasta un (1) año si no te registras como cliente. Fichas sin enviar: seis (6) meses. Usuarios que no confirman su correo: treinta (30) días. Vencido el plazo, el sistema los elimina.',
       'Registros de acceso y seguridad: al menos dos (2) años.',
     ]],
-    ['9. Cómo los protegemos', [
+    ['10. Cómo los protegemos', [
       'Ciframos tus datos y archivos, pedimos contraseña y código para ingresar, limitamos el acceso al personal autorizado, registramos cada consulta a tu ficha y hacemos copias de respaldo. Si un incidente de seguridad afecta tus derechos, te lo comunicaremos dentro de las 48 horas de conocerlo.',
       'Nuestra web usa una sola cookie, necesaria para mantener tu sesión segura. No usamos cookies de publicidad ni de seguimiento.',
     ]],
-    ['10. Tus derechos y cómo ejercerlos', [
-      `Puedes pedir información, acceso, rectificación, cancelación, oposición y portabilidad de tus datos, y retirar tu consentimiento. Es gratuito. Hazlo desde la página "Sus derechos sobre sus datos" de nuestra web o escribiendo a ${ENTIDAD.correo}.`,
+    ['11. Tus derechos y cómo ejercerlos', [
+      `Puedes pedir información, acceso, rectificación, cancelación, oposición y portabilidad de tus datos, y retirar tu consentimiento. Es gratuito. Hazlo desde la página "Sus derechos sobre sus datos" de nuestra web o escribiendo a ${CORREO_DATOS}.`,
       'Respondemos en un máximo de ocho (8) días si pides información, veinte (20) días si pides acceso o portabilidad y diez (10) días en los demás casos. Algunos datos no pueden eliminarse mientras la ley nos obligue a conservarlos; si es tu caso, te lo explicaremos.',
       'Si no quedas conforme, puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales, del Ministerio de Justicia y Derechos Humanos.',
     ]],
-    ['11. Cambios a esta política', [
+    ['12. Cambios a esta política', [
       'Si la cambiamos, publicaremos aquí la nueva versión con su fecha. Si el cambio amplía el uso de tus datos, te pediremos un nuevo consentimiento.',
     ]],
   ],
@@ -138,7 +150,7 @@ export const DECLARACION = {
 };
 
 /** Queda en la bitácora junto a cada aceptación. Cambiarla cada vez que se modifique un texto. */
-export const VERSION_LEGAL = '2026-12-18-borrador';
+export const VERSION_LEGAL = '2026-12-23-borrador';
 
 export const DOCUMENTOS = { terminos: TERMINOS, privacidad: PRIVACIDAD, declaracion: DECLARACION };
 

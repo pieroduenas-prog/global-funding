@@ -1,7 +1,10 @@
 // Clientes ficticios para revisar la plataforma sin registrarse. Solo existe en modo demostración (nunca en producción).
+import { readFile } from 'node:fs/promises';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { correlativo } from './bd.js';
+import { cronogramaDe } from '../compartido/cronograma.js';
 import { protegerClave } from './cripto.js';
+import { DOCUMENTOS_INVERSION, nombreDocumento } from '../compartido/documentos.js';
 
 const PERSONAS = [
   { email: 'invitado@globalfunding.pe', nombres: 'Ana', apellido_paterno: 'Pérez', apellido_materno: 'Rojas', numero_documento: '12345678' },
@@ -16,9 +19,8 @@ const ETAPAS = {
     email: 'maria@globalfunding.pe', nombres: 'María', apellido_paterno: 'Torres', apellido_materno: 'Quispe', numero_documento: '00000103', celular: '+51 900000103',
     ocupacion: 'Contadora', centro_trabajo: 'Torres Contadores', monto_pen: 120000, estado: 'firmada', cuenta: 'activa', dias: 200,
     titulos: [
-      ['cuotas_participacion', 'Serie de ejemplo A', 60000, null, null, -180, 185, 'vigente'],
       ['papeles_comerciales', 'Serie de ejemplo B', 40000, 8, 'al_vencimiento', -120, 60, 'vigente'],
-      ['bonos_corporativos', 'Serie de ejemplo C', 20000, 7.5, 'trimestral', -190, -10, 'pagada'],
+      ['bonos_corporativos', 'Serie de ejemplo C', 20000, 7.5, 'mensual', -190, -10, 'pagada'],
     ],
   },
   rosa: {
@@ -35,10 +37,19 @@ const ETAPAS = {
     ocupacion: 'Ingeniero civil', centro_trabajo: 'Silva Ingenieros', monto_pen: 80000, estado: 'revision', cuenta: 'por_revisar', dias: 4,
   },
 };
+const FONDO = 'Global Funding 1';
+// serie, instrumento, monto, periodicidad, emisión y vencimiento; todas al 10 %. La G ya empezó, para ver cupones pagados.
+const INVERSIONES_EQUIPO = [
+  ['Serie de ejemplo D', 'papeles_comerciales', 100000, 'mensual', '2027-01-18', '2028-01-13'],
+  ['Serie de ejemplo E', 'bonos_corporativos', 50000, 'mensual', '2027-01-18', '2028-07-18'],
+  ['Serie de ejemplo F', 'papeles_comerciales', 35000, 'al_vencimiento', '2027-01-18', '2028-01-13'],
+  ['Serie de ejemplo G', 'papeles_comerciales', 80000, 'mensual', '2026-08-18', '2027-08-13'],
+  ['Serie de ejemplo H', 'papeles_comerciales', 10000, 'al_vencimiento', '2026-12-01', '2027-11-26', 'USD'],
+];
 const PROSPECTOS = [
   ['ejemplo-prospecto-1', 'nuevo', 1, { nombre: 'Elena Prueba Salas', celular: '+51 900000201', numero_documento: '00000201', monto_rango: 'PEN_35K_100K', email: 'elena@ejemplo.pe' }],
   ['ejemplo-prospecto-2', 'contactado', 5, { nombre: 'Pedro Prueba Ríos', celular: '+51 900000202', numero_documento: '00000202', monto_rango: 'PEN_100K_MAS', email: null, notas: 'Ejemplo: pidió que lo llamen por la tarde.' }],
-  ['ejemplo-prospecto-3', 'cita_agendada', 9, { nombre: 'Lucía Prueba Mora', celular: '+51 900000203', numero_documento: '00000203', monto_rango: 'PEN_MENOS_35K', email: 'lucia@ejemplo.pe' }],
+  ['ejemplo-prospecto-3', 'en_decision', 9, { nombre: 'Lucía Prueba Mora', celular: '+51 900000203', numero_documento: '00000203', monto_rango: 'PEN_MENOS_35K', email: 'lucia@ejemplo.pe' }],
 ];
 
 function fichaEjemplo(i, inv) {
@@ -91,6 +102,12 @@ function fichaEjemplo(i, inv) {
     cuentas_bancarias: [{ banco: 'Interbank', moneda: 'PEN', tipo_cuenta: 'ahorros', numero_cuenta: '2003001234567', cci: '00320000300123456732', solo_titular: 'si' }],
   };
 }
+
+// Documentos de ejemplo por serie. La E no tiene ninguno, para ver que entonces el apartado no aparece.
+const DOCUMENTOS_EJEMPLO = { 'Serie de ejemplo D': DOCUMENTOS_INVERSION.map(([k]) => k), 'Serie de ejemplo G': ['contrato_marco', 'orden_compra'], 'Serie de ejemplo M': ['contrato_marco', 'contrato_complementario', 'orden_compra'] };
+
+// El PDF de ejemplo que envió Kevin: dice "DOCUMENTO EJEMPLO" y sirve para los cuatro tipos
+const PDF_EJEMPLO = new URL('./ejemplo/documento.pdf', import.meta.url);
 
 export function crearEjemplo({ bd, cripto, acceso, bitacora, clientes, cuentas, operaciones }) {
   const hace = (dias) => new Date(Date.now() - dias * 86_400_000).toISOString();
@@ -154,6 +171,46 @@ export function crearEjemplo({ bd, cripto, acceso, bitacora, clientes, cuentas, 
     bd.correr("UPDATE titulares SET aceptado_at = ?, constancia = json_set(constancia, '$.aceptado_at', ?) WHERE cuenta_id = ?", hace(dias), hace(dias), cuentaId);
   }
 
+  /** Inversiones de ejemplo del equipo (Kevin, 22/12/2026). Cuenta también las retiradas: si alguien quita una al probar, no vuelve a aparecer. */
+  async function inversionesEjemplo(interno) {
+    const cuenta = bd.una('SELECT c.id FROM cuentas c JOIN fichas f ON f.id = c.ficha_id JOIN usuarios u ON u.id = f.user_id WHERE u.email = ? AND c.inicial = 1', ETAPAS.maria.email);
+    if (!cuenta) return;
+    const seriesDe = (id) => new Set(bd.todas('SELECT id, datos FROM operaciones WHERE cuenta_id = ?', id).map((o) => cripto.descifrar(o.datos, `operacion:${o.id}`).serie));
+    // La A era de cuotas de participación, sin tasa ni periodicidad, y confundía: se retira de la muestra (Kevin, 29/12/2026)
+    for (const o of operaciones.deCuenta(cuenta.id)) if (o.serie === 'Serie de ejemplo A' && o.instrumento === 'cuotas_participacion') operaciones.retirar(o.id);
+    const series = seriesDe(cuenta.id);
+    for (const [serie, instrumento, monto, periodicidad_pago, fecha_emision, fecha_vencimiento, moneda = 'PEN'] of INVERSIONES_EQUIPO) {
+      if (!series.has(serie)) operaciones.crear(cuenta.id, { instrumento, fondo: FONDO, serie, monto, tasa_anual: 10, periodicidad_pago, moneda, fecha_emision, fecha_vencimiento, estado: 'vigente', notas: 'Título de ejemplo.' });
+    }
+    // Una en la mancomunada de Ana y Luis: los dos ven el mismo cronograma
+    const comun = bd.una("SELECT id FROM cuentas WHERE ejemplo = 1 AND tipo = 'mancomunada'");
+    if (comun && !seriesDe(comun.id).has('Serie de ejemplo M')) {
+      operaciones.crear(comun.id, { instrumento: 'bonos_corporativos', fondo: FONDO, serie: 'Serie de ejemplo M', monto: 70000, tasa_anual: 10, periodicidad_pago: 'mensual', moneda: 'PEN', fecha_emision: '2026-09-15', fecha_vencimiento: '2028-09-15', estado: 'vigente', notas: 'Título de ejemplo.' });
+    }
+    // Datos que se agregaron después a las de ejemplo: fondo, emisión, programa y certificado
+    for (const o of [cuenta, comun].filter(Boolean).flatMap((c) => operaciones.deCuenta(c.id))) {
+      if (!o.serie?.startsWith('Serie de ejemplo') || (o.fondo && o.codigo_valor && o.periodicidad_pago !== 'trimestral')) continue;
+      operaciones.editar(o.id, { ...o, fondo: FONDO, codigo_valor: `EJEMPLO-${o.serie.at(-1)}`, numero_emision: '1', programa: '1', periodicidad_pago: o.periodicidad_pago === 'trimestral' ? 'mensual' : o.periodicidad_pago });
+    }
+    // G: los tres a tiempo, como en la maqueta de Kevin. M: a tiempo, el primero en lunes porque venció domingo.
+    for (const o of [cuenta, comun].filter(Boolean).flatMap((c) => operaciones.deCuenta(c.id))) {
+      const pagos = { 'Serie de ejemplo G': ['2026-09-25', '2026-10-26', '2026-11-25'], 'Serie de ejemplo M': ['2026-10-26', '2026-11-25'] }[o.serie];
+      const hechos = Object.keys(o.pagos).length; // la 1.29 dejaba solo dos pagos en la G
+      if (!pagos || (hechos && !(hechos === 2 && pagos.length === 3 && o.pagos[1] === pagos[0] && o.pagos[2] === pagos[1]) && !(hechos === 3 && o.pagos[2] === '2026-10-28')) || bd.una("SELECT 1 FROM bitacora WHERE accion = 'pago_quitado' AND objeto = ?", o.id)) continue;
+      const { filas } = cronogramaDe(o, { residentePeru: 'si' });
+      pagos.forEach((fecha, i) => operaciones.registrarPagos(o.id, filas, [i + 1], fecha));
+    }
+    const pdf = await readFile(PDF_EJEMPLO);
+    for (const o of [cuenta, comun].filter(Boolean).flatMap((c) => operaciones.deCuenta(c.id))) {
+      // La 1.21 generaba un PDF propio de menos de 2 KB: se cambia por el de Kevin. Lo que alguien haya cargado o quitado a mano se respeta.
+      const nuevos = bd.una('SELECT 1 FROM documentos WHERE operacion_id = ?', o.id) ? o.documentos.filter((d) => d.formato === 'PDF' && d.tamano > 600 && d.tamano < 2000).map((d) => d.tipo) : DOCUMENTOS_EJEMPLO[o.serie] || [];
+      for (const tipo of nuevos) {
+        const { id } = await clientes.subirArchivo(interno.id, `${nombreDocumento(tipo)}.pdf`, pdf, { documento: true, porDia: 300 });
+        operaciones.adjuntar(o.id, tipo, id);
+      }
+    }
+  }
+
   /** Lo que llega de la página web: prospectos, un reclamo y una solicitud sobre datos personales. */
   function formularios() {
     const datosDe = (tabla, clave, datos) => cripto.cifrar(datos, `${tabla}:${clave}`);
@@ -175,6 +232,7 @@ export function crearEjemplo({ bd, cripto, acceso, bitacora, clientes, cuentas, 
     const [a, b] = [await cliente(0), await cliente(1)];
     mancomunada(a, b);
     for (const etapa of Object.values(ETAPAS)) await enEtapa(etapa, interno);
+    await inversionesEjemplo(interno);
     formularios();
     const correos = { ana: PERSONAS[0].email, luis: PERSONAS[1].email, equipo: EQUIPO, ...Object.fromEntries(Object.entries(ETAPAS).map(([k, e]) => [k, e.email])) };
     return (quien) => bd.una('SELECT * FROM usuarios WHERE email = ?', Object.hasOwn(correos, quien) ? correos[quien] : correos.ana);

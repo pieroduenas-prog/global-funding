@@ -23,11 +23,15 @@ export function crearClientes({ bd, cripto, config, acceso, bitacora, cuentas })
   const huellaDocumento = (d) => (d.numero_documento ? cripto.huella('documento', d.tipo_documento, String(d.numero_documento).trim().toUpperCase()) : null);
   const cifrarFicha = (id, d) => cripto.cifrar(d, `ficha:${id}`);
 
+  /** PDF ya firmados con Keynua (o simulados en la demostración), del más reciente al más antiguo. */
+  const firmados = (id) => bd.todas("SELECT archivo_id, documentos, simulado FROM envios_firma WHERE ficha_id = ? AND estado = 'firmado' AND archivo_id IS NOT NULL ORDER BY firmado_at DESC", id)
+    .map((e) => ({ archivo: e.archivo_id, documentos: e.documentos.split(','), simulado: Boolean(e.simulado) }));
+
   function leer(f, { interno = false } = {}) {
     if (!f) return null;
     const todos = cripto.descifrar(f.datos, `ficha:${f.id}`);
     return {
-      id: f.id, user_id: f.user_id, folio: f.folio, estado: f.estado, origen: f.origen, ejemplo: Boolean(f.ejemplo), created_at: f.created_at, updated_at: f.updated_at,
+      id: f.id, user_id: f.user_id, folio: f.folio, estado: f.estado, origen: f.origen, ejemplo: Boolean(f.ejemplo), created_at: f.created_at, updated_at: f.updated_at, firmados: firmados(f.id),
       email: todos.email || null, tipo_documento: todos.tipo_documento || null, numero_documento: todos.numero_documento || null, nombre_completo: nombreCompleto(todos),
       datos: interno ? todos : sinInternos(todos),
     };
@@ -40,6 +44,10 @@ export function crearClientes({ bd, cripto, config, acceso, bitacora, cuentas })
       throw e;
     }
   };
+
+  /** Documento vigente de una inversión vigente de la que esta persona es titular. */
+  const esDocumentoSuyo = (uid, archivoId) => Boolean(bd.una(`SELECT 1 FROM documentos d JOIN operaciones o ON o.id = d.operacion_id JOIN titulares t ON t.cuenta_id = o.cuenta_id
+    WHERE d.archivo_id = ? AND d.retirado_at IS NULL AND o.retirada_at IS NULL AND t.user_id = ?`, archivoId, uid));
 
   /** Cada adjunto debe existir y ser de quien lo envía (o ya estar en los datos anteriores). Se guarda lo que dice la base, no el navegador. */
   function vincularArchivos(datos, uid, anteriores = {}) {
@@ -157,9 +165,6 @@ export function crearClientes({ bd, cripto, config, acceso, bitacora, cuentas })
       }));
     },
 
-    /** Deja la ficha en firma, con el identificador que le dio Keynua. */
-    marcarEnFirma(id, contrato) { bd.correr("UPDATE fichas SET estado = 'en_firma', keynua = ?, updated_at = ? WHERE id = ?", contrato, ahora(), id); },
-
     // ---- Borradores: se guardan cifrados en el servidor, no en el navegador ----
     borrador(uid, clave) {
       const b = BORRADOR.test(clave) && bd.una('SELECT datos FROM borradores WHERE user_id = ? AND clave = ?', uid, clave);
@@ -175,11 +180,12 @@ export function crearClientes({ bd, cripto, config, acceso, bitacora, cuentas })
     borrarBorrador: (uid, clave) => bd.correr('DELETE FROM borradores WHERE user_id = ? AND clave = ?', uid, clave),
 
     // ---- Archivos ----
-    async subirArchivo(uid, nombre, bytes) {
-      const tipo = tipoReal(bytes);
+    async subirArchivo(uid, nombre, bytes, { documento = false, porDia = 30 } = {}) {
+      const tipo = documento ? tipoDocumento(bytes) : tipoReal(bytes);
+      if (documento && !tipo) throw new Falla(400, 'Adjunta el documento en PDF o en Word (.docx, sin macros).');
       if (!tipo) throw new Falla(400, 'Adjunta un PDF o una foto en JPG, PNG o WebP.');
       const hoy = bd.una('SELECT count(*) AS n FROM archivos WHERE user_id = ? AND created_at > ?', uid, new Date(Date.now() - 86_400_000).toISOString());
-      if (hoy.n >= 30) throw new Falla(429, 'Subiste muchos archivos hoy. Inténtalo mañana.');
+      if (hoy.n >= porDia) throw new Falla(429, 'Subiste muchos archivos hoy. Inténtalo mañana.');
       const id = randomUUID();
       const limpio = String(nombre || 'archivo').replace(/[^\p{L}\p{N} ._()-]/gu, '').slice(-100) || 'archivo';
       await writeFile(join(carpetaArchivos, id), cripto.cifrarBytes(bytes, `contenido:${id}`), { flag: 'wx', mode: 0o600 });
@@ -188,10 +194,18 @@ export function crearClientes({ bd, cripto, config, acceso, bitacora, cuentas })
     },
     async abrirArchivo(s, id) {
       const a = bd.una('SELECT * FROM archivos WHERE id = ?', id);
-      if (!a || (a.user_id !== s.usuario_id && s.rol !== 'interno')) throw new Falla(404, 'No encontramos ese archivo.');
-      return { nombre: cripto.descifrar(a.nombre, `archivo:${id}`), tipo: a.tipo, bytes: cripto.descifrarBytes(await readFile(join(carpetaArchivos, a.id)), `contenido:${id}`) };
+      if (!a || (a.user_id !== s.usuario_id && s.rol !== 'interno' && !esDocumentoSuyo(s.usuario_id, id))) throw new Falla(404, 'No encontramos ese archivo.');
+      return { nombre: cripto.descifrar(a.nombre, `archivo:${id}`), tipo: a.tipo, delEquipo: Boolean(bd.una('SELECT 1 FROM documentos WHERE archivo_id = ?', id)), bytes: cripto.descifrarBytes(await readFile(join(carpetaArchivos, a.id)), `contenido:${id}`) };
     },
   };
+}
+
+const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+/** Documentos que carga el equipo: PDF o Word sin macros. */
+function tipoDocumento(b) {
+  if (tipoReal(b) === 'application/pdf') return 'application/pdf';
+  const zip = b.subarray(0, 4).toString('latin1') === 'PK\x03\x04';
+  return zip && b.includes('word/document.xml') && !b.includes('vbaProject') ? WORD : null;
 }
 
 /** El tipo se decide por el contenido: la extensión y lo que diga el navegador se pueden falsear. */

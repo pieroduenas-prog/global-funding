@@ -1,4 +1,4 @@
-// Tomado sin cambios de cálculo del repo de Piero (commit 73f1a23). Solo lo usa la intranet.
+// Tomado del repo de Piero (commit 73f1a23). Único cambio: los totales salen de monto × tasa × plazo, no de sumar cupones redondeados (Kevin, 28/12/2026). Lo usan el simulador de la intranet y el cronograma del cliente.
 // Simulador de renta fija (Herramientas comerciales del panel interno).
 // Metodología (Excel "Análisis de tasas", nueva metodología propuesta):
 // - Tasa nominal anual; mes de 30 días y año de 360 días, así que cada cupón = monto × tasa × meses del periodo / 12.
@@ -77,6 +77,9 @@ export function simular(p) {
   const cuponBruto = r2(monto * tasa * k / 12);
   const ir = r2(cuponBruto * tasaIR);
   const cuponNeto = r2(cuponBruto - ir);
+  const interesBruto = r2(monto * tasa * n / 12);
+  const irTotal = r2(interesBruto * tasaIR);
+  const interesNeto = r2(interesBruto - irTotal);
   const filas = [];
   let anterior = emision;
   for (let i = 1; i <= periodos; i++) {
@@ -92,8 +95,7 @@ export function simular(p) {
   return {
     tipo: p.tipo, monto, tasa, plazoMeses: n, frecuencia: frec, emision: p.emision, vencimiento: aISO(vencimiento),
     diasPlazo: dias(emision, vencimiento), tasaIR, cuponBruto, ir, cuponNeto, filas,
-    interesBruto: r2(cuponBruto * periodos), irTotal: r2(ir * periodos), interesNeto: r2(cuponNeto * periodos),
-    totalBruto: r2(monto + cuponBruto * periodos), totalNeto: r2(monto + cuponNeto * periodos),
+    interesBruto, irTotal, interesNeto, totalBruto: r2(monto + interesBruto), totalNeto: r2(monto + interesNeto),
   };
 }
 

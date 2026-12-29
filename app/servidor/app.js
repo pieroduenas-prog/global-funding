@@ -16,6 +16,7 @@ import { crearCripto, iguales, sha256 } from './cripto.js';
 import { crearCuentas } from './cuentas.js';
 import { crearEjemplo } from './ejemplo.js';
 import { Falla } from './errores.js';
+import { crearFirmas } from './firmas.js';
 import { crearKeynua } from './keynua.js';
 import { crearMantenimiento } from './mantenimiento.js';
 import { crearOperaciones } from './operaciones.js';
@@ -23,6 +24,7 @@ import { crearSolicitudes } from './solicitudes.js';
 import { rutasAcceso } from './rutas/acceso.js';
 import { rutasCliente } from './rutas/cliente.js';
 import { rutasInternas } from './rutas/internas.js';
+import { RUTA_AVISO, rutasKeynua } from './rutas/keynua.js';
 import { rutasPublicas } from './rutas/publicas.js';
 
 const MB = 1024 * 1024;
@@ -46,6 +48,7 @@ export async function crearApp(config) {
   s.operaciones = crearOperaciones(s);
   s.solicitudes = crearSolicitudes(s);
   s.keynua = crearKeynua({ config, registro: app.log });
+  s.firmas = crearFirmas(s, app.log);
   s.mantenimiento = crearMantenimiento(s);
   app.decorate('servicios', s);
 
@@ -73,7 +76,8 @@ export async function crearApp(config) {
 
   app.addHook('onRequest', async (req, reply) => {
     if (config.ocultaABuscadores) reply.header('X-Robots-Tag', 'noindex, nofollow');
-    if (config.claveMuestra && req.url !== '/api/salud') {
+    const avisoDeFirma = req.method === 'POST' && req.url === RUTA_AVISO; // no viene de nuestra página ni usa sesión: lleva la firma de Keynua
+    if (config.claveMuestra && req.url !== '/api/salud' && !avisoDeFirma) {
       const [, dada = ''] = /^Basic ([A-Za-z0-9+/=]+)$/.exec(req.headers.authorization || '') || [];
       const clave = Buffer.from(dada, 'base64').toString().split(':').slice(1).join(':');
       if (!iguales(sha256(clave), sha256(config.claveMuestra))) {
@@ -84,6 +88,7 @@ export async function crearApp(config) {
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     if (!req.url.startsWith('/api/')) return;
     reply.header('Cache-Control', 'no-store');
+    if (avisoDeFirma) return;
     // Contra CSRF: además de la cookie SameSite, todo cambio debe venir de nuestra propia página.
     if (req.method !== 'GET' && req.method !== 'HEAD' && (req.headers.origin !== config.origen || req.headers['x-gf'] !== '1')) {
       throw new Falla(403, 'La solicitud no viene de nuestra página.');
@@ -104,6 +109,7 @@ export async function crearApp(config) {
   await app.register(rutasAcceso, { prefix: '/api/acceso' });
   await app.register(rutasCliente, { prefix: '/api' });
   await app.register(rutasInternas, { prefix: '/api/interno' });
+  await app.register(rutasKeynua);
   if (config.demo) {
     const ejemplo = crearEjemplo(s);
     app.post('/api/demo/entrar', async (req, reply) => {
@@ -112,17 +118,22 @@ export async function crearApp(config) {
     });
   }
 
-  const dist = resolve('dist');
-  if (config.servirWeb && existsSync(dist)) await app.register(estaticos, { root: dist, maxAge: '1h', redirect: true });
+  const dist = resolve(config.web || 'dist');
+  if (config.servirWeb && existsSync(dist)) {
+    // Las páginas se revalidan siempre: si el navegador las guardara, tras publicar se seguiría viendo la versión anterior.
+    await app.register(estaticos, { root: dist, maxAge: '1h', redirect: true, setHeaders: (reply, ruta) => { if (ruta.endsWith('.html')) reply.header('Cache-Control', 'no-cache'); } });
+  }
 
   const limpieza = setInterval(() => s.acceso.limpiar(), 600_000);
   limpieza.unref();
+  const revisionFirmas = setInterval(() => s.firmas.revisar().catch((e) => app.log.error({ causa: e.message }, 'Falló la revisión de firmas')), 3_600_000);
+  revisionFirmas.unref();
   const diario = async () => {
     try { s.mantenimiento.depurar(); await s.mantenimiento.respaldar(); } catch (e) { app.log.error({ causa: e.message }, 'Falló el mantenimiento diario'); }
   };
   const mantenimiento = setInterval(diario, 86_400_000);
   mantenimiento.unref();
   if (config.produccion) app.addHook('onReady', diario);
-  app.addHook('onClose', async () => { clearInterval(limpieza); clearInterval(mantenimiento); s.bd.cerrar(); });
+  app.addHook('onClose', async () => { clearInterval(limpieza); clearInterval(mantenimiento); clearInterval(revisionFirmas); s.bd.cerrar(); });
   return app;
 }

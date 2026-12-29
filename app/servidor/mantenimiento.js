@@ -2,6 +2,7 @@
 import { cp, mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { PROSPECTO_CLIENTE } from '../compartido/prospectos.js';
 
 const DIA = 86_400_000;
 const hace = (dias) => new Date(Date.now() - dias * DIA).toISOString();
@@ -18,7 +19,7 @@ export function crearMantenimiento({ bd, config, bitacora }) {
     };
     borrar('usuarios sin confirmar', 'DELETE FROM usuarios WHERE confirmado_at IS NULL AND created_at < ?', c.sinConfirmar);
     borrar('borradores sin enviar', 'DELETE FROM borradores WHERE updated_at < ?', c.borradores);
-    borrar('prospectos', "DELETE FROM prospectos WHERE estado <> 'inscrito' AND created_at < ?", c.prospectos);
+    borrar('prospectos', `DELETE FROM prospectos WHERE estado NOT IN (${PROSPECTO_CLIENTE.map((e) => `'${e}'`).join()}) AND created_at < ?`, c.prospectos);
   }
 
   async function respaldar() {

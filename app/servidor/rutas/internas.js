@@ -2,10 +2,11 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { COLUMNAS_CRS, COLUMNAS_UBO, csv, filasCRS, filasUBO } from '../../compartido/reportes.js';
 import { ESTADOS_SOLICITUD } from '../../compartido/derechos.js';
-import { ESTADOS_PROSPECTO, textoRango } from '../../compartido/prospectos.js';
+import { ESTADOS_PROSPECTO, etapaProspecto, textoRango } from '../../compartido/prospectos.js';
 import { protegerClave } from '../cripto.js';
 import { EQUIPO } from '../ejemplo.js';
 import { Falla } from '../errores.js';
+import { inversionesDelEquipo } from '../inversiones.js';
 import { contarPendientes } from '../resumen.js';
 import { correoValido, leerCampos } from '../validacion.js';
 import { exigirSesion } from './acceso.js';
@@ -15,7 +16,7 @@ const ESTADOS_RECLAMO = ['recibido', 'en_atencion', 'respondido'];
 const nombreArchivo = (que) => `attachment; filename="${que}_${new Date().toISOString().slice(0, 10)}.csv"`;
 
 export async function rutasInternas(app) {
-  const { bd, cripto, clientes, cuentas, operaciones, bitacora, keynua } = app.servicios;
+  const { bd, cripto, clientes, cuentas, operaciones, bitacora, firmas } = app.servicios;
   app.addHook('preHandler', exigirSesion);
   // Responde 404 y no 403: a un cliente no se le confirma que el panel existe
   app.addHook('preHandler', async (req) => { if (req.sesion.rol !== 'interno') throw new Falla(404, 'No encontramos lo que buscas.'); });
@@ -33,7 +34,7 @@ export async function rutasInternas(app) {
     if (!ficha) throw new Falla(404, 'No encontramos esa ficha.');
     anotar(req, 'ficha_vista', ficha.id);
     const suyas = cuentas.todas().filter((c) => c.titulares.some((t) => t.ficha_id === ficha.id));
-    return { ficha, con_keynua: keynua.activo, actualizaciones: clientes.actualizaciones({ ficha_id: ficha.id }), cuentas: suyas, operaciones: suyas.flatMap((c) => operaciones.deCuenta(c.id)) };
+    return { ficha, firma: { ...firmas.consumo(), envios: firmas.deFicha(ficha.id) }, actualizaciones: clientes.actualizaciones({ ficha_id: ficha.id }), cuentas: suyas, operaciones: suyas.flatMap((c) => operaciones.deCuenta(c.id)) };
   });
   app.post('/fichas', async (req) => {
     const r = clientes.guardar(req.sesion, null, req.body?.datos, req.body?.estado);
@@ -47,15 +48,18 @@ export async function rutasInternas(app) {
   });
 
   // El PDF lo arma el navegador del equipo, que ya tiene el generador; por eso esta ruta admite un cuerpo más grande
-  app.post('/fichas/:id/firma', { bodyLimit: 7 * 1024 * 1024, config: { rateLimit: { max: 10, timeWindow: 60_000 } } }, async (req) => {
+  app.post('/fichas/:id/firma', { bodyLimit: 7 * 1024 * 1024, config: { rateLimit: { max: 30, timeWindow: 60_000 } } }, async (req) => {
     const ficha = clientes.porId(req.params.id, { interno: true });
     if (!ficha) throw new Falla(404, 'No encontramos esa ficha.');
-    if (ficha.estado !== 'aprobada') throw new Falla(409, 'Solo se envía a firma una ficha aprobada.');
-    const contrato = await keynua.enviar({ ficha, pdfBase64: req.body?.pdfBase64 });
-    clientes.marcarEnFirma(ficha.id, contrato);
-    anotar(req, 'enviada_a_firma', ficha.id, `Keynua ${contrato}`);
-    return { ok: true };
+    return firmas.enviar({ ficha, documentos: req.body?.documentos, permisoMigraciones: req.body?.permiso_migraciones, actor: req.sesion.usuario_id, ip: req.ip });
   });
+  app.get('/firmas', lista('firmas', () => {
+    const fichas = new Map(); // un cliente puede tener varios envíos
+    const de = (id) => { if (!fichas.has(id)) { const f = clientes.porId(id); fichas.set(id, { cliente: f.nombre_completo, folio: f.folio }); } return fichas.get(id); };
+    return { consumo: firmas.consumo(), envios: firmas.ultimos().map((e) => ({ ...e, ...de(e.ficha_id) })) };
+  }));
+  app.delete('/firmas/:id', async (req) => { await firmas.anular(req.params.id, { actor: req.sesion.usuario_id, ip: req.ip }); return { ok: true }; });
+  app.post('/firmas/:id/simular', async (req) => { await firmas.simularFirma(req.params.id, { actor: req.sesion.usuario_id, ip: req.ip }); return { ok: true }; });
 
   app.get('/reportes/:tipo', async (req, reply) => {
     const r = Object.hasOwn(REPORTES, req.params.tipo) && REPORTES[req.params.tipo];
@@ -72,7 +76,16 @@ export async function rutasInternas(app) {
     return { ok: true };
   });
 
-  app.get('/operaciones', async () => operaciones.todas());
+  app.get('/operaciones', async () => inversionesDelEquipo(operaciones.todas(), cuentas, clientes));
+  app.post('/operaciones/:id/pagos', async (req) => {
+    const [o] = inversionesDelEquipo([operaciones.una(req.params.id)], cuentas, clientes);
+    anotar(req, 'pago_registrado', o.id, operaciones.registrarPagos(o.id, o.cronograma?.filas, req.body?.cupones, req.body?.fecha));
+    return inversionesDelEquipo([operaciones.una(o.id)], cuentas, clientes)[0];
+  });
+  app.delete('/operaciones/:id/pagos/:cupon', async (req) => {
+    anotar(req, 'pago_quitado', req.params.id, operaciones.quitarPago(req.params.id, req.params.cupon));
+    return inversionesDelEquipo([operaciones.una(req.params.id)], cuentas, clientes)[0];
+  });
   app.post('/operaciones', async (req) => {
     const r = operaciones.crear(req.body?.cuenta_id, req.body?.datos);
     anotar(req, 'titulo_vinculado', r.id);
@@ -86,6 +99,22 @@ export async function rutasInternas(app) {
   app.delete('/operaciones/:id', async (req) => {
     operaciones.retirar(req.params.id);
     anotar(req, 'titulo_retirado', req.params.id);
+    return { ok: true };
+  });
+
+  app.post('/operaciones/:id/documentos/:tipo', async (req) => {
+    const { id, tipo } = req.params;
+    operaciones.admiteDocumento(id, tipo);
+    const f = await req.file();
+    if (!f) throw new Falla(400, 'Elige un archivo.');
+    const archivo = await clientes.subirArchivo(req.sesion.usuario_id, f.filename, await f.toBuffer(), { documento: true, porDia: 300 });
+    operaciones.adjuntar(id, tipo, archivo.id);
+    anotar(req, 'documento_cargado', id, tipo);
+    return { id: archivo.id };
+  });
+  app.delete('/operaciones/:id/documentos/:tipo', async (req) => {
+    operaciones.quitarDocumento(req.params.id, req.params.tipo);
+    anotar(req, 'documento_quitado', req.params.id, req.params.tipo);
     return { ok: true };
   });
 
@@ -112,7 +141,14 @@ export async function rutasInternas(app) {
     bd.correr(`UPDATE ${tabla} SET datos = ?, estado = ? WHERE ${clave} = ?`, cripto.cifrar({ ...cripto.descifrar(f.datos, contexto), ...extra }, contexto), estado || f.estado, id);
   };
   app.get('/prospectos', lista('prospectos', () => listaDe('prospectos', 'id')));
-  app.put('/prospectos/:id/estado', cambiarEstado('prospectos', 'id', ESTADOS_PROSPECTO.map(([v]) => v)));
+  app.put('/prospectos/:id/estado', async (req) => {
+    const { estado, motivo } = leerCampos(req.body, { estado: [true, 30], motivo: [false, 300] });
+    if (!ESTADOS_PROSPECTO.some(([v]) => v === estado)) throw new Falla(400, 'Esa etapa no existe.');
+    if (estado === 'descartado' && !motivo) throw new Falla(400, 'Escribe por qué se descarta.');
+    completar('prospectos', 'id', req.params.id, { motivo: estado === 'descartado' ? motivo : null }, estado);
+    anotar(req, 'prospectos_estado', req.params.id, estado);
+    return { ok: true };
+  });
   app.put('/prospectos/:id/notas', async (req) => {
     const { notas } = leerCampos(req.body, { notas: [false, 1000] });
     completar('prospectos', 'id', req.params.id, { notas });
@@ -122,9 +158,9 @@ export async function rutasInternas(app) {
   app.get('/prospectos/exportar', async (req, reply) => {
     const l = listaDe('prospectos', 'id');
     anotar(req, 'reporte_exportado', null, `prospectos: ${l.length}`);
-    const filas = l.map((p) => [new Date(p.created_at).toLocaleString('es-PE', { timeZone: 'America/Lima' }), p.nombre, p.tipo_documento, p.numero_documento, p.celular, p.email, p.moneda || String(p.monto_rango || '').slice(0, 3), textoRango(p.monto_rango), ESTADOS_PROSPECTO.find(([v]) => v === p.estado)[1], p.notas]);
+    const filas = l.map((p) => [new Date(p.created_at).toLocaleString('es-PE', { timeZone: 'America/Lima' }), p.nombre, p.tipo_documento, p.numero_documento, p.celular, p.email, p.moneda || String(p.monto_rango || '').slice(0, 3), textoRango(p.monto_rango), etapaProspecto(p.estado), p.motivo, p.notas]);
     return reply.type('text/csv; charset=utf-8').header('Content-Disposition', nombreArchivo('Prospectos'))
-      .send(csv(['Fecha', 'Nombre', 'Tipo de documento', 'N° de documento', 'Celular', 'Correo', 'Moneda', 'Monto referencial', 'Estado', 'Notas'], filas));
+      .send(csv(['Fecha', 'Nombre', 'Tipo de documento', 'N° de documento', 'Celular', 'Correo', 'Moneda', 'Monto referencial', 'Etapa', 'Motivo de descarte', 'Notas'], filas));
   });
   app.get('/reclamaciones', lista('reclamos', () => listaDe('reclamaciones', 'codigo')));
   app.put('/reclamaciones/:id', async (req) => {

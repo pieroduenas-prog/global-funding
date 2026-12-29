@@ -29,7 +29,7 @@ export async function rutasCliente(app) {
       cambios: cuentas.cambiosDe(uid(req)),
       actualizaciones: clientes.actualizaciones({ user_id: uid(req) }),
       solicitudes: solicitudes.deUsuario(uid(req)),
-      inversiones: inversionesDe(mias, operaciones),
+      inversiones: inversionesDe(mias, operaciones, clientes),
     };
   });
 
@@ -52,8 +52,9 @@ export async function rutasCliente(app) {
   app.get('/archivos/:id', async (req, reply) => {
     const a = await clientes.abrirArchivo(req.sesion, req.params.id);
     if (req.sesion.rol === 'interno') bitacora.anotar({ actor: uid(req), accion: 'archivo_visto', objeto: req.params.id, ip: req.ip });
-    // Siempre como descarga: un archivo subido nunca se abre dentro de nuestra página
-    return reply.type(a.tipo).header('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(a.nombre)}`).send(a.bytes);
+    // Lo que sube un cliente es siempre descarga. Solo los PDF que cargó el equipo se pueden ver en el navegador (?ver=1)
+    const forma = req.query.ver === '1' && a.delEquipo && a.tipo === 'application/pdf' ? 'inline' : 'attachment';
+    return reply.type(a.tipo).header('Content-Disposition', `${forma}; filename*=UTF-8''${encodeURIComponent(a.nombre)}`).send(a.bytes);
   });
 
   // Retirar o dar el permiso de publicidad, sin código: debe ser tan simple como darlo (arts. 10 y 26.5)
@@ -74,6 +75,6 @@ export async function rutasCliente(app) {
   app.get('/mis-datos', async (req, reply) => {
     bitacora.anotar({ actor: uid(req), accion: 'datos_descargados', ip: req.ip });
     reply.header('Content-Disposition', 'attachment; filename="mis-datos-global-funding.json"');
-    return { generado: new Date().toISOString(), correo: req.sesion.email, ficha: clientes.deUsuario(uid(req)), cuentas: cuentas.deUsuario(uid(req)), inversiones: inversionesDe(cuentas.deUsuario(uid(req)), operaciones), actualizaciones: clientes.actualizaciones({ user_id: uid(req) }) };
+    return { generado: new Date().toISOString(), correo: req.sesion.email, ficha: clientes.deUsuario(uid(req)), cuentas: cuentas.deUsuario(uid(req)), inversiones: inversionesDe(cuentas.deUsuario(uid(req)), operaciones, clientes), actualizaciones: clientes.actualizaciones({ user_id: uid(req) }) };
   });
 }

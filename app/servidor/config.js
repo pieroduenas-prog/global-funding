@@ -21,8 +21,14 @@ export function leerConfig(env = process.env) {
   // GF_DEMO_ABIERTA=1 la publica sin clave: cualquiera entra, también a la intranet. Solo para datos ficticios.
   const claveMuestra = env.GF_CLAVE_MUESTRA || '';
   const abierta = env.GF_DEMO_ABIERTA === '1';
+  // Con la demostración abierta cualquiera entra a la intranet: ahí no se usan las llaves reales de Keynua
+  const llaveKeynua = (nombre) => (demo && produccion && abierta ? '' : env[nombre] || '');
   if (abierta && !demo) problemas.push('GF_DEMO_ABIERTA solo vale en modo demostración: quítala del sistema real');
   if (demo && produccion && !abierta && claveMuestra.length < 16) problemas.push('GF_DEMO en un servidor publicado exige GF_CLAVE_MUESTRA, de 16 caracteres o más');
+
+  // Cuántos envíos a firma se permiten por mes: cada uno descuenta saldo de Keynua
+  const topeMes = Number(env.KEYNUA_TOPE_MES || 20);
+  if (!Number.isInteger(topeMes) || topeMes < 0) problemas.push('KEYNUA_TOPE_MES debe ser un número entero');
 
   if (produccion) {
     exigir('GF_ORIGEN');
@@ -43,8 +49,10 @@ export function leerConfig(env = process.env) {
     host: env.GF_HOST || (produccion ? '0.0.0.0' : '127.0.0.1'),
     // Cuántos proxies hay delante (Traefik = 1). Sin esto, cualquiera podría falsear su IP con X-Forwarded-For.
     proxies: Number(env.GF_PROXIES || 0),
-    // Sin llaves, la intranet solo permite marcar la firma a mano. Por defecto apunta al ambiente de pruebas de Keynua.
-    keynua: { url: (env.KEYNUA_URL || 'https://api.stg.keynua.com').replace(/\/$/, ''), llave: env.KEYNUA_API_KEY || '', token: env.KEYNUA_TOKEN || '', plantilla: env.KEYNUA_PLANTILLA || 'keynua-peru-default' },
+    // Sin llaves, la firma se marca a mano; en la demostración, además, se puede simular. Por defecto apunta al ambiente de pruebas de Keynua.
+    keynua: { url: (env.KEYNUA_URL || 'https://api.stg.keynua.com').replace(/\/$/, ''), llave: llaveKeynua('KEYNUA_API_KEY'), token: llaveKeynua('KEYNUA_TOKEN'), plantilla: env.KEYNUA_PLANTILLA || 'keynua-peru-dni-ce-default', plantillaPasaporte: env.KEYNUA_PLANTILLA_PASAPORTE || 'keynua-open-default', secretoAviso: env.KEYNUA_SECRETO_AVISO || '', topeMes,
+      // Las llaves son de producción: la demostración, con clientes inventados, solo envía a estos correos (separados por comas)
+      soloCorreos: demo ? (env.KEYNUA_CORREOS_PRUEBA || '').toLowerCase().split(/[\s,]+/).filter(Boolean) : null },
     graph: { tenant: env.GRAPH_TENANT, cliente: env.GRAPH_CLIENTE, secreto: env.GRAPH_SECRETO, remitente: env.GRAPH_REMITENTE },
     sesion: { inactividad: 15 * MINUTO, maxima: 8 * 60 * MINUTO, pendiente: 10 * MINUTO },
     codigo: { vigencia: 10 * MINUTO, intentos: 5, maximoPorHora: 8 },

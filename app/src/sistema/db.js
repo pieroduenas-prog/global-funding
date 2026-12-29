@@ -1,5 +1,6 @@
 // Capa de datos: las pantallas solo hablan con nuestro servidor a través de este archivo.
 // La sesión viaja en una cookie que esta página no puede leer, y los permisos los decide el servidor.
+import { ESTADOS_PROSPECTO } from '../../compartido/prospectos.js';
 import { api } from '../comun/api.js';
 
 const EN_PLATAFORMA = /\/plataforma(\/|$)/.test(location.pathname);
@@ -142,8 +143,12 @@ export async function guardarFicha(id, datos, estado, archivos) {
   const cuerpo = { datos: await conArchivos(datos, archivos), estado };
   return id ? api.put(`/interno/fichas/${id}`, cuerpo) : api.post('/interno/fichas', cuerpo);
 }
-export const firmaActiva = () => Boolean(abierta?.con_keynua);
-export const enviarAFirma = (id, pdfBase64) => api.post(`/interno/fichas/${id}/firma`, { pdfBase64 });
+/** Modo ('real', 'simulado' o null), tope del mes, usados y envíos de la ficha abierta. */
+export const firmaDeFicha = () => abierta?.firma || { modo: null, tope: 0, usados: 0, envios: [] };
+export const enviarAFirma = (id, envio) => api.post(`/interno/fichas/${id}/firma`, envio);
+export const listarFirmas = () => api.get('/interno/firmas');
+export const anularFirma = (id) => api.borrar(`/interno/firmas/${id}`);
+export const simularFirma = (id) => api.post(`/interno/firmas/${id}/simular`);
 
 let inversiones = null;
 const leerInversiones = () => { inversiones ||= api.get('/interno/cuentas').finally(() => { inversiones = null; }); return inversiones; };
@@ -154,13 +159,17 @@ export const cambiarEstadoCuenta = (id, estado) => api.put(`/interno/cuentas/${i
 export const listarOperaciones = () => api.get('/interno/operaciones');
 export const guardarOperacion = (id, { cuenta_id, ...datos }) => (id ? api.put(`/interno/operaciones/${id}`, { datos }) : api.post('/interno/operaciones', { cuenta_id, datos }));
 export const eliminarOperacion = (id) => api.borrar(`/interno/operaciones/${id}`);
+export const cargarDocumento = (id, tipo, archivo) => { const cuerpo = new FormData(); cuerpo.append('archivo', archivo); return api.post(`/interno/operaciones/${id}/documentos/${tipo}`, cuerpo); };
+export const registrarPagos = (id, cupones, fecha) => api.post(`/interno/operaciones/${id}/pagos`, { cupones, fecha });
+export const quitarPago = (id, cupon) => api.borrar(`/interno/operaciones/${id}/pagos/${cupon}`);
+export const quitarDocumento = (id, tipo) => api.borrar(`/interno/operaciones/${id}/documentos/${tipo}`);
 
 export const listarActualizaciones = () => api.get('/interno/actualizaciones');
 export const cambiarEstadoActualizacion = (id, estado) => api.put(`/interno/actualizaciones/${id}/estado`, { estado });
 
 export const listarProspectos = () => api.get('/interno/prospectos');
-export async function actualizarProspecto(id, { estado, notas }) {
-  if (estado !== undefined) await api.put(`/interno/prospectos/${id}/estado`, { estado });
+export async function actualizarProspecto(id, { estado, motivo, notas }) {
+  if (estado !== undefined) await api.put(`/interno/prospectos/${id}/estado`, { estado, motivo });
   if (notas !== undefined) await api.put(`/interno/prospectos/${id}/notas`, { notas });
 }
 export const listarReclamos = () => api.get('/interno/reclamaciones');
@@ -184,7 +193,7 @@ export async function registrarActividad(accion, detalle = '') {
     else if (accion === 'reclamo_visto') await api.post('/interno/actividad', { accion, detalle });
   } catch { /* nunca interrumpe el trabajo */ }
 }
-const ESTADOS = { por_revisar: 'por revisar', pendiente_cotitulares: 'pendiente de cotitulares', en_atencion: 'en atención', cita_agendada: 'cita agendada', en_firma: 'en firma', revision: 'en revisión' };
+const ESTADOS = { por_revisar: 'por revisar', pendiente_cotitulares: 'pendiente de cotitulares', en_atencion: 'en atención', en_firma: 'en firma', revision: 'en revisión', ...Object.fromEntries(ESTADOS_PROSPECTO.map(([v, t]) => [v, t.toLowerCase()])) };
 export async function listarActividad() {
   const { registros, alterado } = await api.get('/interno/actividad');
   if (alterado) throw new Error(`El registro ${alterado} fue modificado por fuera del sistema. Avisa al área de sistemas.`);

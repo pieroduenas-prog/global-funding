@@ -49,6 +49,17 @@ CREATE INDEX IF NOT EXISTS ix_operaciones ON operaciones(cuenta_id);
 CREATE TABLE IF NOT EXISTS archivos (
   id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES usuarios(id), nombre BLOB NOT NULL, tipo TEXT NOT NULL,
   tamano INTEGER NOT NULL, created_at TEXT NOT NULL) STRICT;
+CREATE TABLE IF NOT EXISTS documentos (
+  archivo_id TEXT PRIMARY KEY REFERENCES archivos(id), operacion_id TEXT NOT NULL REFERENCES operaciones(id), tipo TEXT NOT NULL,
+  created_at TEXT NOT NULL, retirado_at TEXT) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_documento_vigente ON documentos(operacion_id, tipo) WHERE retirado_at IS NULL;
+CREATE TABLE IF NOT EXISTS pagos (
+  operacion_id TEXT NOT NULL REFERENCES operaciones(id), cupon INTEGER NOT NULL, fecha TEXT NOT NULL, created_at TEXT NOT NULL,
+  PRIMARY KEY (operacion_id, cupon)) STRICT;
+CREATE TABLE IF NOT EXISTS envios_firma (
+  id TEXT PRIMARY KEY, ficha_id TEXT NOT NULL REFERENCES fichas(id), documentos TEXT NOT NULL, estado TEXT NOT NULL, simulado INTEGER NOT NULL,
+  contrato TEXT UNIQUE, actor TEXT NOT NULL REFERENCES usuarios(id), created_at TEXT NOT NULL, firmado_at TEXT, archivo_id TEXT REFERENCES archivos(id)) STRICT;
+CREATE INDEX IF NOT EXISTS ix_envios_firma ON envios_firma(ficha_id);
 CREATE TABLE IF NOT EXISTS prospectos (
   id TEXT PRIMARY KEY, estado TEXT NOT NULL DEFAULT 'nuevo', datos BLOB NOT NULL, created_at TEXT NOT NULL) STRICT;
 CREATE TABLE IF NOT EXISTS reclamaciones (
@@ -69,10 +80,10 @@ export function abrirBd(ruta) {
   db.exec(ESQUEMA);
 
   // Bases creadas antes de registrar la aceptación de la Política
-  // Identificador del contrato en Keynua
-  if (!db.prepare('PRAGMA table_info(fichas)').all().some((c) => c.name === 'keynua')) db.exec('ALTER TABLE fichas ADD COLUMN keynua TEXT');
   if (!db.prepare('PRAGMA table_info(usuarios)').all().some((c) => c.name === 'privacidad')) db.exec('ALTER TABLE usuarios ADD COLUMN privacidad TEXT');
   if (!db.prepare('PRAGMA table_info(usuarios)').all().some((c) => c.name === 'nombre')) db.exec('ALTER TABLE usuarios ADD COLUMN nombre TEXT');
+  // Etapas anteriores al embudo de siete etapas
+  db.exec("UPDATE prospectos SET estado = 'contactado' WHERE estado = 'cita_agendada'; UPDATE prospectos SET estado = 'ficha_firma' WHERE estado = 'inscrito';");
 
   const preparadas = new Map();
   const st = (sql) => {
