@@ -632,7 +632,7 @@ test('el aviso de firma solo vale si lo envía Keynua y su propio servidor confi
   assert.equal((await equipo.get(`/interno/fichas/${id}`)).cuerpo.ficha.firmados[0].archivo, firmado());
   assert.match((await equipo.get(`/archivos/${firmado()}`)).cuerpo, /%PDF-1.7 firmado/);
   const abren = [];
-  for (const quien of ['ana', 'luis', 'maria', 'rosa', 'jorge', 'carlos']) {
+  for (const quien of ['ana', 'luis', 'francisco', 'rosa', 'jorge', 'carlos']) {
     const n = navegador(otra); await n.post('/demo/entrar', { quien });
     const suya = (await n.get('/ficha')).cuerpo.ficha?.id === id;
     if (suya) abren.push(quien);
@@ -681,10 +681,10 @@ test('el equipo anota prospectos, responde reclamos y da acceso; todo queda cifr
 });
 
 test('los usuarios de ejemplo cubren cada etapa y no se duplican al entrar a la vez', async () => {
-  await Promise.all([demo('maria'), demo('equipo'), demo('carlos')]);
+  await Promise.all([demo('francisco'), demo('equipo'), demo('carlos')]);
   const equipo = await demo('equipo');
   const { cuerpo: inicio } = await equipo.get('/interno/inicio');
-  for (const [quien, estado, titulos] of [['maria', 'firmada', 7], ['rosa', 'aprobada', 0], ['jorge', 'revision', 0], ['carlos', 'observada', 0]]) {
+  for (const [quien, estado, titulos] of [['francisco', 'firmada', 7], ['rosa', 'aprobada', 0], ['jorge', 'revision', 0], ['carlos', 'observada', 0]]) {
     const { cuerpo } = await (await demo(quien)).get('/plataforma');
     assert.deepEqual([cuerpo.ficha.email, cuerpo.ficha.estado, cuerpo.inversiones.length], [`${quien}@globalfunding.pe`, estado, titulos]);
     assert.equal(inicio.fichas.filter((f) => f.email === cuerpo.ficha.email).length, 1);
@@ -692,4 +692,30 @@ test('los usuarios de ejemplo cubren cada etapa y no se duplican al entrar a la 
   }
   assert.equal(inicio.prospectos.filter((p) => p.id.startsWith('ejemplo-')).length, 3);
   assert.equal((await (await demo('__proto__')).get('/ficha')).cuerpo.ficha.email, 'invitado@globalfunding.pe');
+});
+
+test('donde ya existía María, pasa a ser Francisco con los montos nuevos y sin duplicarse', async () => {
+  const francisco = await demo('francisco'); const antes = (await francisco.get('/plataforma')).cuerpo;
+  const { cripto } = app.servicios; const u = bd.una("SELECT id FROM usuarios WHERE email = 'francisco@globalfunding.pe'");
+  for (const i of antes.inversiones) { // por debajo de lo que se promueve no queda ninguna
+    assert.ok(i.monto >= (i.moneda === 'USD' ? 15000 : 50000), i.serie);
+  }
+  // Se deja la base como en la 1.40
+  const f = bd.una('SELECT id, datos FROM fichas WHERE user_id = ?', u.id); const t = bd.una('SELECT id, persona FROM titulares WHERE user_id = ?', u.id);
+  const maria = { nombres: 'María', email: 'maria@globalfunding.pe' };
+  bd.correr('UPDATE usuarios SET email = ? WHERE id = ?', maria.email, u.id);
+  bd.correr('UPDATE fichas SET datos = ? WHERE id = ?', cripto.cifrar({ ...cripto.descifrar(f.datos, `ficha:${f.id}`), ...maria }, `ficha:${f.id}`), f.id);
+  bd.correr('UPDATE titulares SET persona = ? WHERE id = ?', cripto.cifrar({ ...cripto.descifrar(t.persona, `titular:${t.id}`), nombre: 'Torres Quispe María', email: maria.email }, `titular:${t.id}`), t.id);
+  const viejos = { 'Serie de ejemplo B': 40000, 'Serie de ejemplo C': 20000, 'Serie de ejemplo F': 35000, 'Serie de ejemplo H': 10000 };
+  for (const o of bd.todas('SELECT id, datos FROM operaciones')) {
+    const d = cripto.descifrar(o.datos, `operacion:${o.id}`);
+    if (viejos[d.serie]) bd.correr('UPDATE operaciones SET datos = ? WHERE id = ?', cripto.cifrar({ ...d, monto: viejos[d.serie] }, `operacion:${o.id}`), o.id);
+  }
+  const otra = await crearApp({ ...base, limites: SIN_LIMITE }); after(() => otra.close());
+  const n = navegador(otra); await n.post('/demo/entrar', { quien: 'francisco' });
+  const ahora = (await n.get('/plataforma')).cuerpo;
+  assert.equal(ahora.ficha.id, antes.ficha.id); assert.doesNotMatch(JSON.stringify(ahora), /mar[ií]a/i);
+  const montos = (x) => x.inversiones.map((i) => [i.serie, i.monto]).sort();
+  assert.deepEqual(montos(ahora), montos(antes));
+  assert.equal(bd.una("SELECT count(*) AS n FROM usuarios WHERE email LIKE 'maria@%'").n, 0);
 });

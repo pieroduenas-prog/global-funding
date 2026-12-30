@@ -2,7 +2,7 @@
 
 Sistema completo de Global Funding: la página web pública, la plataforma donde el cliente se registra y sigue sus inversiones, y la intranet del equipo. Las tres funcionan sobre un servidor propio, sin Supabase.
 
-**Versión 1.40 · 29/12/2026 · publicada en www.globalfunding.com.pe**
+**Versión 1.41 · 30/12/2026 · la 1.40 está publicada en www.globalfunding.com.pe**
 
 [Ver la versión de prueba](#versión-de-prueba) · [Instalar en la PC](#instalar-en-la-pc) · [Cómo probarlo](#cómo-probarlo) · [Estructura](#estructura) · [Seguridad](#seguridad) · [Publicar](#publicar-en-un-servidor) · [Pendientes](#pendientes)
 
@@ -32,7 +32,7 @@ En la demostración no se envían correos: los códigos de 6 dígitos aparecen e
 |---|---|
 | Ana Pérez | Ficha recién enviada y una inversión mancomunada con Luis |
 | Luis Gómez | El otro titular, que acepta los cambios de Ana |
-| María Torres | Ficha firmada e inversiones vigentes y pagadas |
+| Francisco Torres | Ficha firmada e inversiones vigentes y pagadas |
 | Rosa Campos | Ficha aprobada, lista para enviarse a firma |
 | Jorge Silva | Ficha en revisión |
 | Carlos Vega | Ficha observada, que el cliente debe corregir |
@@ -148,7 +148,7 @@ Todo lo de esta rama está en `app/`; las demás carpetas no se modificaron. El 
 Necesita Docker Swarm y Traefik.
 
 1. Crea el `.env` en el servidor. Las variables están explicadas en [`.env.example`](.env.example) y en [`despliegue/stack-vps.yml`](despliegue/stack-vps.yml).
-2. Construye la imagen: `docker build -t global-funding:1.40 .`
+2. Construye la imagen: `docker build -t global-funding:1.41 .`
 3. Pon esa versión en `VERSION`, dentro del `.env`.
 4. Despliega desde la carpeta del `.env`:
 
