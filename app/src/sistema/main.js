@@ -1537,7 +1537,7 @@ function pedirFirma({ datos, ficha, estado, firma }) {
     dlg.className = 'dlg-legal dlg-codigo dlg-firma';
     dlg.setAttribute('aria-labelledby', 'firma-tit');
     dlg.innerHTML = `<form method="dialog"><div class="dlg-cuerpo" data-paso="elegir"><h2 id="firma-tit">Enviar a firma</h2>
-      ${simulada ? '<p class="firma-aviso"><strong>Firma simulada.</strong> No se conecta con Keynua, no envía correos y no gasta saldo.</p>' : ''}
+      ${simulada ? '<p class="firma-aviso"><strong>Firma simulada.</strong> No se conecta con Keynua, no envía correos y no gasta saldo.</p>' : firma.prueba ? '<p class="firma-aviso"><strong>Ambiente de pruebas de Keynua.</strong> La firma no tiene validez legal y solo se envía a los correos autorizados.</p>' : ''}
       <p>${simulada ? 'Firmaría' : 'Firmará'} <strong>${escapar(nombreCompleto(datos))}</strong>${simulada ? '' : `. Keynua le escribirá a <strong>${escapar(datos.email)}</strong>`}.</p>
       <fieldset class="firma-docs"><legend>Documentos</legend>${filas.map(({ t, traba }) => `<div class="firma-doc${traba ? ' trabado' : ''}">
         <label class="firma-check"><input type="checkbox" name="doc" value="${t}" ${traba ? 'disabled' : 'checked'}> <span>${escapar(nombreDocumento(t))}</span></label>
@@ -1658,8 +1658,8 @@ async function vistaFirmasAdmin(usuario) {
     let r;
     try { r = await listarFirmas(); } catch (err) { if ($('#filas')) $('#filas').innerHTML = `<tr><td colspan="5" class="muted">${escapar(err.message)}</td></tr>`; return; }
     if (!$('#firma-uso')) return; // cambió de pantalla mientras cargaba
-    const { modo, usados, tope } = r.consumo;
-    $('#firma-uso').innerHTML = `<div class="ini-aviso${modo === 'real' && usados >= tope ? '' : ' ok'}"><p>${modo === 'real' ? `<strong>${usados} de ${tope} envíos usados este mes.</strong> Cada envío descuenta saldo de Keynua. También cuentan los anulados y los que quedaron sin respuesta.`
+    const { modo, prueba, usados, tope } = r.consumo;
+    $('#firma-uso').innerHTML = `<div class="ini-aviso${modo === 'real' && usados >= tope ? '' : ' ok'}"><p>${modo === 'real' ? `<strong>${prueba ? 'Ambiente de pruebas de Keynua, sin validez legal. ' : ''}${usados} de ${tope} envíos usados este mes.</strong> Cada envío descuenta saldo de Keynua. También cuentan los anulados y los que quedaron sin respuesta.`
       : modo === 'simulado' ? `<strong>Firma simulada: ${usados} de ${tope} este mes.</strong> Keynua no está conectado: nada de esto envía correos ni gasta saldo.` : '<strong>Keynua todavía no está conectado.</strong> La firma se marca a mano en cada ficha.'}</p></div>`;
     $('#filas').innerHTML = r.envios.length ? r.envios.map((e) => `<tr>
       <td><a href="#/admin/${escapar(e.ficha_id)}">${escapar(e.cliente || '(sin nombre)')}</a><div class="muted">${escapar(e.folio || '')}</div></td>

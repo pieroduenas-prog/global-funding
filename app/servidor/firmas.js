@@ -16,12 +16,13 @@ export function crearFirmas({ bd, bitacora, clientes, keynua, config }, registro
   const guardando = new Set(); // un aviso repetido no descarga dos veces
   const modo = keynua.activo ? 'real' : config.demo ? 'simulado' : null;
   const simulado = modo === 'simulado' ? 1 : 0;
+  const prueba = modo === 'real' && config.keynua.prueba === true; // ambiente de pruebas de Keynua: sin validez legal
   const tiposDe = (e) => e.documentos.split(',');
   const vencio = (e) => ['sin_respuesta', 'en_firma'].includes(e.estado) && e.created_at < haceDias(DIAS_PARA_FIRMAR);
 
   /** Lo que ya se usó del tope del mes. Cuenta también lo anulado y lo que quedó sin respuesta, porque Keynua pudo haberlo cobrado. */
   const consumo = () => ({
-    modo, tope: simulado ? TOPE_SIMULADO : config.keynua.topeMes,
+    modo, prueba, tope: simulado ? TOPE_SIMULADO : config.keynua.topeMes,
     usados: bd.una("SELECT count(*) AS n FROM envios_firma WHERE simulado = ? AND created_at >= ? AND estado <> 'rechazado'", simulado, inicioDeMes()).n,
   });
 
@@ -59,7 +60,7 @@ export function crearFirmas({ bd, bitacora, clientes, keynua, config }, registro
     try {
       const pdf = e.simulado ? simulador.documentoFirmado(e.folio, tiposDe(e)) : await keynua.descargarFirmado(e.contrato);
       // El archivo es del cliente; si no tiene usuario, de quien lo envió a firmar
-      const archivo = await clientes.subirArchivo(e.user_id || e.actor, `${e.simulado ? 'PRUEBA_' : ''}Documentos_firmados_${e.folio || e.ficha_id}.pdf`, pdf, { porDia: Infinity });
+      const archivo = await clientes.subirArchivo(e.user_id || e.actor, `${e.simulado || prueba ? 'PRUEBA_' : ''}Documentos_firmados_${e.folio || e.ficha_id}.pdf`, pdf, { porDia: Infinity });
       bd.correr('UPDATE envios_firma SET archivo_id = ? WHERE id = ?', archivo.id, id);
       bitacora.anotar({ accion: 'pdf_firmado_guardado', objeto: e.ficha_id });
     } catch (err) {
@@ -85,7 +86,7 @@ export function crearFirmas({ bd, bitacora, clientes, keynua, config }, registro
   async function comprobar(contrato) {
     const e = typeof contrato === 'string' && bd.una("SELECT id FROM envios_firma WHERE contrato = ? AND estado = 'en_firma' AND simulado = 0", contrato);
     if (!e || !await keynua.firmado(contrato)) return false;
-    return completar(e.id, { accion: 'firmada_en_keynua', detalle: `Keynua ${contrato}` });
+    return completar(e.id, { accion: 'firmada_en_keynua', detalle: `Keynua${prueba ? ' (pruebas)' : ''} ${contrato}` });
   }
 
   return {
@@ -113,7 +114,7 @@ export function crearFirmas({ bd, bitacora, clientes, keynua, config }, registro
       bd.transaccion(() => {
         bd.correr("UPDATE envios_firma SET estado = 'en_firma', contrato = ? WHERE id = ?", contrato, id);
         if (tipos.includes('ficha')) bd.correr("UPDATE fichas SET estado = 'en_firma', updated_at = ? WHERE id = ?", new Date().toISOString(), ficha.id);
-        bitacora.anotar({ actor, ip, accion: 'enviada_a_firma', objeto: ficha.id, detalle: `${simulado ? 'Simulado' : `Keynua ${contrato}`}: ${tipos.map(nombreDocumento).join(', ')}${ficha.datos.tipo_documento === 'PAS' ? '; el equipo confirmó el permiso de Migraciones' : ''}` });
+        bitacora.anotar({ actor, ip, accion: 'enviada_a_firma', objeto: ficha.id, detalle: `${simulado ? 'Simulado' : `Keynua${prueba ? ' (pruebas)' : ''} ${contrato}`}: ${tipos.map(nombreDocumento).join(', ')}${ficha.datos.tipo_documento === 'PAS' ? '; el equipo confirmó el permiso de Migraciones' : ''}` });
       });
       return { id };
     },
@@ -138,10 +139,11 @@ export function crearFirmas({ bd, bitacora, clientes, keynua, config }, registro
       if (vencio(e) || !await completar(id, { actor, ip, accion: 'firma_simulada', detalle: tiposDe(e).map(nombreDocumento).join(', ') })) throw new Falla(409, 'Ese envío ya no está en firma.');
     },
 
-    async revisar() {
+    /** `dias`: qué tan atrás mira. Lo reciente se revisa cada minuto; todo lo pendiente, cada hora. */
+    async revisar(dias = 30) {
       if (!keynua.activo) return;
       const pendientes = (condicion) => bd.todas(`SELECT id, contrato FROM envios_firma WHERE simulado = 0 AND ${condicion} ORDER BY created_at DESC LIMIT 100`);
-      for (const { contrato } of pendientes(`estado = 'en_firma' AND created_at >= '${haceDias(30)}'`)) {
+      for (const { contrato } of pendientes(`estado = 'en_firma' AND created_at >= '${haceDias(dias)}'`)) {
         try { await comprobar(contrato); } catch { /* ya quedó en el registro; se reintenta en la próxima hora */ }
       }
       for (const { id } of pendientes("estado = 'firmado' AND archivo_id IS NULL")) await guardarPdf(id);

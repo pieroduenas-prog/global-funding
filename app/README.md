@@ -2,7 +2,7 @@
 
 Sistema completo de Global Funding: la página web pública, la plataforma donde el cliente se registra y sigue sus inversiones, y la intranet del equipo. Las tres funcionan sobre un servidor propio, sin Supabase.
 
-**Versión 1.38 · 29/12/2026 · publicada en www.globalfunding.com.pe**
+**Versión 1.40 · 29/12/2026 · publicada en www.globalfunding.com.pe**
 
 [Ver la versión de prueba](#versión-de-prueba) · [Instalar en la PC](#instalar-en-la-pc) · [Cómo probarlo](#cómo-probarlo) · [Estructura](#estructura) · [Seguridad](#seguridad) · [Publicar](#publicar-en-un-servidor) · [Pendientes](#pendientes)
 
@@ -148,7 +148,7 @@ Todo lo de esta rama está en `app/`; las demás carpetas no se modificaron. El 
 Necesita Docker Swarm y Traefik.
 
 1. Crea el `.env` en el servidor. Las variables están explicadas en [`.env.example`](.env.example) y en [`despliegue/stack-vps.yml`](despliegue/stack-vps.yml).
-2. Construye la imagen: `docker build -t global-funding:1.38 .`
+2. Construye la imagen: `docker build -t global-funding:1.40 .`
 3. Pon esa versión en `VERSION`, dentro del `.env`.
 4. Despliega desde la carpeta del `.env`:
 
@@ -172,7 +172,7 @@ Guarda una copia de `GF_CLAVE_DATOS` fuera del servidor: **si se pierde, los dat
 
 Antes de trabajar con clientes reales:
 
-- [ ] **Keynua:** la ficha y los contratos (Marco, Complementario y Orden de Compra) se envían a firmar juntos o por separado, con DNI, carné de extranjería o pasaporte (este con otro proceso y el permiso de Migraciones verificado). Cada envío pide confirmación y queda en **Firmas** con quién lo hizo; `KEYNUA_TOPE_MES` limita cuántos se hacen al mes (20 si no se indica). Al firmarse, el PDF se guarda cifrado. Está probado con respuestas simuladas: falta cargar las llaves y el secreto del webhook, y probarlo con la cuenta. Sin llaves, la demostración simula la firma y el sistema real la marca a mano. Con llaves, la demostración solo envía a los correos de `KEYNUA_CORREOS_PRUEBA`.
+- [ ] **Keynua:** la ficha y los contratos (Marco, Complementario y Orden de Compra) se envían a firmar juntos o por separado, con DNI, carné de extranjería o pasaporte (este con otro proceso y el permiso de Migraciones verificado). Cada envío pide confirmación y queda en **Firmas** con quién lo hizo; `KEYNUA_TOPE_MES` limita cuántos se hacen al mes (20 si no se indica). Al firmarse, el PDF se guarda cifrado. Está probado con respuestas simuladas: falta cargar las llaves y el secreto del webhook, y probarlo con la cuenta. Sin llaves, la demostración simula la firma y el sistema real la marca a mano. Con llaves de prueba, y siempre en la demostración, solo se envía a los correos de `KEYNUA_CORREOS_PRUEBA`.
 - [x] **Correo:** credenciales de Microsoft Graph cargadas en el servidor; los correos salen desde inversionista@globalfunding.com.pe.
 - [x] **Inversiones:** el equipo registra cada inversión, sus documentos y sus pagos en Operaciones; el cronograma se calcula solo.
 - [ ] **Textos legales:** bancos de datos inscritos el 22/12/2026: inversionistas (PJ-2026-7247) y potenciales inversionistas (PJ-2026-7249); falta que legal autorice quitar la marca de borrador.

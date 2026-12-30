@@ -50,7 +50,7 @@ export function crearKeynua({ config, registro }, pedir = fetch) {
       if (!activo) throw new Falla(409, 'La firma con Keynua todavía no está conectada: faltan sus llaves.');
       const identidad = ficha.datos.tipo_documento;
       const archivos = prepararEnvio({ ficha, documentos, permisoMigraciones });
-      if (soloCorreos && !soloCorreos.includes(String(ficha.email).toLowerCase())) throw new Falla(409, 'Esta es la versión de prueba: solo se envía a firmar a los correos autorizados para probar.');
+      if (soloCorreos && !soloCorreos.includes(String(ficha.email).toLowerCase())) throw new Falla(409, 'La firma está en modo de prueba: solo se envía a los correos autorizados para probar.');
       const celular = String(ficha.datos.celular || '').replace(/[^\d+]/g, '');
       const { r, respuesta } = await llamar('', {
         method: 'PUT',

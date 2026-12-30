@@ -524,7 +524,7 @@ test('envíos reales: respetan el tope del mes y lo dudoso queda apartado para n
   const { id } = b.una("SELECT f.id FROM fichas f JOIN usuarios u ON u.id = f.user_id WHERE u.email = 'invitado@globalfunding.pe'"); b.correr("UPDATE fichas SET estado = 'aprobada' WHERE id = ?", id);
   const enviar = (documentos) => equipo.post(`/interno/fichas/${id}/firma`, { documentos });
   const firma = async () => (await equipo.get(`/interno/fichas/${id}`)).cuerpo.firma;
-  assert.match((await enviar(TODOS)).cuerpo.error, /versión de prueba/); assert.deepEqual([pedidos.length, (await firma()).usados], [0, 0]);
+  assert.match((await enviar(TODOS)).cuerpo.error, /modo de prueba/); assert.deepEqual([pedidos.length, (await firma()).usados], [0, 0]);
   const datos = (await equipo.get(`/interno/fichas/${id}`)).cuerpo.ficha.datos;
   b.correr('UPDATE fichas SET datos = ? WHERE id = ?', otra.servicios.cripto.cifrar({ ...datos, email: 'ana@prueba.pe' }, `ficha:${id}`), id);
 
@@ -573,9 +573,12 @@ test('el envío a Keynua: qué manda y qué rechaza antes de mandarlo', async ()
   assert.equal(JSON.parse(pedidos[1][1].body).templateId, 'abierta');
   // La demostración solo envía a los correos de prueba; sin lista, a nadie
   const demoCon = (soloCorreos) => crearKeynua({ config: { keynua: { ...config.keynua, soloCorreos } }, registro }, async () => new Response('{"id":"c-2"}'));
-  for (const l of [[], ['otro@b.pe']]) await assert.rejects(demoCon(l).enviar({ ficha, documentos }), /versión de prueba/);
+  for (const l of [[], ['otro@b.pe']]) await assert.rejects(demoCon(l).enviar({ ficha, documentos }), /modo de prueba/);
   assert.equal(await demoCon(['a@b.pe']).enviar({ ficha: { ...ficha, email: 'A@b.pe' }, documentos }), 'c-2');
   assert.deepEqual([leerConfig({ GF_DATOS: carpeta }).keynua.soloCorreos, leerConfig({ GF_DATOS: carpeta, KEYNUA_CORREOS_PRUEBA: 'A@b.pe, c@d.pe' }).keynua.soloCorreos], [[], ['a@b.pe', 'c@d.pe']]);
+  // El sistema real con llaves de prueba también queda limitado a la lista; con las de producción, no
+  const real = (mas) => leerConfig({ NODE_ENV: 'production', GF_DEMO: '0', GF_ORIGEN: 'https://real.ejemplo.pe', GF_CLAVE_DATOS: Buffer.alloc(32, 7).toString('base64'), GF_DATOS: carpeta, GRAPH_TENANT: 'a', GRAPH_CLIENTE: 'b', GRAPH_SECRETO: 'c', GRAPH_REMITENTE: 'd@e.pe', KEYNUA_API_KEY: 'k', KEYNUA_TOKEN: 't', ...mas }).keynua;
+  assert.deepEqual([real({}), real({ KEYNUA_URL: 'https://api.stg.keynua.com/', KEYNUA_CORREOS_PRUEBA: 'a@b.pe' }), real({ KEYNUA_URL: 'https://api.keynua.com/' })].map((k) => [k.prueba, k.soloCorreos]), [[true, []], [true, ['a@b.pe']], [false, null]]);
   await assert.rejects(crearKeynua({ config, registro }, async () => new Response('{}', { status: 403 })).enviar({ ficha, documentos }), /403/);
   await assert.rejects(crearKeynua({ config, registro }, async () => { throw new Error('red'); }).enviar({ ficha, documentos }), /no respondió/);
 });
@@ -615,6 +618,11 @@ test('el aviso de firma solo vale si lo envía Keynua y su propio servidor confi
 
   poner('observada'); await avisar(); assert.equal(estado(), 'observada', 'solo cambia una ficha que está en firma');
   poner('en_firma'); await otra.servicios.firmas.revisar(); assert.equal(estado(), 'firmada', 'la revisión de cada hora recoge un aviso perdido');
+  // La de cada minuto mira solo lo reciente
+  const creado = b.una("SELECT created_at AS c FROM envios_firma WHERE contrato = 'c-9'").c;
+  const fechar = (c) => b.correr("UPDATE envios_firma SET created_at = ? WHERE contrato = 'c-9'", c);
+  poner('en_firma'); fechar(new Date(Date.now() - 2 * 86_400_000).toISOString()); await otra.servicios.firmas.revisar(1); assert.equal(estado(), 'en_firma');
+  fechar(creado); await otra.servicios.firmas.revisar(1); assert.equal(estado(), 'firmada');
 
   // El PDF firmado: lo que no es PDF no se guarda y se reintenta; una vez guardado no se repite
   const firmado = () => b.una("SELECT archivo_id FROM envios_firma WHERE id = 'e-9'").archivo_id;

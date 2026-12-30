@@ -22,6 +22,8 @@ services:
       KEYNUA_TOKEN: ${KEYNUA_TOKEN:-}
       KEYNUA_PLANTILLA: ${KEYNUA_PLANTILLA:-}
       KEYNUA_PLANTILLA_PASAPORTE: ${KEYNUA_PLANTILLA_PASAPORTE:-}
+      # Con las llaves de prueba de Keynua solo se envía a estos correos; con las de producción no se usa
+      KEYNUA_CORREOS_PRUEBA: ${KEYNUA_CORREOS_PRUEBA:-}
       KEYNUA_SECRETO_AVISO: ${KEYNUA_SECRETO_AVISO:-}
       KEYNUA_TOPE_MES: ${KEYNUA_TOPE_MES:-}
     volumes:

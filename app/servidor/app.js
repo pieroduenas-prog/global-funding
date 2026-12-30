@@ -126,14 +126,21 @@ export async function crearApp(config) {
 
   const limpieza = setInterval(() => s.acceso.limpiar(), 600_000);
   limpieza.unref();
+  // El aviso de Keynua puede tardar o perderse: lo enviado en el último día se consulta cada minuto, sin encimar revisiones
+  let revisando = false;
+  const revisionReciente = setInterval(async () => {
+    if (revisando) return;
+    revisando = true;
+    try { await s.firmas.revisar(1); } catch (e) { app.log.error({ causa: e.message }, 'Falló la revisión de firmas'); } finally { revisando = false; }
+  }, 60_000);
   const revisionFirmas = setInterval(() => s.firmas.revisar().catch((e) => app.log.error({ causa: e.message }, 'Falló la revisión de firmas')), 3_600_000);
-  revisionFirmas.unref();
+  revisionFirmas.unref(); revisionReciente.unref();
   const diario = async () => {
     try { s.mantenimiento.depurar(); await s.mantenimiento.respaldar(); } catch (e) { app.log.error({ causa: e.message }, 'Falló el mantenimiento diario'); }
   };
   const mantenimiento = setInterval(diario, 86_400_000);
   mantenimiento.unref();
   if (config.produccion) app.addHook('onReady', diario);
-  app.addHook('onClose', async () => { clearInterval(limpieza); clearInterval(mantenimiento); clearInterval(revisionFirmas); s.bd.cerrar(); });
+  app.addHook('onClose', async () => { clearInterval(limpieza); clearInterval(mantenimiento); clearInterval(revisionFirmas); clearInterval(revisionReciente); s.bd.cerrar(); });
   return app;
 }
